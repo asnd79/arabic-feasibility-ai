@@ -127,3 +127,12 @@ The current Streamlit integration supplies the advanced model's annual free cash
 If the loan term extends beyond the project operating horizon, post-project debt-service years are explicitly included with zero project cash flow; this exposes the remaining debt obligation instead of hiding it. A negative DSCR indicates negative cash available for debt service. A DSCR of zero means no cash flow is available in a year with debt service. No DSCR is reported for years without scheduled debt service.
 
 The initial model assumes annual level-payment debt and one loan. It does not model arrangement fees, commitment fees, grace periods, balloon payments, multiple tranches, variable interest rates, refinancing, covenant headroom, debt sculpting, taxes on financing, or country-specific lender rules. Equity IRR may be unavailable when no unique supported root is found; do not replace an unavailable IRR with a guessed value.
+
+
+## 14. Multi-crop agriculture operating model
+
+The multi-crop model accepts up to 30 crop plans. Each crop has a distinct cultivated area, yield per hectare per cycle, number of cycles per year, selling price, and variable costs per hectare per cycle. Crop cycles scale annual output and variable costs but do not multiply the physical land area. The sum of crop areas is checked against available land when that constraint is supplied.
+
+Shared annual farm fixed costs are counted once at consolidated farm level and are not arbitrarily allocated to individual crops. The model reports crop-level annual production, revenue, variable costs, and contribution margin, then consolidates farm revenue, variable costs, fixed costs, operating profit, contribution margin ratio, and break-even revenue. Break-even revenue is unavailable when total contribution margin is zero or negative. Crop-level variable-cost break-even prices exclude shared fixed costs and must not be mistaken for fully loaded crop break-even prices.
+
+The model does not infer crop rotation compatibility, planting calendars, water availability, soil suitability, yield interactions, shared machinery capacity, storage constraints, post-harvest losses, market price seasonality, taxes, financing, or farm capital expenditure. These require project-specific agronomic and commercial evidence.
