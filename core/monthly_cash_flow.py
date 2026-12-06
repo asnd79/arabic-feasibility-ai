@@ -47,11 +47,13 @@ def parse_monthly_series(name: str, raw_values: str, expected_months: int) -> Li
         raise ValueError("expected_months must be an integer between 1 and 600")
     if not isinstance(raw_values, str):
         raise ValueError(f"{name} must be text containing monthly values")
+    normalized = raw_values.strip().replace("\r\n", "\n").replace("\r", "\n")
     tokens = [
         token.strip()
-        for token in raw_values.replace(";", ",").replace("\n", ",").split(",")
-        if token.strip()
+        for token in normalized.replace(";", ",").replace("\n", ",").split(",")
     ]
+    if any(not token for token in tokens):
+        raise ValueError(f"{name} contains an empty monthly value")
     if len(tokens) != expected_months:
         raise ValueError(f"{name} must contain exactly {expected_months} monthly values")
     values = []
