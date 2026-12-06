@@ -1,0 +1,27 @@
+{
+  "format": "arabic-feasibility-ai-project",
+  "schema_version": 1,
+  "project": {
+    "currency": "EGP",
+    "initial_investment": 420000,
+    "monthly_revenue": 85000,
+    "monthly_costs": 64000,
+    "project_years": 5,
+    "discount_rate_pct": 24,
+    "fixed_costs": 26000,
+    "selling_price": 45,
+    "variable_cost": 28,
+    "adv_revenue": 1020000,
+    "adv_costs": 768000,
+    "adv_tax": 22.5,
+    "adv_growth": 12,
+    "adv_asset": 250000,
+    "adv_salvage": 25000,
+    "adv_life": 8,
+    "adv_wc": 15,
+    "adv_loan": 120000,
+    "adv_rate": 19,
+    "adv_term": 4,
+    "report_project_name": "نموذج افتراضي لمشروع زراعي"
+  }
+}
