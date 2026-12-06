@@ -59,6 +59,51 @@ class TestProjectProfiles(unittest.TestCase):
         self.assertEqual(restored["mc_crop_count"], 2)
         self.assertEqual(restored["mc_shared_fixed"], 2500)
 
+    def test_restore_resets_stale_multi_crop_widget_state(self):
+        from core.project_io import apply_multi_crop_session_state
+
+        state = {
+            "mc_crop_count": 4,
+            **{
+                f"{field}_{index}": "stale"
+                for index in range(12)
+                for field in ("mc_name", "mc_area", "mc_yield", "mc_cycles", "mc_price", "mc_variable")
+            },
+        }
+        restored = import_project(export_project({}))
+        apply_multi_crop_session_state(state, restored, is_ar=True)
+
+        self.assertEqual(state["mc_crop_count"], 2)
+        self.assertEqual(state["mc_name_0"], "قمح")
+        self.assertEqual(state["mc_name_1"], "محصول 2")
+        self.assertEqual(state["mc_area_0"], 10.0)
+        self.assertEqual(state["mc_variable_11"], 650.0)
+
+    def test_restore_applies_saved_crop_plans_and_clears_unused_slots(self):
+        from core.project_io import apply_multi_crop_session_state
+
+        plans = [{
+            "crop_name": "Sesame",
+            "cultivated_area_hectares": 7,
+            "yield_tonnes_per_hectare_per_cycle": 1.5,
+            "crop_cycles_per_year": 2,
+            "selling_price_per_tonne": 1300,
+            "variable_costs_per_hectare_per_cycle": {"seeds": 100, "labor": 50},
+        }]
+        restored = import_project(export_project({
+            "mc_crop_count": 1,
+            "mc_crop_plans_json": json.dumps(plans),
+        }))
+        state = {"mc_crop_count": 8, "mc_name_7": "Old project crop"}
+        apply_multi_crop_session_state(state, restored)
+
+        self.assertEqual(state["mc_crop_count"], 1)
+        self.assertEqual(state["mc_name_0"], "Sesame")
+        self.assertEqual(state["mc_area_0"], 7)
+        self.assertEqual(state["mc_variable_0"], 150)
+        self.assertEqual(state["mc_name_7"], "Crop 8")
+        self.assertEqual(state["mc_area_7"], 10.0)
+
     def test_version_one_project_profiles_remain_importable(self):
         data = json.loads(export_project({}))
         data["schema_version"] = 1
