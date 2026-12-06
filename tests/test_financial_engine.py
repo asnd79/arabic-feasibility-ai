@@ -73,6 +73,10 @@ class TestFinancialEngine(unittest.TestCase):
     def test_irr_supports_negative_rates_above_minus_one(self):
         self.assertAlmostEqual(calculate_irr([-100, 50]), -0.5, places=8)
 
+    def test_irr_handles_long_cash_flow_horizons_without_overflow(self):
+        cash_flows = [-100] + [0] * 99 + [100]
+        self.assertAlmostEqual(calculate_irr(cash_flows), 0.0, places=8)
+
     def test_irr_returns_none_for_multiple_roots(self):
         # NPV = -100 + 230/(1+r) - 132/(1+r)^2 has roots at 10% and 20%.
         self.assertIsNone(calculate_irr([-100, 230, -132]))
