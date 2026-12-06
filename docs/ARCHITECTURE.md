@@ -20,7 +20,7 @@ flowchart TD
 
 ## Responsibilities
 
-- `app.py`: Streamlit presentation layer, bilingual labels, widget state, user-facing validation messages, and orchestration. Keep financial formulas out of this file.
+- `app.py`: Streamlit presentation layer, bilingual labels, widget state, user-facing validation messages, and orchestration. Includes single-crop and multi-crop agriculture interfaces; keep financial formulas out of this file.
 - `core/financing_model.py`: annual loan amortization, project-versus-equity cash flows, DSCR, and financing metrics; assumes level-payment debt and caller-supplied CFADS.
 - `core/financial_engine.py`: starter operating model, cash-flow construction, NPV, IRR, ROI, payback, and break-even calculations.
 - `core/advanced_model.py`: annual unlevered project cash flows, straight-line depreciation, and a separate annual loan amortization schedule.\n- `core/monthly_cash_flow.py`: monthly unlevered cash flows with explicit month-0 investment and working-capital funding/release conventions.\n- `core/agriculture_model.py`: assumption-driven single-crop production, revenue, cost, operating-profit, and break-even calculations.
@@ -66,4 +66,4 @@ See [FINANCIAL_MODEL_ASSUMPTIONS.md](FINANCIAL_MODEL_ASSUMPTIONS.md) for formula
 
 ## Planned architectural evolution
 
-Potential future work includes a reusable service layer independent of Streamlit, multi-crop and seasonal agriculture schedules, sector-specific modules for manufacturing and services, and optional persistent storage. These should be introduced incrementally with migration plans.
+Potential future work includes a reusable service layer independent of Streamlit, seasonal agriculture schedules and agronomic constraints, sector-specific modules for trade, exports and services, and optional persistent storage. These should be introduced incrementally with migration plans.
