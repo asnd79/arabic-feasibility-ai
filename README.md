@@ -162,3 +162,8 @@ Released under the MIT License. See [LICENSE](LICENSE).
 ### Project financing metrics
 
 The `core.financing_model` module provides annual loan amortization, project IRR/NPV, equity IRR, debt service, and minimum/average DSCR. Supply unlevered project cash flows and ensure the annual cash flow input represents cash flow available for debt service (CFADS). The initial version models level-payment debt only; fees, grace periods, balloon payments, refinancing, and tax recalculation are not inferred.
+
+ 
+### Multi-crop project files and reports
+
+Multi-crop assumptions are included in version 2 project JSON exports and restored with their crop-level inputs. Version 1 project files remain importable. The multi-crop tab provides dedicated PDF and Excel exports with consolidated farm metrics and crop-level schedules.
