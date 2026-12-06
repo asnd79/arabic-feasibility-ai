@@ -90,6 +90,18 @@ class TestFinancingModel(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     calculate_financing_metrics(*args)
 
+    def test_rejects_overflowed_aggregate_debt_service(self):
+        # Each annual payment and interest amount is finite, but the 100-year
+        # aggregate exceeds float range. Never expose an infinite report total.
+        project_cash_flows = [-5e307] + [0.0] * 100
+        with self.assertRaisesRegex(ValueError, "total debt service"):
+            calculate_financing_metrics(
+                project_cash_flows,
+                loan_principal=5e307,
+                annual_interest_rate=1.0,
+                loan_term_years=100,
+            )
+
     def test_negative_cfads_produces_negative_dscr(self):
         result = calculate_financing_metrics(
             [-1000, -50, 500],
