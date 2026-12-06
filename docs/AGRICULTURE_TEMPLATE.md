@@ -12,7 +12,7 @@ a single crop. The calculation function is
 | Yield | Tonnes per hectare per crop cycle |
 | Crop cycles | Integer number of cycles per year (1–12) |
 | Selling price | Currency units per tonne |
-| Seeds, fertilizer, crop protection, irrigation/energy, labor, harvest/post-harvest | Currency units per hectare per crop cycle |
+| Seeds, fertilizer, crop protection, irrigation/energy, labor, harvest/post-harvest, other | Currency units per hectare per crop cycle |
 | Annual fixed costs | Currency units per year |
 
 All omitted variable-cost components default to zero. Unknown component names

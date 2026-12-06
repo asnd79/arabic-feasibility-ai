@@ -19,6 +19,8 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Revenue-cost sensitivity analysis / تحليل حساسية الإيرادات والتكاليف
 - Arabic and English interface / واجهة عربية وإنجليزية
 - Advanced annual project cash flows with depreciation, operating tax, working capital, revenue growth and a separate loan schedule / نموذج مالي متقدم للإهلاك والضرائب ورأس المال العامل ونمو الإيرادات وجدول قرض مستقل
+- Monthly project cash-flow model with explicit month-0 funding and working-capital release / نموذج تدفقات نقدية شهرية مع توضيح تمويل الشهر صفر وتحرير رأس المال العامل
+- Single-crop agriculture operating model with production, cost and break-even calculations / نموذج تشغيلي زراعي لمحصول واحد لحساب الإنتاج والتكاليف ونقطة التعادل
 - Downloadable PDF summary and Excel workbook / تنزيل تقرير PDF وملف Excel
 - Spreadsheet formula-injection protection for exported text cells / حماية النصوص المصدّرة إلى Excel من التفسير كمعادلات
 - Versioned JSON project profiles with validated import and export / حفظ واستعادة ملفات المشاريع بصيغة JSON مع التحقق من سلامة البيانات

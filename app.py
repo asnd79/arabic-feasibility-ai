@@ -1,6 +1,8 @@
 import streamlit as st
 
 from core.reporting import build_excel_report, build_pdf_report
+from core.monthly_cash_flow import build_monthly_project_cash_flows
+from core.agriculture_model import calculate_agriculture_economics
 from core.project_io import export_project, import_project
 
 from core.advanced_model import (
@@ -123,9 +125,9 @@ metrics2[1].metric("صافي القيمة الحالية NPV" if is_ar else "Net
 metrics2[2].metric("معدل العائد الداخلي IRR" if is_ar else "Internal rate of return (IRR)", f"{irr * 100:,.2f}%" if irr is not None else ("غير متاح" if is_ar else "N/A"))
 
 tabs = st.tabs(
-    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم"]
+    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي"]
     if is_ar else
-    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model"]
+    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model"]
 )
 
 with tabs[0]:
@@ -385,6 +387,47 @@ with tabs[4]:
             st.error(
                 f"تعذر إنشاء التقرير: {exc}" if is_ar else f"Could not generate reports: {exc}"
             )
+
+
+with tabs[5]:
+    st.subheader("التدفقات النقدية الشهرية" if is_ar else "Monthly cash flow")
+    st.caption("نموذج شهري مبسط؛ التمويل والضرائب والإهلاك غير مشمولة." if is_ar else "Simplified monthly model; financing, taxes and depreciation are excluded.")
+    months = st.number_input("عدد الأشهر" if is_ar else "Months", min_value=1, max_value=60, value=12, key="mcf_months")
+    m_revenue = st.number_input("الإيراد الشهري" if is_ar else "Monthly revenue", min_value=0.0, value=float(monthly_revenue), key="mcf_revenue")
+    m_costs = st.number_input("التكاليف الشهرية" if is_ar else "Monthly costs", min_value=0.0, value=float(monthly_costs), key="mcf_costs")
+    m_wc = st.number_input("رأس المال العامل (% من الإيراد)" if is_ar else "Working capital (% of revenue)", min_value=0.0, max_value=100.0, value=10.0, key="mcf_wc")
+    try:
+        m_result = build_monthly_project_cash_flows(initial_investment, [m_revenue] * int(months), [m_costs] * int(months), m_wc / 100)
+        m_rate = (1 + discount_rate) ** (1 / 12) - 1
+        st.metric("NPV" if not is_ar else "صافي القيمة الحالية", fmt_money(calculate_npv(m_result["cash_flows"], m_rate), currency))
+        st.dataframe(m_result["monthly_rows"], use_container_width=True, hide_index=True)
+        st.caption("معدل الخصم الشهري مكافئ للمعدل السنوي، والنتائج لا تتضمن الموسمية." if is_ar else "Monthly discount rate is equivalent to the annual rate; seasonality is not modeled.")
+    except ValueError as exc:
+        st.error(str(exc))
+
+with tabs[6]:
+    st.subheader("نموذج الجدوى الزراعية" if is_ar else "Agriculture feasibility model")
+    st.caption("أدخل بيانات المشروع الفعلية؛ القيم الافتراضية للتجربة فقط." if is_ar else "Enter project-specific inputs; defaults are illustrative only.")
+    area = st.number_input("المساحة (هكتار)" if is_ar else "Area (hectares)", min_value=0.01, value=10.0, key="ag_area_ui")
+    yield_rate = st.number_input("الإنتاجية (طن/هكتار/دورة)" if is_ar else "Yield (tonnes/hectare/cycle)", min_value=0.0, value=4.0, key="ag_yield_ui")
+    cycles = st.number_input("الدورات سنوياً" if is_ar else "Cycles per year", min_value=1, max_value=12, value=1, key="ag_cycles_ui")
+    price = st.number_input("سعر الطن" if is_ar else "Price per tonne", min_value=0.0, value=1000.0, key="ag_price_ui")
+    variable_cost = st.number_input("إجمالي التكلفة المتغيرة للهكتار/الدورة" if is_ar else "Total variable cost per hectare/cycle", min_value=0.0, value=620.0, key="ag_var_ui")
+    fixed_cost = st.number_input("التكاليف الثابتة السنوية" if is_ar else "Annual fixed costs", min_value=0.0, value=5000.0, key="ag_fixed_ui")
+    try:
+        ag = calculate_agriculture_economics(
+            area, yield_rate, int(cycles), price,
+            {"other": variable_cost}, fixed_cost,
+        )
+        cols = st.columns(3)
+        cols[0].metric("الإنتاج السنوي" if is_ar else "Annual production", f"{ag['annual_production_tonnes']:,.2f}")
+        cols[1].metric("الإيرادات" if is_ar else "Revenue", fmt_money(ag["annual_revenue"], currency))
+        cols[2].metric("الربح التشغيلي" if is_ar else "Operating profit", fmt_money(ag["annual_operating_profit"], currency))
+        st.write(("إنتاج التعادل: " if is_ar else "Break-even production: ") + (f"{ag['break_even_production_tonnes']:,.2f}" if ag["break_even_production_tonnes"] is not None else "N/A"))
+        st.write(("سعر التعادل للطن: " if is_ar else "Break-even price per tonne: ") + (fmt_money(ag["break_even_selling_price_per_tonne"], currency) if ag["break_even_selling_price_per_tonne"] is not None else "N/A"))
+    except ValueError as exc:
+        st.error(str(exc))
+    st.warning("النموذج لا يشمل الأرض والبنية التحتية والضرائب والتمويل ومخاطر المحصول؛ استبدل كل القيم الافتراضية ببيانات موثقة." if is_ar else "Land, infrastructure, taxes, financing and crop risks are excluded; replace all defaults with sourced data.")
 
 with st.expander("الافتراضات والقيود" if is_ar else "Assumptions and limitations"):
     limitations = [
