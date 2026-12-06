@@ -115,7 +115,7 @@ class TestFinancingModel(unittest.TestCase):
 
     def test_rejects_unrepresentable_lifetime_debt_service_total(self):
         # Annual payments remain finite, but their lifetime sum exceeds float range.
-        with self.assertRaisesRegex(ValueError, "Total debt service"):
+        with self.assertRaisesRegex(ValueError, "total debt service"):
             calculate_financing_metrics(
                 project_cash_flows=[-1e308, 1e308, 1e308],
                 loan_principal=1e308,
@@ -126,12 +126,12 @@ class TestFinancingModel(unittest.TestCase):
     def test_average_dscr_does_not_overflow_when_the_mean_is_finite(self):
         result = calculate_financing_metrics(
             project_cash_flows=[-1.0, 0.4, 0.4],
-            loan_principal=1e-308,
+            loan_principal=8e-309,
             annual_interest_rate=0.0,
             loan_term_years=2,
         )
         self.assertTrue(result["average_dscr"] < float("inf"))
-        self.assertAlmostEqual(result["average_dscr"] / 8e307, 1.0, places=12)
+        self.assertAlmostEqual(result["average_dscr"] / 1e308, 1.0, places=12)
 
 
 if __name__ == "__main__":
