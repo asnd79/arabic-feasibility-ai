@@ -10,7 +10,7 @@ A valid file contains exactly these top-level keys:
 - `schema_version`: integer `1`
 - `project`: object containing only the allow-listed fields below
 
-The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000 bytes, rejects duplicate JSON keys, and rejects unknown fields and unsupported schema versions. Missing project fields receive the documented defaults. Booleans are not accepted as numbers.
+The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000 bytes, duplicate JSON keys, non-string field names, invalid Unicode surrogates, control characters in text fields, unknown fields, and unsupported schema versions. Missing project fields receive the documented defaults. Booleans are not accepted as numbers.
 
 ## Fields
 
