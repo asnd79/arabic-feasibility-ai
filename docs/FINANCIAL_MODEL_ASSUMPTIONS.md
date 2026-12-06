@@ -93,3 +93,8 @@ Use wording such as "preliminary estimate based on stated assumptions" until evi
 ## 9. Advanced NPV sensitivity matrix
 
 The advanced sensitivity matrix recalculates the complete annual unlevered project cash-flow model for each combination of year-one revenue and base operating-cost shocks. The default grid is -20%, -10%, 0%, +10%, and +20% for each variable. The entered revenue-growth and operating-cost-growth assumptions, tax rate, depreciation, working-capital percentage, salvage proceeds, project duration, and discount rate remain unchanged across the matrix. Working capital is recalculated from the shocked revenue. The 0% revenue / 0% cost cell must equal the base-case NPV. This is a deterministic two-variable sensitivity matrix, not a probability-weighted forecast or a Monte Carlo risk model.
+
+
+## 10. Manufacturing capacity model
+
+The manufacturing operating model calculates annual production = installed annual capacity × utilization rate. Revenue = production × selling price per unit. Variable operating costs = production × variable cost per unit. Operating profit = revenue − variable costs − annual fixed costs. Break-even units = annual fixed costs ÷ (selling price per unit − variable cost per unit), when unit contribution is positive. Break-even utilization = break-even units ÷ installed annual capacity. A break-even utilization above 100% means the stated unit economics and fixed costs cannot be covered within installed capacity. Margin of safety = (actual production − break-even units) ÷ actual production × 100. This operating model excludes taxes, financing, depreciation, working capital, production downtime, yield losses, and replacement capex; these require separate model inputs and review.
