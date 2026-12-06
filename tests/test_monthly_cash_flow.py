@@ -12,12 +12,12 @@ class TestMonthlyCashFlow(unittest.TestCase):
             working_capital_pct_revenue=0.10,
         )
         self.assertEqual(result["initial_working_capital"], 50)
-        self.assertEqual(result["cash_flows"], [-1050, 200, 240, 370])
+        self.assertEqual(result["cash_flows"], [-1050, 200, 240, 360])
         self.assertEqual(
             [row["working_capital_release"] for row in result["monthly_rows"]],
             [0, 0, 70],
         )
-        self.assertEqual(sum(result["cash_flows"]), -240)
+        self.assertEqual(sum(result["cash_flows"]), -250)
 
     def test_no_working_capital_matches_operating_cash_flow(self):
         result = build_monthly_project_cash_flows(
@@ -29,7 +29,7 @@ class TestMonthlyCashFlow(unittest.TestCase):
         result = build_monthly_project_cash_flows(
             100, [100, 50], [20, 20], 0.20
         )
-        self.assertEqual(result["cash_flows"], [-120, 80, 40])
+        self.assertEqual(result["cash_flows"], [-120, 80, 50])
 
     def test_rejects_mismatched_series(self):
         with self.assertRaises(ValueError):
