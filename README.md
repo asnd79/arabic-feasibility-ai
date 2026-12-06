@@ -17,6 +17,8 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Optimistic, base and pessimistic scenarios / السيناريوهات المتفائلة والأساسية والمتحفظة
 - Revenue-cost sensitivity analysis / تحليل حساسية الإيرادات والتكاليف
 - Arabic and English interface / واجهة عربية وإنجليزية
+- Advanced annual project cash flows with depreciation, operating tax, working capital, revenue growth and a separate loan schedule / نموذج مالي متقدم للإهلاك والضرائب ورأس المال العامل ونمو الإيرادات وجدول قرض مستقل
+- Downloadable PDF summary and Excel workbook / تنزيل تقرير PDF وملف Excel
 
 ## Run locally | التشغيل محلياً
 
@@ -67,7 +69,7 @@ Tests also run automatically on pushes and pull requests through GitHub Actions.
 
 This project is an early-stage educational and analytical tool. It is **not** a complete professional feasibility-study system and does not provide investment, legal, tax, or accounting advice.
 
-The current model assumes constant annual operating profit. It does not yet model taxes, financing schedules, depreciation, working capital, inflation, price escalation, replacement capex, or salvage value. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
+The starter model assumes constant annual operating profit. The separate advanced model supports annual operating taxes, straight-line depreciation, working capital, revenue growth, salvage proceeds, and a separate loan amortization schedule. Tax-loss carryforwards, jurisdiction-specific tax rules, inflation, price escalation, and replacement capex are not yet modeled. The PDF export uses an available system DejaVu Sans font for Arabic when present; PDF Arabic glyph rendering can depend on the deployment environment. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
 
 All outputs are estimates based on user-provided assumptions. Have the model and inputs reviewed by qualified professionals before relying on them for investment or financing decisions.
 
@@ -78,7 +80,7 @@ All outputs are estimates based on user-provided assumptions. Have the model and
 - [x] Unit tests for core financial formulas
 - [x] Cash-flow, break-even, scenarios and sensitivity views
 - [x] Automated test workflow
-- [ ] Downloadable PDF and Excel reports
+- [x] Downloadable PDF and Excel reports
 - [ ] Project input validation and saved project profiles
 - [ ] More detailed monthly and annual financial model
 - [ ] Documentation and sample datasets

@@ -1,0 +1,190 @@
+"""PDF and Excel export helpers for feasibility model results."""
+
+from datetime import datetime
+from io import BytesIO
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+
+def _display(value, currency):
+    if isinstance(value, (int, float)):
+        return f"{value:,.2f} {currency}"
+    return str(value)
+
+
+def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None):
+    """Create a formatted workbook and return its bytes."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    workbook = Workbook()
+    overview = workbook.active
+    overview.title = "الملخص المالي"
+    overview.append(["تقرير دراسة جدوى أولي", project_name])
+    overview.append(["تاريخ الإنشاء", datetime.now().strftime("%Y-%m-%d %H:%M")])
+    overview.append(["العملة", currency])
+    overview.append([])
+    overview.append(["المؤشر", "القيمة"])
+    for label, value in summary.items():
+        overview.append([label, value])
+
+    cash = workbook.create_sheet("التدفقات النقدية")
+    if annual_rows:
+        headers = list(annual_rows[0].keys())
+        cash.append(headers)
+        for row in annual_rows:
+            cash.append([row.get(key) for key in headers])
+
+    if loan_rows:
+        loan = workbook.create_sheet("جدول القرض")
+        headers = list(loan_rows[0].keys())
+        loan.append(headers)
+        for row in loan_rows:
+            loan.append([row.get(key) for key in headers])
+
+    for sheet in workbook.worksheets:
+        sheet.freeze_panes = "A2"
+        sheet.sheet_view.rightToLeft = True
+        for cell in sheet[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="17365D")
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        for row in sheet.iter_rows(min_row=2):
+            for cell in row:
+                cell.alignment = Alignment(vertical="center")
+        for column_cells in sheet.columns:
+            max_length = max((len(str(cell.value or "")) for cell in column_cells), default=10)
+            sheet.column_dimensions[get_column_letter(column_cells[0].column)].width = min(max(max_length + 3, 14), 34)
+
+    output = BytesIO()
+    workbook.save(output)
+    return output.getvalue()
+
+
+def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True):
+    """Create a bilingual-friendly PDF report and return its bytes.
+
+    Arabic shaping is enabled when optional shaping packages and a system
+    DejaVu Sans font are available. Otherwise the report still generates,
+    with a clear fallback font.
+    """
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_LEFT, TA_RIGHT
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.platypus import (
+        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+    )
+
+    def shape_arabic(text):
+        value = str(text)
+        try:
+            import arabic_reshaper
+            from bidi.algorithm import get_display
+            return get_display(arabic_reshaper.reshape(value))
+        except ImportError:
+            return value
+
+    font_name = "Helvetica"
+    font_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+    if font_path.exists():
+        try:
+            pdfmetrics.registerFont(TTFont("DejaVu", str(font_path)))
+            font_name = "DejaVu"
+        except Exception:
+            pass
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4, rightMargin=16 * mm, leftMargin=16 * mm,
+        topMargin=17 * mm, bottomMargin=17 * mm,
+        title=f"Feasibility report - {project_name}",
+    )
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "ReportTitle", parent=styles["Title"], fontName=font_name,
+        fontSize=18, leading=25, textColor=colors.HexColor("#17365D"),
+        alignment=TA_RIGHT if is_ar else TA_LEFT, spaceAfter=8,
+    )
+    body_style = ParagraphStyle(
+        "ReportBody", parent=styles["BodyText"], fontName=font_name,
+        fontSize=9, leading=14, alignment=TA_RIGHT if is_ar else TA_LEFT,
+    )
+    heading_style = ParagraphStyle(
+        "ReportHeading", parent=styles["Heading2"], fontName=font_name,
+        fontSize=12, leading=17, textColor=colors.HexColor("#17365D"),
+        alignment=TA_RIGHT if is_ar else TA_LEFT, spaceBefore=10, spaceAfter=6,
+    )
+
+    def para(value, style=body_style):
+        value = shape_arabic(value) if is_ar else str(value)
+        return Paragraph(escape(value), style)
+
+    story = [
+        para("تقرير التقييم المالي الأولي" if is_ar else "Preliminary Financial Feasibility Report", title_style),
+        para(project_name),
+        para(("تاريخ إعداد التقرير: " if is_ar else "Report date: ") + datetime.now().strftime("%Y-%m-%d %H:%M")),
+        para(("العملة: " if is_ar else "Currency: ") + currency),
+        Spacer(1, 8),
+        para("ملخص المؤشرات المالية" if is_ar else "Financial indicators", heading_style),
+    ]
+    summary_data = [[
+        para("المؤشر" if is_ar else "Metric"),
+        para("القيمة" if is_ar else "Value"),
+    ]]
+    for label, value in summary.items():
+        summary_data.append([para(label), para(_display(value, currency) if isinstance(value, (int, float)) else value)])
+    summary_table = Table(summary_data, colWidths=[85 * mm, 85 * mm], repeatRows=1)
+    summary_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17365D")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#B7C9D6")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (0, 0), (-1, -1), "RIGHT" if is_ar else "LEFT"),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F2F6FA")]),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+    ]))
+    story.append(summary_table)
+
+    def add_data_table(title, rows):
+        if not rows:
+            return
+        story.append(para(title, heading_style))
+        keys = list(rows[0].keys())
+        data = [[para(key) for key in keys]]
+        for row in rows:
+            data.append([para(f"{row.get(key, ''):,.2f}" if isinstance(row.get(key), (int, float)) else row.get(key, "")) for key in keys])
+        usable_width = A4[0] - 32 * mm
+        col_width = usable_width / max(1, len(keys))
+        table = Table(data, colWidths=[col_width] * len(keys), repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17365D")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#B7C9D6")),
+            ("FONTSIZE", (0, 0), (-1, -1), 6),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F2F6FA")]),
+        ]))
+        story.append(table)
+
+    if annual_rows:
+        story.append(PageBreak())
+        add_data_table("التدفقات النقدية السنوية" if is_ar else "Annual project cash flows", annual_rows)
+    if loan_rows:
+        story.append(PageBreak())
+        add_data_table("جدول سداد القرض" if is_ar else "Loan repayment schedule", loan_rows)
+
+    story.append(Spacer(1, 12))
+    story.append(para(
+        "تنبيه: هذا التقرير تقديري مبني على افتراضات المستخدم، ولا يمثل استشارة استثمارية أو محاسبية أو ضريبية. يجب مراجعة المدخلات والنتائج بواسطة مختص."
+        if is_ar else
+        "Disclaimer: This report is an estimate based on user inputs, not investment, accounting, or tax advice. Inputs and outputs should be reviewed by a qualified professional."
+    ))
+    doc.build(story)
+    return buffer.getvalue()
