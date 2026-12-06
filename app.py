@@ -567,9 +567,9 @@ with tabs[5]:
             )
             st.dataframe(m_result["monthly_rows"], use_container_width=True, hide_index=True)
             st.caption(
-                "في طريقة دورة التشغيل: رأس المال العامل = الذمم المدينة + المخزون − الذمم الدائنة. معدل الخصم الشهري مكافئ للمعدل السنوي؛ لا تزال الموسمية غير ممثلة."
+                "في طريقة دورة التشغيل: رأس المال العامل = الذمم المدينة + المخزون − الذمم الدائنة. معدل الخصم الشهري مكافئ للمعدل السنوي؛ تظهر الموسمية فقط عند إدخال جدول شهري مخصص."
                 if is_ar else
-                "Operating-cycle working capital = receivables + inventory − payables. The monthly discount rate is equivalent to the annual rate; seasonality is still not modeled."
+                "Operating-cycle working capital = receivables + inventory − payables. The monthly discount rate is equivalent to the annual rate; seasonality is reflected only when you provide a custom monthly schedule."
             )
         except ValueError as exc:
             st.error(str(exc))
