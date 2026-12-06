@@ -2,7 +2,7 @@
 import json
 import math
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MAX_PROJECT_FILE_BYTES = 256_000
 
 PROJECT_FIELDS = {
@@ -44,6 +44,10 @@ PROJECT_FIELDS = {
     "mcf_inventory_days": ("float", 30.0, 0, 365),
     "mcf_payable_days": ("float", 15.0, 0, 365),
     "report_project_name": ("str", "مشروعي", 1, 120),
+    "mc_crop_count": ("int", 2, 1, 12),
+    "mc_available_land": ("float", 100.0, 0, 1e15),
+    "mc_shared_fixed": ("float", 20000.0, 0, 1e15),
+    "mc_crop_plans_json": ("str", "[]", 2, 24000),
 }
 
 
@@ -95,6 +99,25 @@ def _validated_values(values):
             if not math.isfinite(value) or not minimum <= value <= maximum:
                 raise ValueError(f"{key} is outside the allowed range.")
         cleaned[key] = value
+    crop_payload = cleaned["mc_crop_plans_json"]
+    try:
+        crop_plans = json.loads(crop_payload)
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError("mc_crop_plans_json must contain valid JSON.") from exc
+    if not isinstance(crop_plans, list) or len(crop_plans) not in (0, cleaned["mc_crop_count"]):
+        raise ValueError("Saved crop plans must be empty or match mc_crop_count.")
+    if len(crop_plans) > 12:
+        raise ValueError("At most 12 crop plans can be saved.")
+    if crop_plans:
+        from core.multi_crop_agriculture import calculate_multi_crop_economics
+        try:
+            calculate_multi_crop_economics(
+                crop_plans,
+                annual_shared_fixed_costs=cleaned["mc_shared_fixed"],
+                available_land_hectares=cleaned["mc_available_land"] if cleaned["mc_available_land"] > 0 else None,
+            )
+        except ValueError as exc:
+            raise ValueError(f"Invalid saved multi-crop inputs: {exc}") from exc
     return cleaned
 
 
@@ -129,8 +152,14 @@ def import_project(data):
     if not isinstance(payload, dict) or payload.get("format") != "arabic-feasibility-ai-project":
         raise ValueError("This is not an Arabic Feasibility AI project file.")
     version = payload.get("schema_version")
-    if isinstance(version, bool) or not isinstance(version, int) or version != SCHEMA_VERSION:
+    if isinstance(version, bool) or not isinstance(version, int) or version not in (1, SCHEMA_VERSION):
         raise ValueError("Unsupported project file version.")
     if set(payload) != {"format", "schema_version", "project"}:
         raise ValueError("Unexpected project document structure.")
-    return _validated_values(payload["project"])
+    project_values = payload["project"]
+    if version == 1:
+        if not isinstance(project_values, dict):
+            raise ValueError("Project data must be a JSON object.")
+        project_values = dict(project_values)
+        project_values.setdefault("mc_crop_plans_json", "[]")
+    return _validated_values(project_values)
