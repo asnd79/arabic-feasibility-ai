@@ -39,6 +39,17 @@ class TestAdvancedFinancialModel(unittest.TestCase):
         self.assertAlmostEqual(rows[-1]["closing_balance"], 0)
         self.assertAlmostEqual(sum(row["principal"] for row in rows), 10000)
 
+    def test_loan_payment_matches_independent_annuity_reference(self):
+        rows = calculate_loan_schedule(10000, 0.10, 3)
+        self.assertAlmostEqual(rows[0]["payment"], 4021.1480362537727, places=8)
+        self.assertAlmostEqual(rows[0]["interest"], 1000.0, places=8)
+        self.assertAlmostEqual(rows[0]["principal"], 3021.1480362537727, places=8)
+
+    def test_zero_principal_loan_has_zero_payments(self):
+        rows = calculate_loan_schedule(0, 0.10, 3)
+        self.assertTrue(all(row["payment"] == 0 for row in rows))
+        self.assertTrue(all(row["closing_balance"] == 0 for row in rows))
+
     def test_loan_requires_positive_integer_term(self):
         for years in (0, -1, 2.5, True):
             with self.subTest(years=years):
@@ -50,6 +61,35 @@ class TestAdvancedFinancialModel(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     calculate_loan_schedule(value, 0.1, 3)
+
+    def test_project_cash_flows_match_independent_reference_case(self):
+        result = build_project_cash_flows(
+            initial_investment=100,
+            annual_revenue=100,
+            annual_operating_costs=50,
+            project_years=2,
+            tax_rate=0.20,
+            annual_depreciation=10,
+            working_capital_pct_revenue=0.10,
+            salvage_value=5,
+        )
+        # Year 0 funds the initial 10 of working capital.
+        self.assertEqual(result["cash_flows"][0], -110)
+        # EBIT 40, tax 8, NOPAT 32, plus 10 depreciation add-back.
+        self.assertAlmostEqual(result["cash_flows"][1], 42)
+        # Final year releases 10 of working capital and receives 5 salvage.
+        self.assertAlmostEqual(result["cash_flows"][2], 57)
+
+    def test_tax_losses_are_not_credited_or_carried_forward(self):
+        result = build_project_cash_flows(
+            initial_investment=1000,
+            annual_revenue=100,
+            annual_operating_costs=150,
+            project_years=2,
+            tax_rate=0.20,
+        )
+        self.assertEqual([row["tax"] for row in result["annual_rows"]], [0.0, 0.0])
+        self.assertEqual(result["cash_flows"], [-1000, -50.0, -50.0])
 
     def test_project_cash_flows_include_tax_depreciation_and_working_capital(self):
         result = build_project_cash_flows(
