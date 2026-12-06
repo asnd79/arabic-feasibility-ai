@@ -5,6 +5,7 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
+- Multi-crop annual farm economics engine with crop-level production and variable costs, shared fixed costs counted once, available-land validation, and consolidated farm contribution margin and break-even revenue.
 - Annual project-financing analysis with separate project and equity IRR/NPV, loan amortization, debt-service coverage (DSCR), and post-project debt obligations.
 - Monthly cash-flow schedules in downloadable PDF and Excel reports when a monthly operating schedule has been configured.
 - Sector-specific supporting tables in PDF and Excel exports, including manufacturing capacity, unit economics, break-even, and margin-of-safety results.
