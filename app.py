@@ -414,6 +414,7 @@ with tabs[4]:
     if advanced_result is not None:
         report_summary = {
             ("أساس التدفقات" if is_ar else "Cash-flow basis"): "تدفقات المشروع قبل التمويل" if is_ar else "Unlevered project cash flows",
+            ("حالة التقرير" if is_ar else "Report status"): "تقديري مبني على مدخلات المستخدم" if is_ar else "Preliminary estimate based on user inputs",
             ("مدة المشروع (سنوات)" if is_ar else "Project life (years)"): int(project_years),
             ("الاستثمار المبدئي" if is_ar else "Initial investment"): initial_investment,
             ("إيرادات السنة الأولى" if is_ar else "Year 1 revenue"): adv_revenue,
