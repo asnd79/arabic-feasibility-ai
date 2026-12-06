@@ -55,7 +55,7 @@ The project uses Python's built-in `unittest` framework:
 python -m unittest discover -s tests -v
 ```
 
-Tests also run automatically on pushes and pull requests through GitHub Actions. The CI workflow measures branch coverage for the `core/` package and enforces a minimum 85% coverage threshold. To run the same coverage report locally, install the development dependencies with `pip install -r requirements-dev.txt`, then run `coverage run --branch --source=core -m unittest discover -s tests -v` followed by `coverage report -m`.
+Tests also run automatically on pushes and pull requests through GitHub Actions. The CI workflow measures branch coverage for the `core/` package and enforces a minimum 85% coverage threshold. It also audits runtime dependencies for known vulnerabilities with `pip-audit`. To run the same coverage report locally, install the development dependencies with `pip install -r requirements-dev.txt`, then run `coverage run --branch --source=core -m unittest discover -s tests -v` followed by `coverage report -m`.
 
 ## Financial model reference | مرجع النموذج المالي
 
