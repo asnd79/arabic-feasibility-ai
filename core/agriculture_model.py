@@ -15,6 +15,7 @@ COST_COMPONENTS = (
     "irrigation_energy",
     "labor",
     "harvest_postharvest",
+    "other",
 )
 
 
