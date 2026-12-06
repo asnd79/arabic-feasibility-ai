@@ -13,6 +13,7 @@ from core.financial_engine import (
     calculate_irr,
     calculate_npv,
     calculate_payback,
+    calculate_payback_from_cash_flows,
     calculate_profit,
     calculate_roi,
 )
@@ -268,10 +269,7 @@ with tabs[4]:
         advanced_flows = advanced_result["cash_flows"]
         adv_npv = calculate_npv(advanced_flows, discount_rate)
         adv_irr = calculate_irr(advanced_flows)
-        adv_payback = calculate_payback(
-            -advanced_flows[0],
-            sum(advanced_flows[1:]) / len(advanced_flows[1:]) if advanced_flows[1:] else 0.0,
-        )
+        adv_payback = calculate_payback_from_cash_flows(advanced_flows)
 
         st.markdown(
             f"**الإهلاك السنوي:** {fmt_money(annual_depreciation, currency)}"
@@ -288,7 +286,7 @@ with tabs[4]:
             f"{adv_irr * 100:,.2f}%" if adv_irr is not None else ("غير متاح" if is_ar else "N/A"),
         )
         adv_metrics[2].metric(
-            "فترة الاسترداد التقديرية" if is_ar else "Estimated payback",
+            "فترة الاسترداد البسيطة" if is_ar else "Simple payback period",
             f"{adv_payback:,.1f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
         )
 
@@ -322,9 +320,9 @@ with tabs[4]:
         )
 
     st.warning(
-        "تنبيه: نموذج الضريبة مبسط، ولا يرحّل الخسائر الضريبية بين السنوات، ولا يمثل تشريعاً ضريبياً لدولة بعينها. كما أن فترة الاسترداد هنا تقديرية مبنية على متوسط التدفقات السنوية."
+        "تنبيه: نموذج الضريبة مبسط، ولا يرحّل الخسائر الضريبية بين السنوات، ولا يمثل تشريعاً ضريبياً لدولة بعينها. فترة الاسترداد البسيطة محسوبة من التدفقات النقدية التراكمية مع استيفاء الجزء من سنة الاسترداد، ولا تخصم التدفقات بمعدل الخصم."
         if is_ar else
-        "Note: taxation is simplified, tax losses are not carried forward, and this is not a country-specific tax model. Payback is an estimate based on average annual cash flow."
+        "Note: taxation is simplified, tax losses are not carried forward, and this is not a country-specific tax model. Simple payback uses cumulative undiscounted cash flows and interpolates within the recovery year."
     )
 
     if advanced_result is not None:
@@ -333,7 +331,7 @@ with tabs[4]:
             ("الإهلاك السنوي" if is_ar else "Annual depreciation"): annual_depreciation,
             ("صافي القيمة الحالية NPV" if is_ar else "Net present value (NPV)"): round(adv_npv, 2),
             ("معدل العائد الداخلي IRR" if is_ar else "Internal rate of return (IRR)"): f"{adv_irr * 100:.2f}%" if adv_irr is not None else ("غير متاح" if is_ar else "N/A"),
-            ("فترة الاسترداد التقديرية" if is_ar else "Estimated payback"): f"{adv_payback:.2f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
+            ("فترة الاسترداد البسيطة" if is_ar else "Simple payback period"): f"{adv_payback:.2f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
             ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
             ("معدل الضريبة" if is_ar else "Tax rate"): f"{adv_tax_pct:.2f}%",
         }
