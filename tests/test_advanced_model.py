@@ -15,6 +15,18 @@ class TestAdvancedFinancialModel(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate_straight_line_depreciation(100, 120, 5)
 
+    def test_depreciation_requires_positive_integer_life(self):
+        for years in (0, -1, 1.5, True):
+            with self.subTest(years=years):
+                with self.assertRaises(ValueError):
+                    calculate_straight_line_depreciation(100, 10, years)
+
+    def test_depreciation_rejects_non_numeric_and_non_finite_inputs(self):
+        for value in (float("nan"), float("inf"), True, "100"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    calculate_straight_line_depreciation(value, 10, 5)
+
     def test_zero_interest_loan(self):
         rows = calculate_loan_schedule(1000, 0, 4)
         self.assertEqual(len(rows), 4)
@@ -26,6 +38,18 @@ class TestAdvancedFinancialModel(unittest.TestCase):
         self.assertGreater(rows[0]["interest"], 0)
         self.assertAlmostEqual(rows[-1]["closing_balance"], 0)
         self.assertAlmostEqual(sum(row["principal"] for row in rows), 10000)
+
+    def test_loan_requires_positive_integer_term(self):
+        for years in (0, -1, 2.5, True):
+            with self.subTest(years=years):
+                with self.assertRaises(ValueError):
+                    calculate_loan_schedule(1000, 0.1, years)
+
+    def test_loan_rejects_non_numeric_and_non_finite_inputs(self):
+        for value in (float("nan"), float("inf"), True, "1000"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    calculate_loan_schedule(value, 0.1, 3)
 
     def test_project_cash_flows_include_tax_depreciation_and_working_capital(self):
         result = build_project_cash_flows(
@@ -56,6 +80,18 @@ class TestAdvancedFinancialModel(unittest.TestCase):
     def test_project_model_rejects_invalid_tax_rate(self):
         with self.assertRaises(ValueError):
             build_project_cash_flows(1000, 500, 200, 3, 1.2)
+
+    def test_project_model_requires_positive_integer_duration(self):
+        for years in (0, -1, 2.5, True):
+            with self.subTest(years=years):
+                with self.assertRaises(ValueError):
+                    build_project_cash_flows(1000, 500, 200, years, 0.2)
+
+    def test_project_model_rejects_non_numeric_and_non_finite_inputs(self):
+        for value in (float("nan"), float("inf"), True, "1000"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    build_project_cash_flows(value, 500, 200, 3, 0.2)
 
 
 if __name__ == "__main__":
