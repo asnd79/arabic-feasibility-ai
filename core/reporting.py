@@ -44,15 +44,34 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
             loan.append([row.get(key) for key in headers])
 
     for sheet in workbook.worksheets:
-        sheet.freeze_panes = "A2"
         sheet.sheet_view.rightToLeft = True
-        for cell in sheet[1]:
+        header_row = 5 if sheet.title == "الملخص المالي" else 1
+        sheet.freeze_panes = f"A{header_row + 1}"
+
+        if sheet.title == "الملخص المالي":
+            for cell in sheet[1]:
+                cell.font = Font(bold=True, size=14, color="17365D")
+                cell.alignment = Alignment(horizontal="right", vertical="center")
+            sheet.row_dimensions[1].height = 24
+
+        for cell in sheet[header_row]:
             cell.font = Font(bold=True, color="FFFFFF")
             cell.fill = PatternFill("solid", fgColor="17365D")
-            cell.alignment = Alignment(horizontal="center", vertical="center")
-        for row in sheet.iter_rows(min_row=2):
+            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        sheet.row_dimensions[header_row].height = 24
+
+        for row in sheet.iter_rows(min_row=header_row + 1):
             for cell in row:
-                cell.alignment = Alignment(vertical="center")
+                cell.alignment = Alignment(vertical="center", wrap_text=True)
+        if sheet.max_row > header_row:
+            sheet.auto_filter.ref = (
+                f"A{header_row}:{get_column_letter(sheet.max_column)}{sheet.max_row}"
+            )
+        sheet.sheet_properties.pageSetUpPr.fitToPage = True
+        sheet.page_setup.fitToWidth = 1
+        sheet.page_setup.fitToHeight = 0
+        sheet.page_setup.orientation = "landscape"
+
         for column_cells in sheet.columns:
             max_length = max((len(str(cell.value or "")) for cell in column_cells), default=10)
             sheet.column_dimensions[get_column_letter(column_cells[0].column)].width = min(max(max_length + 3, 14), 34)
