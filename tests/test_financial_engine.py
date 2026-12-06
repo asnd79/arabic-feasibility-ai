@@ -7,6 +7,7 @@ from core.financial_engine import (
     calculate_irr,
     calculate_roi,
     calculate_payback,
+    calculate_payback_from_cash_flows,
     calculate_break_even,
 )
 
@@ -58,6 +59,23 @@ class TestFinancialEngine(unittest.TestCase):
         self.assertEqual(calculate_payback(50000, 4000), 12.5)
         self.assertIsNone(calculate_payback(50000, 0))
         self.assertIsNone(calculate_payback(50000, -100))
+
+    def test_payback_from_cash_flows_interpolates_recovery_year(self):
+        self.assertAlmostEqual(
+            calculate_payback_from_cash_flows([-100, 30, 40, 50]),
+            2.6,
+        )
+
+    def test_payback_from_cash_flows_handles_later_recovery(self):
+        self.assertAlmostEqual(
+            calculate_payback_from_cash_flows([-100, 30, -10, 100]),
+            2.9,
+        )
+
+    def test_payback_from_cash_flows_returns_none_when_not_recovered(self):
+        self.assertIsNone(calculate_payback_from_cash_flows([-100, 20, 30, 40]))
+        self.assertIsNone(calculate_payback_from_cash_flows([0, 100]))
+        self.assertIsNone(calculate_payback_from_cash_flows([]))
 
     def test_break_even(self):
         self.assertEqual(calculate_break_even(10000, 50, 30), 500)
