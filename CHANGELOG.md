@@ -12,7 +12,8 @@ Notable project changes are documented here. This file follows a lightweight Kee
 - Architecture guide, contributor issue and pull-request templates, and financial formula reference.
 - Automated tests for financial calculations, scenarios, sensitivity analysis, report generation, JSON profiles, and bilingual Streamlit startup.
 - Continuous integration across Python 3.11, 3.12, and 3.13.
-- Automated runtime dependency vulnerability auditing with pip-audit.
+- Automated runtime and development dependency vulnerability auditing with pip-audit.
+- DejaVu Sans system-font installation for hosted Arabic PDF reports, with a font-embedding regression test.
 - Explicitly require the patched Pillow 13.x line for PDF/report dependencies.
 - Dropped end-of-life Python 3.10 after runtime dependency auditing identified 42 known Pillow advisories on that interpreter; supported interpreters resolve the patched Pillow 13.0.0 release.
 
