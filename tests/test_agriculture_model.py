@@ -52,6 +52,46 @@ class TestAgricultureModel(unittest.TestCase):
         self.assertIsNone(result["break_even_production_tonnes"])
         self.assertIsNone(result["break_even_selling_price_per_tonne"])
 
+    def test_rejects_non_numeric_and_unrepresentable_numbers(self):
+        for area in (True, "10", 10 ** 400):
+            with self.subTest(area=type(area).__name__):
+                inputs = dict(self.inputs, cultivated_area_hectares=area)
+                with self.assertRaises(ValueError):
+                    calculate_agriculture_economics(**inputs)
+
+    def test_rejects_non_dictionary_costs(self):
+        inputs = dict(self.inputs, variable_costs_per_hectare_per_cycle=[])
+        with self.assertRaises(ValueError):
+            calculate_agriculture_economics(**inputs)
+
+    def test_rejects_variable_cost_sum_overflow(self):
+        inputs = dict(
+            self.inputs,
+            variable_costs_per_hectare_per_cycle={"seeds": 1e308, "fertilizer": 1e308},
+        )
+        with self.assertRaises(ValueError):
+            calculate_agriculture_economics(**inputs)
+
+    def test_rejects_derived_production_overflow(self):
+        inputs = dict(
+            self.inputs,
+            cultivated_area_hectares=1e308,
+            yield_tonnes_per_hectare_per_cycle=1e308,
+        )
+        with self.assertRaises(ValueError):
+            calculate_agriculture_economics(**inputs)
+
+    def test_rejects_break_even_overflow(self):
+        inputs = dict(
+            self.inputs,
+            cultivated_area_hectares=1,
+            yield_tonnes_per_hectare_per_cycle=1,
+            selling_price_per_tonne=1e-308,
+            annual_fixed_costs=1e308,
+        )
+        with self.assertRaises(ValueError):
+            calculate_agriculture_economics(**inputs)
+
     def test_rejects_unknown_cost_component(self):
         inputs = dict(self.inputs, variable_costs_per_hectare_per_cycle={"fertiliser": 5})
         with self.assertRaises(ValueError):
