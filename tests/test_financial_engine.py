@@ -24,6 +24,12 @@ class TestFinancialEngine(unittest.TestCase):
         self.assertEqual(result["monthly_profit"], -1000)
         self.assertEqual(result["annual_profit"], -12000)
 
+    def test_profit_rejects_non_finite_or_negative_inputs(self):
+        for revenue, costs in ((float("nan"), 100), (100, float("inf")), (-1, 100)):
+            with self.subTest(revenue=revenue, costs=costs):
+                with self.assertRaises(ValueError):
+                    calculate_profit(revenue, costs)
+
     def test_cash_flows(self):
         result = calculate_cash_flows(50000, 48000, 5)
         self.assertEqual(len(result), 6)
@@ -34,6 +40,14 @@ class TestFinancialEngine(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate_cash_flows(1000, 500, 0)
 
+    def test_cash_flows_require_positive_integer_years_and_finite_values(self):
+        for years in (1.5, True, 0):
+            with self.subTest(years=years):
+                with self.assertRaises(ValueError):
+                    calculate_cash_flows(1000, 500, years)
+        with self.assertRaises(ValueError):
+            calculate_cash_flows(float("inf"), 500, 3)
+
     def test_npv(self):
         result = calculate_npv([-1000, 600, 600], 0.10)
         self.assertAlmostEqual(result, 41.3223, places=3)
@@ -41,6 +55,12 @@ class TestFinancialEngine(unittest.TestCase):
     def test_npv_rejects_discount_rate_at_or_below_minus_100_percent(self):
         with self.assertRaises(ValueError):
             calculate_npv([-1000, 500], -1)
+
+    def test_npv_rejects_non_finite_inputs(self):
+        with self.assertRaises(ValueError):
+            calculate_npv([-1000, float("nan")], 0.1)
+        with self.assertRaises(ValueError):
+            calculate_npv([-1000, 500], float("inf"))
 
     def test_irr(self):
         result = calculate_irr([-1000, 600, 600])
@@ -51,14 +71,26 @@ class TestFinancialEngine(unittest.TestCase):
         self.assertIsNone(calculate_irr([100, 200, 300]))
         self.assertIsNone(calculate_irr([-100, -200, -300]))
 
+    def test_irr_rejects_non_finite_cash_flows(self):
+        with self.assertRaises(ValueError):
+            calculate_irr([-100, float("inf"), 200])
+
     def test_roi(self):
         self.assertEqual(calculate_roi(48000, 50000), 96)
         self.assertIsNone(calculate_roi(48000, 0))
+
+    def test_roi_rejects_non_finite_inputs(self):
+        with self.assertRaises(ValueError):
+            calculate_roi(float("nan"), 50000)
 
     def test_payback(self):
         self.assertEqual(calculate_payback(50000, 4000), 12.5)
         self.assertIsNone(calculate_payback(50000, 0))
         self.assertIsNone(calculate_payback(50000, -100))
+
+    def test_payback_rejects_non_finite_inputs(self):
+        with self.assertRaises(ValueError):
+            calculate_payback(50000, float("nan"))
 
     def test_payback_from_cash_flows_interpolates_recovery_year(self):
         self.assertAlmostEqual(
@@ -77,6 +109,10 @@ class TestFinancialEngine(unittest.TestCase):
         self.assertIsNone(calculate_payback_from_cash_flows([0, 100]))
         self.assertIsNone(calculate_payback_from_cash_flows([]))
 
+    def test_payback_from_cash_flows_rejects_non_finite_values(self):
+        with self.assertRaises(ValueError):
+            calculate_payback_from_cash_flows([-100, float("inf")])
+
     def test_break_even(self):
         self.assertEqual(calculate_break_even(10000, 50, 30), 500)
 
@@ -86,6 +122,10 @@ class TestFinancialEngine(unittest.TestCase):
 
     def test_break_even_rejects_negative_fixed_costs(self):
         self.assertIsNone(calculate_break_even(-100, 50, 30))
+
+    def test_break_even_rejects_non_finite_inputs(self):
+        with self.assertRaises(ValueError):
+            calculate_break_even(10000, float("nan"), 30)
 
 
 if __name__ == "__main__":
