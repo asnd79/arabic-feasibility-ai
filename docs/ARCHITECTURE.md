@@ -23,10 +23,11 @@ flowchart TD
 - `app.py`: Streamlit presentation layer, bilingual labels, widget state, user-facing validation messages, and orchestration. Keep financial formulas out of this file.
 - `core/financial_engine.py`: starter operating model, cash-flow construction, NPV, IRR, ROI, payback, and break-even calculations.
 - `core/advanced_model.py`: annual unlevered project cash flows, straight-line depreciation, and a separate annual loan amortization schedule.\n- `core/monthly_cash_flow.py`: monthly unlevered cash flows with explicit month-0 investment and working-capital funding/release conventions.\n- `core/agriculture_model.py`: assumption-driven single-crop production, revenue, cost, operating-profit, and break-even calculations.
+- `core/manufacturing_model.py`: annual manufacturing capacity, unit contribution, operating profit, break-even utilization, and margin-of-safety calculations.
 - `core/scenarios.py`: optimistic/base/pessimistic operating scenarios built on the shared financial engine.
 - `core/sensitivity.py`: revenue/cost sensitivity matrix built on the shared financial engine.
 - `core/project_io.py`: bounded, versioned, allow-listed JSON profile import/export. Unknown fields, duplicate keys, unsupported schema versions, invalid numeric inputs, and deeply nested malformed documents are rejected.
-- `core/reporting.py`: PDF and XLSX report generation. Excel text cells are escaped to prevent formula-like user input from being executed as spreadsheet formulas.
+- `core/reporting.py`: PDF and XLSX report generation, including optional sector-specific schedules. Excel text cells are escaped to prevent formula-like user input from being executed as spreadsheet formulas.
 - `tests/`: deterministic unit, reference-case, import/export, report-generation, and Streamlit smoke tests.
 
 ## Financial-model boundaries
