@@ -88,3 +88,8 @@ Before issuing a client-facing report:
 - Have a qualified reviewer sign off on material assumptions and calculations.
 
 Use wording such as "preliminary estimate based on stated assumptions" until evidence has been collected and the model has been reviewed. Clearly label user-entered defaults and never present example inputs as market research.
+
+
+## 9. Advanced NPV sensitivity matrix
+
+The advanced sensitivity matrix recalculates the complete annual unlevered project cash-flow model for each combination of year-one revenue and base operating-cost shocks. The default grid is -20%, -10%, 0%, +10%, and +20% for each variable. The entered revenue-growth and operating-cost-growth assumptions, tax rate, depreciation, working-capital percentage, salvage proceeds, project duration, and discount rate remain unchanged across the matrix. Working capital is recalculated from the shocked revenue. The 0% revenue / 0% cost cell must equal the base-case NPV. This is a deterministic two-variable sensitivity matrix, not a probability-weighted forecast or a Monte Carlo risk model.
