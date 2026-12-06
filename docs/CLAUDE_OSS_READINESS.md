@@ -12,7 +12,7 @@ This file is an evidence checklist, not a claim of acceptance or eligibility. An
 - Streamlit application with financial calculation modules, project input/output, and report-generation dependencies.
 - Automated unit tests and Python compilation checks run through GitHub Actions.
 - Recent engineering work includes stricter validation of financial inputs and advanced-model inputs.
-- Pull requests merged on 2026-12-06: #10 and #11. Pull request #12 adds a Python 3.10/3.11/3.12 CI matrix and must pass before it is merged.
+- Pull requests #10, #11, and #12 were merged on 2026-12-06. PR #12's Python 3.10/3.11/3.12 CI matrix passed on all three versions.
 - Repository license file identifies the project as MIT; retain the license and attribution notices.
 
 ## Program requirements to verify
