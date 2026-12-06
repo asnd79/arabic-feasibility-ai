@@ -51,7 +51,7 @@ class TestFinancialReferenceCases(unittest.TestCase):
         self.assertIsNone(calculate_irr([-100, 230, -132, 10]))
 
     def test_irr_ignores_zero_cash_flows_when_counting_sign_changes(self):
-        self.assertAlmostEqual(calculate_irr([-100, 0, 0, 120]), 0.20, places=10)
+        self.assertAlmostEqual(calculate_irr([-100, 0, 0, 120]), 1.20 ** (1 / 3) - 1, places=10)
 
     def test_npv_three_period_reference_case(self):
         expected = -1000 + 500 / 1.10 + 500 / (1.10 ** 2) + 500 / (1.10 ** 3)
