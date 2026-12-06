@@ -4,7 +4,9 @@ This project is deployed at:
 
 https://arabic-feasibility-ai.streamlit.app/
 
-The app entry point is `app.py`, and runtime Python dependencies are declared in the repository-root `requirements.txt`.
+The app entry point is `app.py`, runtime Python dependencies are declared in the repository-root `requirements.txt`, and Linux system packages are declared in `packages.txt`.
+
+The repository installs `fonts-dejavu-core` so the PDF generator can use the DejaVu Sans font for Arabic text on Community Cloud.
 
 ## Supported runtime
 
@@ -30,7 +32,7 @@ After each dependency or major UI update:
 3. Enter a small fictional project and confirm financial outputs appear.
 4. Import one of the fictional JSON profiles and confirm it restores.
 5. Download one PDF and one Excel report.
-6. Inspect the PDF visually for Arabic shaping, right-to-left direction, numerals, and clipping.
+6. Inspect the PDF visually for Arabic shaping, right-to-left direction, numerals, and clipping. Confirm the DejaVu Sans font is embedded in the generated PDF.
 7. Open the exported workbook and confirm sheets, formulas/text, and Arabic labels display correctly.
 8. Review Community Cloud logs if startup or report generation fails.
 
