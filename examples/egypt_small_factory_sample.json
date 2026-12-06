@@ -1,0 +1,27 @@
+{
+  "format": "arabic-feasibility-ai-project",
+  "schema_version": 1,
+  "project": {
+    "currency": "EGP",
+    "initial_investment": 850000,
+    "monthly_revenue": 180000,
+    "monthly_costs": 142000,
+    "project_years": 5,
+    "discount_rate_pct": 22.5,
+    "fixed_costs": 55000,
+    "selling_price": 120,
+    "variable_cost": 75,
+    "adv_revenue": 2160000,
+    "adv_costs": 1704000,
+    "adv_tax": 22.5,
+    "adv_growth": 15,
+    "adv_asset": 600000,
+    "adv_salvage": 60000,
+    "adv_life": 10,
+    "adv_wc": 12,
+    "adv_loan": 300000,
+    "adv_rate": 18,
+    "adv_term": 5,
+    "report_project_name": "نموذج افتراضي لمصنع صغير"
+  }
+}

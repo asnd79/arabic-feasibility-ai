@@ -39,6 +39,10 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
+## Example project | نموذج تجريبي
+
+A fictional factory profile is available in [examples/egypt_small_factory_sample.json](examples/egypt_small_factory_sample.json). See [examples/README.md](examples/README.md) for import instructions and the important note that all sample figures are illustrative, not market data.
+
 ## Run tests | تشغيل الاختبارات
 
 The project uses Python's built-in unittest framework:
