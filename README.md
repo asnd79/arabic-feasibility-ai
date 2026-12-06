@@ -94,6 +94,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   │   └── feature_request.md
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/
+│       ├── codeql.yml
 │       └── tests.yml
 ├── .coveragerc
 ├── CHANGELOG.md
