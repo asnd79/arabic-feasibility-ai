@@ -87,11 +87,13 @@ class TestReportExports(unittest.TestCase):
             additional_tables={
                 "bad/name": [{"Metric": "A", "Value": 1}],
                 "bad:name": [{"Metric": "B", "Value": 2}],
+                "bad\\\\name": [{"Metric": "C", "Value": 3}],
             },
         )
         workbook = load_workbook(BytesIO(data))
         self.assertIn("bad_name", workbook.sheetnames)
         self.assertIn("bad_name_2", workbook.sheetnames)
+        self.assertIn("bad_name_3", workbook.sheetnames)
 
     def test_pdf_report_includes_additional_sector_table(self):
         data = build_pdf_report(
