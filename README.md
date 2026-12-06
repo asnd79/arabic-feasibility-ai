@@ -76,10 +76,13 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CLAUDE_OSS_READINESS.md
-│   └── FINANCIAL_MODEL_ASSUMPTIONS.md
+│   ├── FINANCIAL_MODEL_ASSUMPTIONS.md
+│   └── PROJECT_SCHEMA.md
 ├── examples/
 │   ├── README.md
-│   └── egypt_small_factory_sample.json
+│   ├── egypt_agriculture_sample.json
+│   ├── egypt_small_factory_sample.json
+│   └── saudi_services_sample.json
 ├── tests/
 │   ├── test_advanced_model.py
 │   ├── test_app_smoke.py
@@ -94,6 +97,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   │   └── feature_request.md
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/
+│       ├── codeql.yml
 │       └── tests.yml
 ├── .coveragerc
 ├── CHANGELOG.md
