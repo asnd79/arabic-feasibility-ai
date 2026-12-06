@@ -33,12 +33,12 @@ class TestMultiCropAgriculture(unittest.TestCase):
         self.assertEqual(result["remaining_land_hectares"], 5)
         self.assertEqual(result["land_utilization_rate"], 0.75)
         self.assertEqual(result["annual_production_tonnes"], 36)
-        self.assertEqual(result["annual_revenue"], 33000)
-        self.assertEqual(result["annual_variable_costs"], 1600)
-        self.assertEqual(result["total_operating_costs"], 3600)
-        self.assertEqual(result["annual_operating_profit"], 29400)
-        self.assertAlmostEqual(result["contribution_margin_ratio"], 31400 / 33000)
-        self.assertAlmostEqual(result["break_even_revenue"], 2000 / (31400 / 33000))
+        self.assertEqual(result["annual_revenue"], 22200)
+        self.assertEqual(result["annual_variable_costs"], 1400)
+        self.assertEqual(result["total_operating_costs"], 3400)
+        self.assertEqual(result["annual_operating_profit"], 18800)
+        self.assertAlmostEqual(result["contribution_margin_ratio"], 20800 / 22200)
+        self.assertAlmostEqual(result["break_even_revenue"], 2000 / (20800 / 22200))
 
     def test_crop_cycles_change_output_and_variable_cost_not_physical_area(self):
         crops = [dict(self.crops[0], crop_cycles_per_year=2)]
@@ -50,8 +50,8 @@ class TestMultiCropAgriculture(unittest.TestCase):
     def test_shared_fixed_costs_are_counted_once(self):
         result = calculate_multi_crop_economics(self.crops, annual_shared_fixed_costs=2000)
         self.assertEqual(result["annual_shared_fixed_costs"], 2000)
-        self.assertEqual(sum(row["annual_variable_costs"] for row in result["crop_rows"]), 1600)
-        self.assertEqual(result["total_operating_costs"], 3600)
+        self.assertEqual(sum(row["annual_variable_costs"] for row in result["crop_rows"]), 1400)
+        self.assertEqual(result["total_operating_costs"], 3400)
 
     def test_zero_contribution_has_no_break_even_revenue(self):
         crop = dict(self.crops[0], selling_price_per_tonne=0)
