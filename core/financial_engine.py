@@ -72,15 +72,15 @@ def calculate_npv(cash_flows: list, discount_rate: float):
 
 
 def calculate_irr(cash_flows: list) -> Optional[float]:
-    """Return the unique IRR found over a broad search interval.
+    """Return the unique representable IRR for conventional cash flows.
 
     IRR can be undefined or non-unique for non-conventional cash flows. The
-    function searches discount factors from 1e-6 to 1e6. It conservatively
-    returns None whenever the cash-flow sequence has more than one sign
-    change, because a sampled scan can miss tangent or closely spaced roots.
-    It also returns None when no unique root is found in the search interval.
-    This is a screening result, not a mathematical proof of uniqueness; all
-    IRR results should be reviewed alongside NPV and the cash-flow profile.
+    function returns None whenever the cash-flow sequence has more than one
+    sign change, because such sequences can have multiple or tangent roots.
+    For a single sign change, it brackets the unique positive discount-factor
+    root adaptively over the representable rate domain (-1, max_float).
+    This remains a screening result; review IRR alongside NPV and the cash-flow
+    profile.
     """
     for year, cash_flow in enumerate(cash_flows):
         _require_finite(f"cash_flows[{year}]", cash_flow)
@@ -118,46 +118,61 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
         scale = max(term_log for term_log, _ in terms)
         return sum(sign * exp(term_log - scale) for term_log, sign in terms)
 
-    steps = 4096
-    lower_log_factor = log1p(-0.999999)
-    upper_log_factor = log1p(999999.0)
-    step_size = (upper_log_factor - lower_log_factor) / steps
-    samples = []
-    for index in range(steps + 1):
-        log_factor = lower_log_factor + index * step_size
-        value = npv_at_log_factor(log_factor)
-        samples.append((log_factor, value))
+    # With exactly one cash-flow sign change, Descartes' rule guarantees
+    # exactly one positive discount-factor root. Bracket it adaptively rather
+    # than relying on a fixed grid, which can miss valid extreme-rate roots.
+    first_sign = 1 if next(value for value in cash_flows if value != 0) > 0 else -1
+    value_at_zero = npv_at_log_factor(0.0)
+    if value_at_zero == 0:
+        return 0.0
 
-    brackets = []
-    exact_roots = []
-    for index, (log_factor, value) in enumerate(samples):
-        if value == 0:
-            exact_roots.append(log_factor)
-        if index == 0:
-            continue
-        previous_log, previous_value = samples[index - 1]
-        if previous_value != 0 and value != 0 and ((previous_value < 0) != (value < 0)):
-            brackets.append((previous_log, log_factor, previous_value))
+    # The representable rate domain is (-1, max_float). Work in
+    # log(1 + rate), whose finite floating-point bounds are well behaved.
+    lower_bound = log1p(-0.9999999999999999)
+    upper_bound = log(float.fromhex("0x1.fffffffffffffp+1023"))
+    if (value_at_zero < 0) != (first_sign < 0):
+        low = 0.0
+        f_low = value_at_zero
+        high = 1.0
+        while high < upper_bound:
+            f_high = npv_at_log_factor(high)
+            if (f_low < 0) != (f_high < 0):
+                break
+            high = min(high * 2.0, upper_bound)
+        else:
+            return None
+        f_high = npv_at_log_factor(high)
+        if (f_low < 0) == (f_high < 0):
+            return None
+    else:
+        high = 0.0
+        f_high = value_at_zero
+        low = -1.0
+        while low > lower_bound:
+            f_low = npv_at_log_factor(low)
+            if (f_low < 0) != (f_high < 0):
+                break
+            low = max(low * 2.0, lower_bound)
+        else:
+            return None
+        f_low = npv_at_log_factor(low)
+        if (f_low < 0) == (f_high < 0):
+            return None
 
-    if len(brackets) + len(exact_roots) != 1:
-        return None
-    if exact_roots:
-        return exp(exact_roots[0]) - 1
-
-    low, high, f_low = brackets[0]
-    for _ in range(200):
-        mid = (low + high) / 2
+    for _ in range(256):
+        mid = (low + high) / 2.0
+        if mid == low or mid == high:
+            break
         f_mid = npv_at_log_factor(mid)
         if f_mid == 0:
-            return exp(mid) - 1
+            return exp(mid) - 1.0
         if (f_low < 0) != (f_mid < 0):
             high = mid
+            f_high = f_mid
         else:
             low = mid
             f_low = f_mid
-        if high - low < 1e-13:
-            break
-    return exp((low + high) / 2) - 1
+    return exp((low + high) / 2.0) - 1.0
 
 
 def calculate_roi(annual_profit: float, initial_investment: float):

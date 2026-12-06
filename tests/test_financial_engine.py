@@ -103,6 +103,12 @@ class TestFinancialEngine(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertAlmostEqual(result, 0.13066, places=4)
 
+    def test_irr_brackets_extreme_positive_rates_without_a_fixed_grid(self):
+        self.assertAlmostEqual(calculate_irr([-100, 10000000100]), 100000000.0, places=3)
+
+    def test_irr_brackets_rates_close_to_minus_one(self):
+        self.assertAlmostEqual(calculate_irr([-100, 0.0000001]), -0.999999999, places=10)
+
     def test_irr_supports_roots_beyond_previous_upper_bound(self):
         self.assertAlmostEqual(calculate_irr([-100, 1200]), 11.0, places=6)
 
