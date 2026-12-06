@@ -69,7 +69,7 @@ class TestFinancialEngine(unittest.TestCase):
     def test_payback_from_cash_flows_handles_later_recovery(self):
         self.assertAlmostEqual(
             calculate_payback_from_cash_flows([-100, 30, -10, 100]),
-            2.9,
+            2.8,
         )
 
     def test_payback_from_cash_flows_returns_none_when_not_recovered(self):
