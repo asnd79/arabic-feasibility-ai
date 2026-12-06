@@ -7,7 +7,11 @@ from core.agriculture_model import calculate_agriculture_economics
 from core.multi_crop_agriculture import calculate_multi_crop_economics
 from core.manufacturing_model import calculate_manufacturing_economics
 from core.financing_model import calculate_financing_metrics
-from core.project_io import (\n    apply_multi_crop_session_state,\n    export_project,\n    import_project,\n)
+from core.project_io import (
+    apply_multi_crop_session_state,
+    export_project,
+    import_project,
+)
 
 from core.advanced_model import (
     build_project_cash_flows,
