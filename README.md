@@ -85,7 +85,9 @@ All outputs are estimates based on user-provided assumptions. Have the model and
 - [x] Versioned JSON project import/export with allow-listed fields and validation
 - [ ] Persistent multi-user project storage
 - [ ] More detailed monthly and annual financial model
-- [x] Contributor, security, and community-governance documentation\n- [x] Structured bug-report template\n- [ ] Sector-specific templates and sample datasets
+- [x] Contributor, security, and community-governance documentation
+- [x] Structured bug-report template
+- [ ] Sector-specific templates and sample datasets
 
 ## Contributing | المساهمة
 
