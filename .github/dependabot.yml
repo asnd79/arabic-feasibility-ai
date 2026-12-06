@@ -5,15 +5,6 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-    ignore:
-      # The supported test matrix includes Python 3.10. Streamlit 1.66+
-      # requires Python 3.11+, so keep the resolver on a 3.10-compatible line.
-      - dependency-name: "streamlit"
-        versions: [">= 1.66.0"]
-      # ReportLab 5.x currently resolves to Pillow 13+, which requires
-      # Python 3.11+; retain the tested 4.x line until the matrix changes.
-      - dependency-name: "reportlab"
-        versions: [">= 5.0.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

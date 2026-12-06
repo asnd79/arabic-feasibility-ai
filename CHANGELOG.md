@@ -11,7 +11,8 @@ Notable project changes are documented here. This file follows a lightweight Kee
 - Fictional importable examples for Egyptian factory, Egyptian agriculture, and Saudi services projects.
 - Architecture guide, contributor issue and pull-request templates, and financial formula reference.
 - Automated tests for financial calculations, scenarios, sensitivity analysis, report generation, JSON profiles, and bilingual Streamlit startup.
-- Continuous integration across Python 3.10, 3.11, 3.12, and 3.13.
+- Continuous integration across Python 3.11, 3.12, and 3.13.
+- Dropped end-of-life Python 3.10 after runtime dependency auditing identified 42 known Pillow advisories on that interpreter; supported interpreters resolve the patched Pillow 13.0.0 release.
 
 ### Improved
 - Financial-model input validation for scenarios and sensitivity analysis.

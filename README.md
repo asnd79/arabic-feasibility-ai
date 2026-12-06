@@ -25,7 +25,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 
 ## Run locally | التشغيل محلياً
 
-Requires Python 3.10 or newer. The automated test matrix currently covers Python 3.10, 3.11, 3.12 and 3.13.
+Requires Python 3.11 or newer. The automated test matrix currently covers Python 3.11, 3.12 and 3.13.
 
 ```bash
 git clone https://github.com/asnd79/arabic-feasibility-ai.git
