@@ -1,4 +1,3 @@
-
 import unittest
 
 from core.financial_engine import (
@@ -19,31 +18,56 @@ class TestFinancialEngine(unittest.TestCase):
         self.assertEqual(result["monthly_profit"], 4000)
         self.assertEqual(result["annual_profit"], 48000)
 
+    def test_loss_is_preserved(self):
+        result = calculate_profit(7000, 8000)
+        self.assertEqual(result["monthly_profit"], -1000)
+        self.assertEqual(result["annual_profit"], -12000)
+
     def test_cash_flows(self):
         result = calculate_cash_flows(50000, 48000, 5)
         self.assertEqual(len(result), 6)
         self.assertEqual(result[0], -50000)
+        self.assertEqual(result[1:], [48000] * 5)
+
+    def test_cash_flows_reject_zero_project_years(self):
+        with self.assertRaises(ValueError):
+            calculate_cash_flows(1000, 500, 0)
 
     def test_npv(self):
         result = calculate_npv([-1000, 600, 600], 0.10)
         self.assertAlmostEqual(result, 41.3223, places=3)
+
+    def test_npv_rejects_discount_rate_at_or_below_minus_100_percent(self):
+        with self.assertRaises(ValueError):
+            calculate_npv([-1000, 500], -1)
 
     def test_irr(self):
         result = calculate_irr([-1000, 600, 600])
         self.assertIsNotNone(result)
         self.assertAlmostEqual(result, 0.13066, places=4)
 
+    def test_irr_returns_none_without_positive_and_negative_cash_flows(self):
+        self.assertIsNone(calculate_irr([100, 200, 300]))
+        self.assertIsNone(calculate_irr([-100, -200, -300]))
+
     def test_roi(self):
-        result = calculate_roi(48000, 50000)
-        self.assertEqual(result, 96)
+        self.assertEqual(calculate_roi(48000, 50000), 96)
+        self.assertIsNone(calculate_roi(48000, 0))
 
     def test_payback(self):
-        result = calculate_payback(50000, 4000)
-        self.assertEqual(result, 12.5)
+        self.assertEqual(calculate_payback(50000, 4000), 12.5)
+        self.assertIsNone(calculate_payback(50000, 0))
+        self.assertIsNone(calculate_payback(50000, -100))
 
     def test_break_even(self):
-        result = calculate_break_even(10000, 50, 30)
-        self.assertEqual(result, 500)
+        self.assertEqual(calculate_break_even(10000, 50, 30), 500)
+
+    def test_break_even_rejects_non_positive_contribution(self):
+        self.assertIsNone(calculate_break_even(10000, 30, 30))
+        self.assertIsNone(calculate_break_even(10000, 20, 30))
+
+    def test_break_even_rejects_negative_fixed_costs(self):
+        self.assertIsNone(calculate_break_even(-100, 50, 30))
 
 
 if __name__ == "__main__":

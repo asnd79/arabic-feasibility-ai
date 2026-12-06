@@ -1,21 +1,34 @@
 # Arabic Feasibility AI
 
-Open-source starter for simple feasibility-study calculations, with Arabic and English interface support.
+[![Tests](https://github.com/asnd79/arabic-feasibility-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/asnd79/arabic-feasibility-ai/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## Features
-- Monthly and annual operating profit
-- Annual ROI
-- Simple payback period
-- NPV using equal annual operating cash flows
-- IRR using a numerical bisection method
-- Arabic / English interface
+**An open-source, bilingual starter toolkit for early-stage feasibility analysis.**  
+**أداة مفتوحة المصدر ثنائية اللغة للتحليل المالي الأولي ودراسات الجدوى.**
 
-## Run locally
+Live demo: https://arabic-feasibility-ai.streamlit.app/
+
+## What it does | الوظائف
+
+- Monthly and annual operating profit / الربح التشغيلي الشهري والسنوي
+- ROI, payback period, NPV and IRR / العائد على الاستثمار وفترة الاسترداد وصافي القيمة الحالية ومعدل العائد الداخلي
+- Annual cash-flow schedule and cumulative cash flow / جدول التدفقات النقدية والتدفق التراكمي
+- Break-even units using fixed cost, selling price and variable cost / نقطة التعادل بناءً على التكاليف الثابتة وسعر البيع والتكلفة المتغيرة
+- Optimistic, base and pessimistic scenarios / السيناريوهات المتفائلة والأساسية والمتحفظة
+- Revenue-cost sensitivity analysis / تحليل حساسية الإيرادات والتكاليف
+- Arabic and English interface / واجهة عربية وإنجليزية
+
+## Run locally | التشغيل محلياً
+
+Requires Python 3.10 or newer.
 
 ```bash
+git clone https://github.com/asnd79/arabic-feasibility-ai.git
+cd arabic-feasibility-ai
+
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
+# Windows PowerShell:
+.venv\\Scripts\\Activate.ps1
 # macOS / Linux:
 source .venv/bin/activate
 
@@ -23,11 +36,57 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Important limitations
-This is an educational prototype, not a complete feasibility-study system. It assumes constant annual operating profit and excludes taxes, financing, depreciation, working capital, and salvage value. Outputs depend entirely on user inputs and should be reviewed before investment decisions.
+## Run tests | تشغيل الاختبارات
 
-## Contributing
-Please open an issue before major changes. Pull requests should include a clear description and, where relevant, tests or screenshots.
+The financial engine tests use Python's built-in unittest framework:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Tests also run automatically on pushes and pull requests through GitHub Actions.
+
+## Project structure | هيكل المشروع
+
+```text
+.
+├── app.py                       # Streamlit user interface
+├── core/
+│   ├── financial_engine.py      # Financial formulas
+│   ├── scenarios.py             # Scenario calculations
+│   └── sensitivity.py           # Sensitivity analysis
+├── tests/
+│   └── test_financial_engine.py # Automated tests
+├── .github/workflows/tests.yml # Continuous integration
+├── CONTRIBUTING.md
+├── LICENSE
+└── requirements.txt
+```
+
+## Important limitations | حدود الاستخدام
+
+This project is an early-stage educational and analytical tool. It is **not** a complete professional feasibility-study system and does not provide investment, legal, tax, or accounting advice.
+
+The current model assumes constant annual operating profit. It does not yet model taxes, financing schedules, depreciation, working capital, inflation, price escalation, replacement capex, or salvage value. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
+
+All outputs are estimates based on user-provided assumptions. Have the model and inputs reviewed by qualified professionals before relying on them for investment or financing decisions.
+
+## Roadmap
+
+- [x] Bilingual Streamlit starter
+- [x] Financial calculation engine
+- [x] Unit tests for core financial formulas
+- [x] Cash-flow, break-even, scenarios and sensitivity views
+- [x] Automated test workflow
+- [ ] Downloadable PDF and Excel reports
+- [ ] Project input validation and saved project profiles
+- [ ] More detailed monthly and annual financial model
+- [ ] Documentation and sample datasets
+
+## Contributing | المساهمة
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md), open an issue for substantial changes, and include tests for changes to financial calculations.
 
 ## License
-MIT
+
+Released under the MIT License. See [LICENSE](LICENSE).
