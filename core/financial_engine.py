@@ -1,4 +1,4 @@
-from math import exp, isfinite, log, log1p
+from math import exp, fsum, isfinite, log, log1p
 from typing import Optional
 
 
@@ -42,15 +42,32 @@ def calculate_cash_flows(
 
 
 def calculate_npv(cash_flows: list, discount_rate: float):
+    """Calculate NPV with log-scaled discounting to avoid power overflow."""
     _require_finite("discount_rate", discount_rate)
     if discount_rate <= -1:
         raise ValueError("Discount rate must be greater than -100%")
+
+    log_discount_factor = log1p(discount_rate)
+    present_values = []
     for year, cash_flow in enumerate(cash_flows):
         _require_finite(f"cash_flows[{year}]", cash_flow)
-    return sum(
-        cash_flow / ((1 + discount_rate) ** year)
-        for year, cash_flow in enumerate(cash_flows)
-    )
+        if cash_flow == 0:
+            continue
+        log_present_value = log(abs(float(cash_flow))) - year * log_discount_factor
+        if log_present_value > log(float.fromhex("0x1.fffffffffffffp+1023")):
+            raise ValueError("NPV exceeds the supported numeric range")
+        try:
+            present_value = exp(log_present_value)
+        except OverflowError as exc:
+            raise ValueError("NPV exceeds the supported numeric range") from exc
+        present_values.append(present_value if cash_flow > 0 else -present_value)
+
+    try:
+        result = fsum(present_values)
+    except OverflowError as exc:
+        raise ValueError("NPV exceeds the supported numeric range") from exc
+    _require_finite("NPV", result)
+    return result
 
 
 def calculate_irr(cash_flows: list) -> Optional[float]:
