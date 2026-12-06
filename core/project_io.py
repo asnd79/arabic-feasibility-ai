@@ -30,6 +30,16 @@ PROJECT_FIELDS = {
 }
 
 
+def _reject_duplicate_keys(pairs):
+    """Reject ambiguous JSON objects instead of silently keeping the last key."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 def _validated_values(values):
     if not isinstance(values, dict):
         raise ValueError("Project data must be a JSON object.")
@@ -53,7 +63,10 @@ def _validated_values(values):
         else:
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError(f"{key} must be a number.")
-            value = float(value)
+            try:
+                value = float(value)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError(f"{key} must be a finite number.") from exc
             if not math.isfinite(value) or not minimum <= value <= maximum:
                 raise ValueError(f"{key} is outside the allowed range.")
         cleaned[key] = value
@@ -73,18 +86,25 @@ def export_project(values):
 def import_project(data):
     """Validate a bounded JSON project file and return safe, typed inputs."""
     if isinstance(data, str):
-        data = data.encode("utf-8")
+        try:
+            data = data.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise ValueError("Project file must be valid UTF-8 text.") from exc
     if not isinstance(data, (bytes, bytearray)):
         raise ValueError("Project file must be bytes or text.")
     if len(data) > MAX_PROJECT_FILE_BYTES:
         raise ValueError("Project file is too large.")
     try:
-        payload = json.loads(data.decode("utf-8"))
+        payload = json.loads(
+            data.decode("utf-8"),
+            object_pairs_hook=_reject_duplicate_keys,
+        )
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError("Invalid project JSON file.") from exc
     if not isinstance(payload, dict) or payload.get("format") != "arabic-feasibility-ai-project":
         raise ValueError("This is not an Arabic Feasibility AI project file.")
-    if payload.get("schema_version") != SCHEMA_VERSION:
+    version = payload.get("schema_version")
+    if isinstance(version, bool) or not isinstance(version, int) or version != SCHEMA_VERSION:
         raise ValueError("Unsupported project file version.")
     if set(payload) != {"format", "schema_version", "project"}:
         raise ValueError("Unexpected project document structure.")
