@@ -32,6 +32,14 @@ PROJECT_FIELDS = {
     "mfg_price": ("float", 100.0, 0, 1e15),
     "mfg_variable_cost": ("float", 60.0, 0, 1e15),
     "mfg_fixed_costs": ("float", 200000.0, 0, 1e15),
+    "mcf_months": ("int", 12, 1, 60),
+    "mcf_revenue": ("float", 12000.0, 0, 1e15),
+    "mcf_costs": ("float", 8000.0, 0, 1e15),
+    "mcf_wc_method": ("int", 0, 0, 1),
+    "mcf_wc": ("float", 10.0, 0, 100),
+    "mcf_receivables_days": ("float", 30.0, 0, 365),
+    "mcf_inventory_days": ("float", 30.0, 0, 365),
+    "mcf_payable_days": ("float", 15.0, 0, 365),
     "report_project_name": ("str", "مشروعي", 1, 120),
 }
 

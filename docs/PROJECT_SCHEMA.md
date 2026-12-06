@@ -42,6 +42,14 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 | `mfg_price` | Manufacturing selling price per unit | 100 | 0–1e15 |
 | `mfg_variable_cost` | Manufacturing variable cost per unit | 60 | 0–1e15 |
 | `mfg_fixed_costs` | Manufacturing annual fixed costs | 200,000 | 0–1e15 |
+| `mcf_months` | Monthly model horizon, months | 12 | 1–60 |
+| `mcf_revenue` | Monthly model revenue | 12,000 | 0–1e15 |
+| `mcf_costs` | Monthly model operating costs | 8,000 | 0–1e15 |
+| `mcf_wc_method` | Working-capital method (0 = revenue percentage, 1 = operating cycle) | 0 | 0–1 |
+| `mcf_wc` | Working capital as percentage of monthly revenue | 10 | 0–100 |
+| `mcf_receivables_days` | Receivables collection days | 30 | 0–365 |
+| `mcf_inventory_days` | Inventory holding days | 30 | 0–365 |
+| `mcf_payable_days` | Supplier payable days | 15 | 0–365 |
 | `report_project_name` | Project name displayed in reports | `مشروعي` | 1–120 characters |
 
 ## Important interpretation notes
@@ -60,3 +68,6 @@ Do not silently repurpose or remove an existing field. A breaking change to fiel
 
 
 The manufacturing model uses annual installed capacity, utilization, unit selling price, unit variable cost, and annual fixed costs to calculate production, operating profit, break-even units, break-even utilization, and margin of safety. Break-even utilization above 100% indicates the project cannot cover the entered fixed costs within installed capacity under the supplied unit economics. The manufacturing model is an operating model and does not itself calculate tax, financing, depreciation, or working capital.
+
+
+The monthly cash-flow model supports either a working-capital percentage of revenue or an operating-cycle method: accounts receivable = monthly revenue × receivables days ÷ 30; inventory = monthly operating costs × inventory days ÷ 30; accounts payable = monthly operating costs × payable days ÷ 30; net working capital = receivables + inventory − payables. Do not combine both methods in one calculation. The initial balance is funded at month 0 and the remaining balance is released in the final modeled month.

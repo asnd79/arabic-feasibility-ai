@@ -15,6 +15,9 @@ class TestProjectProfiles(unittest.TestCase):
             "adv_cost_growth": 3.75,
             "mfg_capacity": 25000.0,
             "mfg_utilization": 82.5,
+            "mcf_months": 24,
+            "mcf_wc_method": 1,
+            "mcf_receivables_days": 45.0,
             "report_project_name": "مصنع تجريبي",
         }
         restored = import_project(export_project(source))

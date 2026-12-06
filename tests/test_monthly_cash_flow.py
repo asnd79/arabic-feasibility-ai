@@ -56,5 +56,62 @@ class TestMonthlyCashFlow(unittest.TestCase):
                     build_monthly_project_cash_flows(*args)
 
 
+    def test_operating_cycle_working_capital_includes_receivables_inventory_and_payables(self):
+        result = build_monthly_project_cash_flows(
+            initial_investment=1000,
+            monthly_revenues=[300, 600],
+            monthly_operating_costs=[150, 300],
+            receivables_days=30,
+            inventory_days=30,
+            payable_days=15,
+        )
+        self.assertEqual(result["working_capital_method"], "operating_cycle")
+        self.assertEqual(result["initial_working_capital"], 375)
+        first, final = result["monthly_rows"]
+        self.assertEqual(first["accounts_receivable"], 300)
+        self.assertEqual(first["inventory"], 150)
+        self.assertEqual(first["accounts_payable"], 75)
+        self.assertEqual(first["working_capital"], 375)
+        self.assertEqual(final["working_capital"], 750)
+        self.assertEqual(final["working_capital_release"], 750)
+        self.assertEqual(result["cash_flows"], [-1375, 150, 675])
+
+    def test_operating_cycle_can_release_working_capital_when_sales_fall(self):
+        result = build_monthly_project_cash_flows(
+            initial_investment=1000,
+            monthly_revenues=[600, 300],
+            monthly_operating_costs=[300, 150],
+            receivables_days=30,
+        )
+        self.assertEqual(
+            [row["working_capital"] for row in result["monthly_rows"]],
+            [600, 300],
+        )
+        self.assertEqual(result["cash_flows"], [-1600, 300, 750])
+
+    def test_operating_cycle_rejects_combining_with_revenue_percentage(self):
+        with self.assertRaises(ValueError):
+            build_monthly_project_cash_flows(
+                1000, [100], [50],
+                working_capital_pct_revenue=0.1,
+                receivables_days=30,
+            )
+
+    def test_operating_cycle_rejects_invalid_day_inputs(self):
+        for value in (-1, 366, float("nan"), True):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    build_monthly_project_cash_flows(
+                        1000, [100], [50], receivables_days=value
+                    )
+
+    def test_operating_cycle_rejects_derived_balance_overflow(self):
+        with self.assertRaises(ValueError):
+            build_monthly_project_cash_flows(
+                1000, [1e308], [1e308],
+                receivables_days=365,
+                inventory_days=365,
+            )
+
 if __name__ == "__main__":
     unittest.main()

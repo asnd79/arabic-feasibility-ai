@@ -469,17 +469,66 @@ with tabs[4]:
 
 with tabs[5]:
     st.subheader("التدفقات النقدية الشهرية" if is_ar else "Monthly cash flow")
-    st.caption("نموذج شهري مبسط؛ التمويل والضرائب والإهلاك غير مشمولة." if is_ar else "Simplified monthly model; financing, taxes and depreciation are excluded.")
+    st.caption("نموذج شهري تشغيلي؛ التمويل والضرائب والإهلاك غير مشمولة." if is_ar else "Monthly operating model; financing, taxes and depreciation are excluded.")
     months = st.number_input("عدد الأشهر" if is_ar else "Months", min_value=1, max_value=60, value=12, key="mcf_months")
     m_revenue = st.number_input("الإيراد الشهري" if is_ar else "Monthly revenue", min_value=0.0, value=float(monthly_revenue), key="mcf_revenue")
     m_costs = st.number_input("التكاليف الشهرية" if is_ar else "Monthly costs", min_value=0.0, value=float(monthly_costs), key="mcf_costs")
-    m_wc = st.number_input("رأس المال العامل (% من الإيراد)" if is_ar else "Working capital (% of revenue)", min_value=0.0, max_value=100.0, value=10.0, key="mcf_wc")
+    m_wc_method = st.selectbox(
+        "طريقة تقدير رأس المال العامل" if is_ar else "Working-capital method",
+        options=[0, 1],
+        format_func=lambda method: (
+            ("نسبة من الإيرادات" if is_ar else "Revenue percentage")
+            if method == 0 else
+            ("دورة التشغيل: العملاء والمخزون والموردون" if is_ar else "Operating cycle: receivables, inventory and payables")
+        ),
+        key="mcf_wc_method",
+    )
+    if m_wc_method == 0:
+        m_wc = st.number_input(
+            "رأس المال العامل (% من الإيراد)" if is_ar else "Working capital (% of revenue)",
+            min_value=0.0, max_value=100.0, value=10.0, key="mcf_wc",
+        )
+        m_receivables_days = m_inventory_days = m_payable_days = 0.0
+    else:
+        m_wc = 0.0
+        days_col1, days_col2, days_col3 = st.columns(3)
+        with days_col1:
+            m_receivables_days = st.number_input(
+                "أيام تحصيل العملاء" if is_ar else "Receivables days",
+                min_value=0.0, max_value=365.0, value=30.0, key="mcf_receivables_days",
+            )
+        with days_col2:
+            m_inventory_days = st.number_input(
+                "أيام المخزون" if is_ar else "Inventory days",
+                min_value=0.0, max_value=365.0, value=30.0, key="mcf_inventory_days",
+            )
+        with days_col3:
+            m_payable_days = st.number_input(
+                "أيام سداد الموردين" if is_ar else "Payables days",
+                min_value=0.0, max_value=365.0, value=15.0, key="mcf_payable_days",
+            )
     try:
-        m_result = build_monthly_project_cash_flows(initial_investment, [m_revenue] * int(months), [m_costs] * int(months), m_wc / 100)
+        m_result = build_monthly_project_cash_flows(
+            initial_investment,
+            [m_revenue] * int(months),
+            [m_costs] * int(months),
+            working_capital_pct_revenue=m_wc / 100,
+            receivables_days=m_receivables_days,
+            inventory_days=m_inventory_days,
+            payable_days=m_payable_days,
+        )
         m_rate = (1 + discount_rate) ** (1 / 12) - 1
         st.metric("NPV" if not is_ar else "صافي القيمة الحالية", fmt_money(calculate_npv(m_result["cash_flows"], m_rate), currency))
+        st.metric(
+            "رأس المال العامل المبدئي" if is_ar else "Initial working capital",
+            fmt_money(m_result["initial_working_capital"], currency),
+        )
         st.dataframe(m_result["monthly_rows"], use_container_width=True, hide_index=True)
-        st.caption("معدل الخصم الشهري مكافئ للمعدل السنوي، والنتائج لا تتضمن الموسمية." if is_ar else "Monthly discount rate is equivalent to the annual rate; seasonality is not modeled.")
+        st.caption(
+            "في طريقة دورة التشغيل: رأس المال العامل = الذمم المدينة + المخزون − الذمم الدائنة. معدل الخصم الشهري مكافئ للمعدل السنوي؛ لا تزال الموسمية غير ممثلة."
+            if is_ar else
+            "Operating-cycle working capital = receivables + inventory − payables. The monthly discount rate is equivalent to the annual rate; seasonality is still not modeled."
+        )
     except ValueError as exc:
         st.error(str(exc))
 
@@ -623,7 +672,9 @@ project_profile = {
         "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_loan",
         "adv_rate", "adv_term",
         "mfg_capacity", "mfg_utilization", "mfg_price", "mfg_variable_cost",
-        "mfg_fixed_costs", "report_project_name",
+        "mfg_fixed_costs", "mcf_months", "mcf_revenue", "mcf_costs",
+        "mcf_wc_method", "mcf_wc", "mcf_receivables_days",
+        "mcf_inventory_days", "mcf_payable_days", "report_project_name",
     )
     if field in st.session_state
 }
