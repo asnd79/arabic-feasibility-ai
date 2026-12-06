@@ -59,7 +59,7 @@ Tests also run automatically on pushes and pull requests through GitHub Actions.
 
 ## Financial model reference | مرجع النموذج المالي
 
-The implemented formulas, cash-flow conventions, IRR limitations, tax assumptions, numeric safety boundaries, and loan-model limitations are documented in [Financial Model Assumptions](docs/FINANCIAL_MODEL_ASSUMPTIONS.md). See the [Architecture Guide](docs/ARCHITECTURE.md) for module responsibilities and security boundaries, and the [Project JSON Schema](docs/PROJECT_SCHEMA.md) for import/export fields and validation ranges.
+The implemented formulas, cash-flow conventions, IRR limitations, tax assumptions, numeric safety boundaries, and loan-model limitations are documented in [Financial Model Assumptions](docs/FINANCIAL_MODEL_ASSUMPTIONS.md). See the [Architecture Guide](docs/ARCHITECTURE.md) for module responsibilities and security boundaries, the [Project JSON Schema](docs/PROJECT_SCHEMA.md) for import/export fields and validation ranges, and the [Streamlit Cloud Deployment Guide](docs/STREAMLIT_DEPLOYMENT.md) for runtime and hosted QA requirements.
 
 ## Project structure | هيكل المشروع
 
@@ -77,7 +77,8 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   ├── ARCHITECTURE.md
 │   ├── CLAUDE_OSS_READINESS.md
 │   ├── FINANCIAL_MODEL_ASSUMPTIONS.md
-│   └── PROJECT_SCHEMA.md
+│   ├── PROJECT_SCHEMA.md
+│   └── STREAMLIT_DEPLOYMENT.md
 ├── examples/
 │   ├── README.md
 │   ├── egypt_agriculture_sample.json
