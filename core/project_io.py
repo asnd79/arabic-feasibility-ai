@@ -19,6 +19,7 @@ PROJECT_FIELDS = {
     "adv_costs": ("float", 96000.0, 0, 1e15),
     "adv_tax": ("float", 20.0, 0, 100),
     "adv_growth": ("float", 5.0, -99, 300),
+    "adv_cost_growth": ("float", 0.0, -99, 300),
     "adv_asset": ("float", 50000.0, 0, 1e15),
     "adv_salvage": ("float", 0.0, 0, 1e15),
     "adv_life": ("int", 5, 1, 50),
