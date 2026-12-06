@@ -19,11 +19,18 @@ class TestProjectProfiles(unittest.TestCase):
             self.assertEqual(restored[key], value)
         self.assertEqual(set(restored), set(PROJECT_FIELDS))
 
-    def test_published_example_project_profile_is_valid(self):
-        sample_path = Path(__file__).resolve().parents[1] / "examples" / "egypt_small_factory_sample.json"
-        restored = import_project(sample_path.read_bytes())
-        self.assertEqual(restored["currency"], "EGP")
-        self.assertEqual(restored["report_project_name"], "نموذج افتراضي لمصنع صغير")
+    def test_all_published_example_project_profiles_are_valid(self):
+        examples_dir = Path(__file__).resolve().parents[1] / "examples"
+        sample_paths = sorted(examples_dir.glob("*_sample.json"))
+        self.assertGreaterEqual(len(sample_paths), 3)
+        currencies = set()
+        for sample_path in sample_paths:
+            with self.subTest(profile=sample_path.name):
+                restored = import_project(sample_path.read_bytes())
+                self.assertTrue(restored["report_project_name"])
+                currencies.add(restored["currency"])
+        self.assertIn("EGP", currencies)
+        self.assertIn("SAR", currencies)
 
     def test_invalid_json_is_rejected(self):
         with self.assertRaises(ValueError):
