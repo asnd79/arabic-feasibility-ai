@@ -28,6 +28,7 @@ Notable project changes are documented here. This file follows a lightweight Kee
 - Dropped end-of-life Python 3.10 after runtime dependency auditing identified 42 known Pillow advisories on that interpreter; supported interpreters resolve the patched Pillow 13.0.0 release.
 
 ### Improved
+- The advanced Streamlit financing view now calculates and displays equity IRR and DSCR alongside the separate debt schedule, and includes equity/debt coverage rows in PDF and Excel reports.
 - PDF and Excel financial summaries now disclose the main model basis and operating assumptions, including annual revenue/cost growth, working capital, tax, salvage, and financing inputs.
 - Financial-model input validation for scenarios and sensitivity analysis.
 - NPV discounting and loan-payment calculations for improved numeric stability, with explicit overflow checks and safe model-horizon limits.

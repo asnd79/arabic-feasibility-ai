@@ -4,11 +4,11 @@ from core.reporting import build_excel_report, build_pdf_report
 from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
 from core.agriculture_model import calculate_agriculture_economics
 from core.manufacturing_model import calculate_manufacturing_economics
+from core.financing_model import calculate_financing_metrics
 from core.project_io import export_project, import_project
 
 from core.advanced_model import (
     build_project_cash_flows,
-    calculate_loan_schedule,
     calculate_straight_line_depreciation,
 )
 from core.financial_engine import (
@@ -287,6 +287,7 @@ with tabs[4]:
 
     project_name = st.text_input("اسم المشروع" if is_ar else "Project name", value="مشروعي" if is_ar else "My project", key="report_project_name")
     advanced_result = None
+    financing_result = None
     loan_rows = []
     try:
         annual_depreciation = calculate_straight_line_depreciation(
@@ -384,17 +385,60 @@ with tabs[4]:
             )
 
         if loan_principal > 0:
-            if loan_term > int(project_years):
-                st.warning(
-                    "مدة القرض أطول من عمر المشروع؛ راجع الافتراضات."
-                    if is_ar else
-                    "The loan term exceeds the project life; review the assumptions."
-                )
-            loan_rows = calculate_loan_schedule(
-                loan_principal, loan_rate_pct / 100, int(loan_term)
+            financing_result = calculate_financing_metrics(
+                project_cash_flows=advanced_flows,
+                loan_principal=loan_principal,
+                annual_interest_rate=loan_rate_pct / 100,
+                loan_term_years=int(loan_term),
+                discount_rate=discount_rate,
             )
-            st.markdown("**جدول سداد القرض (منفصل عن تدفقات المشروع)**" if is_ar else "**Loan repayment schedule (separate from project cash flows)**")
+            loan_rows = financing_result["loan_schedule"]
+            st.markdown("**تحليل التمويل وعائد المستثمر**" if is_ar else "**Financing and equity-return analysis**")
+            finance_metrics = st.columns(3)
+            finance_metrics[0].metric(
+                "عائد حقوق المستثمر Equity IRR" if is_ar else "Equity IRR",
+                f"{financing_result['equity_irr'] * 100:,.2f}%" if financing_result["equity_irr"] is not None else ("غير متاح" if is_ar else "N/A"),
+            )
+            finance_metrics[1].metric(
+                "أدنى تغطية لخدمة الدين DSCR" if is_ar else "Minimum debt-service coverage (DSCR)",
+                f"{financing_result['minimum_dscr']:.2f}x" if financing_result["minimum_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
+            )
+            finance_metrics[2].metric(
+                "متوسط تغطية خدمة الدين" if is_ar else "Average DSCR",
+                f"{financing_result['average_dscr']:.2f}x" if financing_result["average_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
+            )
+            st.caption(
+                "تم حساب DSCR من التدفق النقدي الحر للمشروع بعد الضريبة ورأس المال العامل، مقسوماً على أصل الدين والفائدة. تأكد من أن التدفقات تمثل فعلياً النقد المتاح لخدمة الدين."
+                if is_ar else
+                "DSCR uses project free cash flow after operating tax and working-capital movements divided by principal plus interest. Confirm that the supplied cash flows represent cash available for debt service."
+            )
+            equity_signs = [1 if value > 0 else -1 for value in financing_result["equity_cash_flows"] if value != 0]
+            equity_sign_changes = sum(
+                equity_signs[index] != equity_signs[index - 1]
+                for index in range(1, len(equity_signs))
+            )
+            if financing_result["equity_irr"] is None and equity_sign_changes > 1:
+                st.caption(
+                    "لم يُعرض Equity IRR لاحتمال تعدد جذور التدفقات النقدية لحقوق المستثمر؛ راجع NPV وتدفقات المستثمر السنوية."
+                    if is_ar else
+                    "Equity IRR is withheld because investor cash flows have multiple sign changes; review NPV and the annual equity cash flows."
+                )
+            st.markdown("**جدول سداد القرض**" if is_ar else "**Loan repayment schedule**")
             st.dataframe(loan_rows, use_container_width=True, hide_index=True)
+            finance_rows = [
+                {
+                    ("السنة" if is_ar else "Year"): row["year"],
+                    ("تدفق المشروع" if is_ar else "Project cash flow"): fmt_money(row["project_cash_flow"], currency),
+                    ("أصل الدين" if is_ar else "Principal"): fmt_money(row["principal"], currency),
+                    ("الفائدة" if is_ar else "Interest"): fmt_money(row["interest"], currency),
+                    ("خدمة الدين" if is_ar else "Debt service"): fmt_money(row["debt_service"], currency),
+                    ("DSCR" if is_ar else "DSCR"): f"{row['dscr']:.2f}x" if row["dscr"] is not None else "N/A",
+                    ("تدفق المستثمر" if is_ar else "Equity cash flow"): fmt_money(row["equity_cash_flow"], currency),
+                }
+                for row in financing_result["annual_rows"]
+            ]
+            st.markdown("**التدفقات النقدية للمستثمر وتغطية الدين**" if is_ar else "**Equity cash flows and debt coverage**")
+            st.dataframe(finance_rows, use_container_width=True, hide_index=True)
         else:
             st.caption(
                 "لم يتم إدخال قرض؛ يعرض النموذج عوائد المشروع دون تمويل."
@@ -434,6 +478,13 @@ with tabs[4]:
             ("فائدة القرض السنوية" if is_ar else "Annual loan interest"): f"{loan_rate_pct:.2f}%" if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
             ("مدة القرض (سنوات)" if is_ar else "Loan term (years)"): int(loan_term) if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
         }
+        if financing_result is not None:
+            report_summary.update({
+                ("معدل عائد حقوق المستثمر Equity IRR" if is_ar else "Equity IRR"): f"{financing_result['equity_irr'] * 100:.2f}%" if financing_result["equity_irr"] is not None else ("غير متاح" if is_ar else "N/A"),
+                ("أدنى DSCR" if is_ar else "Minimum DSCR"): f"{financing_result['minimum_dscr']:.2f}x" if financing_result["minimum_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
+                ("متوسط DSCR" if is_ar else "Average DSCR"): f"{financing_result['average_dscr']:.2f}x" if financing_result["average_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
+                ("إجمالي الفوائد" if is_ar else "Total interest"): round(financing_result["total_interest"], 2),
+            })
         # Include the sector model in client exports, using the same
         # validated engine as the interactive manufacturing tab.
         manufacturing_report = calculate_manufacturing_economics(
@@ -463,6 +514,20 @@ with tabs[4]:
             ]
         ]
         additional_report_tables = {manufacturing_title: manufacturing_rows}
+        if financing_result is not None:
+            finance_report_title = "التدفقات النقدية للمستثمر وتغطية الدين" if is_ar else "Equity cash flows and debt coverage"
+            additional_report_tables[finance_report_title] = [
+                {
+                    ("السنة" if is_ar else "Year"): row["year"],
+                    ("تدفق المشروع" if is_ar else "Project cash flow"): row["project_cash_flow"],
+                    ("أصل الدين" if is_ar else "Principal"): row["principal"],
+                    ("الفائدة" if is_ar else "Interest"): row["interest"],
+                    ("خدمة الدين" if is_ar else "Debt service"): row["debt_service"],
+                    ("DSCR" if is_ar else "DSCR"): f"{row['dscr']:.2f}x" if row["dscr"] is not None else "N/A",
+                    ("تدفق المستثمر" if is_ar else "Equity cash flow"): row["equity_cash_flow"],
+                }
+                for row in financing_result["annual_rows"]
+            ]
 
         # If the user has configured the monthly tab, include its exact
         # month-by-month schedule in both downloadable report formats.

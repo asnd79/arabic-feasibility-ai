@@ -37,7 +37,8 @@ The starter, annual advanced, monthly, and sector-specific models are intentiona
 
 1. The starter model estimates operating profit from constant monthly revenue and costs.
 2. The advanced model creates annual project cash flows before financing (unlevered basis).
-3. The loan amortization schedule is displayed separately. It is not deducted from unlevered project cash flows and must not be treated as an equity IRR model.
+3. The loan amortization schedule is displayed separately from unlevered project cash flows.
+4. `core/financing_model.py` combines the unlevered project cash flows with loan proceeds and debt service to calculate equity cash flows and equity IRR. DSCR uses the supplied project cash flow as a CFADS proxy; the user must confirm that this cash flow is appropriate for the lender's DSCR definition.
 4. The advanced tax model does not implement country-specific tax rules or tax-loss carryforwards.
 5. Working capital is modeled as a percentage of revenue and released at the end of the project.
 6. The break-even calculation uses a separate set of fixed-cost and per-unit assumptions; users must reconcile those with the operating model.\n7. The monthly model accepts explicit monthly revenue and cost series and a simplified working-capital percentage; it excludes tax, debt, depreciation, and seasonality.\n8. The agriculture model is a single-crop annual operating model; it is not a complete farm capex, agronomy, tax, or financing model.

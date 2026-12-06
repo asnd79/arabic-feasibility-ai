@@ -108,3 +108,22 @@ The monthly model can estimate net working capital using either a percentage of 
 ## 12. Custom monthly operating schedules
 
 The monthly interface supports either repeating flat monthly revenue and cost assumptions or entering a custom amount for each modeled month. Custom series must contain exactly one finite, non-negative value per month; comma, semicolon, and newline separators are accepted. The monthly engine calculates working-capital movements from each month's actual revenue and operating costs. The interface still does not infer seasonality, sales forecasts, or collection patterns; users must supply the monthly series from project-specific evidence.
+
+
+## 13. Project financing, equity returns, and DSCR
+
+The financing model receives annual unlevered project cash flows, with the initial investment at year 0, and a separate level-payment amortizing loan:
+
+- Initial equity cash flow = year-0 project outflow + loan proceeds.
+- Annual debt service = scheduled principal repayment + interest.
+- Annual equity cash flow = project cash flow − debt service.
+- Project IRR and NPV are calculated from unlevered project cash flows.
+- Equity IRR is calculated from the levered equity cash-flow series.
+- DSCR = annual project cash flow available for debt service (CFADS input/proxy) ÷ scheduled principal and interest.
+- Minimum and average DSCR are calculated only over years with positive scheduled debt service.
+
+The current Streamlit integration supplies the advanced model's annual free cash flow after simplified operating tax and working-capital movements as the CFADS proxy. This is not automatically equivalent to every lender's CFADS definition. Before using DSCR for a financing application, adjust the cash-flow definition for the lender's treatment of maintenance capex, lease payments, cash taxes, reserves, extraordinary items, and other debt obligations.
+
+If the loan term extends beyond the project operating horizon, post-project debt-service years are explicitly included with zero project cash flow; this exposes the remaining debt obligation instead of hiding it. A negative DSCR indicates negative cash available for debt service. A DSCR of zero means no cash flow is available in a year with debt service. No DSCR is reported for years without scheduled debt service.
+
+The initial model assumes annual level-payment debt and one loan. It does not model arrangement fees, commitment fees, grace periods, balloon payments, multiple tranches, variable interest rates, refinancing, covenant headroom, debt sculpting, taxes on financing, or country-specific lender rules. Equity IRR may be unavailable when no unique supported root is found; do not replace an unavailable IRR with a guessed value.

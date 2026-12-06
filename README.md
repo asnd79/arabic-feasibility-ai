@@ -19,6 +19,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Monthly profit sensitivity and advanced project NPV sensitivity matrix for revenue and operating-cost shocks / تحليل حساسية الربح الشهري ومصفوفة حساسية NPV المتقدمة لتغير الإيرادات وتكاليف التشغيل
 - Arabic and English interface / واجهة عربية وإنجليزية
 - Advanced annual project cash flows with depreciation, operating tax, working capital, separate revenue and operating-cost growth assumptions, and a separate loan schedule / نموذج مالي متقدم للإهلاك والضرائب ورأس المال العامل وافتراضات مستقلة لنمو الإيرادات وتكاليف التشغيل وجدول قرض مستقل
+- Project versus equity IRR, annual debt-service schedule, and DSCR analysis integrated into the bilingual app and downloadable reports / فصل عائد المشروع عن عائد المستثمر مع جدول خدمة الدين وتحليل DSCR ضمن الواجهة والتقارير
 - Monthly project cash-flow model with custom monthly revenue/cost schedules, explicit month-0 funding, terminal working-capital release, and either revenue-percentage or receivables/inventory/payables operating-cycle working capital / نموذج تدفقات نقدية شهرية بجداول إيرادات وتكاليف موسمية، وتمويل الشهر صفر وتحرير رأس المال العامل وطريقتين لتقديره: نسبة الإيرادات أو دورة العملاء والمخزون والموردين
 - Single-crop agriculture operating model with production, cost and break-even calculations / نموذج تشغيلي زراعي لمحصول واحد لحساب الإنتاج والتكاليف ونقطة التعادل
 - Downloadable PDF summary and Excel workbook / تنزيل تقرير PDF وملف Excel
@@ -71,6 +72,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 ├── app.py
 ├── core/
 │   ├── advanced_model.py
+│   ├── financing_model.py
 │   ├── manufacturing_model.py
 │   ├── financial_engine.py
 │   ├── project_io.py
@@ -90,6 +92,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   └── saudi_services_sample.json
 ├── tests/
 │   ├── test_advanced_model.py
+│   ├── test_financing_model.py
 │   ├── test_manufacturing_model.py
 │   ├── test_app_smoke.py
 │   ├── test_financial_engine.py
