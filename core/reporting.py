@@ -58,7 +58,7 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
         # Excel worksheet titles are limited to 31 characters and cannot
         # contain these reserved characters.
         safe_title = str(title)[:31]
-        for character in ("\\\\", "/", "*", "?", ":", "[", "]"):
+        for character in (chr(92), "/", "*", "?", ":", "[", "]"):
             safe_title = safe_title.replace(character, "_")
         base_title = safe_title or "Additional data"
         safe_title = base_title
