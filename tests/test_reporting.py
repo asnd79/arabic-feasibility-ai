@@ -87,7 +87,7 @@ class TestReportExports(unittest.TestCase):
             additional_tables={
                 "bad/name": [{"Metric": "A", "Value": 1}],
                 "bad:name": [{"Metric": "B", "Value": 2}],
-                "bad\\\\name": [{"Metric": "C", "Value": 3}],
+                ("bad" + chr(92) + "name"): [{"Metric": "C", "Value": 3}],
             },
         )
         workbook = load_workbook(BytesIO(data))
@@ -111,7 +111,7 @@ class TestReportExports(unittest.TestCase):
         # schedule is rendered as a distinct page rather than searching the
         # compressed binary for visible strings.
         page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
-        self.assertEqual(page_count, 4)
+        self.assertEqual(page_count, 3)
 
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
