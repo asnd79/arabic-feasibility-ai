@@ -4,7 +4,7 @@ from typing import Optional
 
 def _require_finite(name: str, value: float) -> None:
     """Reject booleans, non-numeric values, NaN, and infinite inputs."""
-    if isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite number")
     try:
         finite = isfinite(float(value))
