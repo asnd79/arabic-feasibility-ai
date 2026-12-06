@@ -21,6 +21,7 @@ def calculate_profit(monthly_revenue: float, monthly_costs: float):
         raise ValueError("Revenue and costs cannot be negative")
     monthly_profit = monthly_revenue - monthly_costs
     annual_profit = monthly_profit * 12
+    _require_finite("annual_profit", annual_profit)
     return {
         "monthly_profit": monthly_profit,
         "annual_profit": annual_profit,
@@ -147,7 +148,9 @@ def calculate_roi(annual_profit: float, initial_investment: float):
     _require_finite("initial_investment", initial_investment)
     if initial_investment <= 0:
         return None
-    return (annual_profit / initial_investment) * 100
+    result = (annual_profit / initial_investment) * 100
+    _require_finite("roi", result)
+    return result
 
 
 def calculate_payback(initial_investment: float, monthly_profit: float):
@@ -155,7 +158,9 @@ def calculate_payback(initial_investment: float, monthly_profit: float):
     _require_finite("monthly_profit", monthly_profit)
     if initial_investment <= 0 or monthly_profit <= 0:
         return None
-    return initial_investment / monthly_profit
+    result = initial_investment / monthly_profit
+    _require_finite("payback_months", result)
+    return result
 
 
 def calculate_payback_from_cash_flows(cash_flows: list) -> Optional[float]:
@@ -174,6 +179,7 @@ def calculate_payback_from_cash_flows(cash_flows: list) -> Optional[float]:
     for year, flow in enumerate(cash_flows[1:], start=1):
         previous_cumulative = cumulative
         cumulative += flow
+        _require_finite("cumulative_cash_flow", cumulative)
         if previous_cumulative < 0 <= cumulative and flow > 0:
             fraction = -previous_cumulative / flow
             return (year - 1) + fraction
@@ -194,4 +200,6 @@ def calculate_break_even(
         return None
     if contribution <= 0:
         return None
-    return fixed_costs / contribution
+    result = fixed_costs / contribution
+    _require_finite("break_even_units", result)
+    return result
