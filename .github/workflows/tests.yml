@@ -31,4 +31,4 @@ jobs:
       - name: Run unit tests with core branch coverage
         run: coverage run --branch --source=core -m unittest discover -s tests -v
       - name: Report core branch coverage
-        run: coverage report -m
+        run: coverage report -m --fail-under=85
