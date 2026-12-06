@@ -1,0 +1,27 @@
+{
+  "format": "arabic-feasibility-ai-project",
+  "schema_version": 1,
+  "project": {
+    "currency": "SAR",
+    "initial_investment": 180000,
+    "monthly_revenue": 65000,
+    "monthly_costs": 42000,
+    "project_years": 5,
+    "discount_rate_pct": 14,
+    "fixed_costs": 16000,
+    "selling_price": 250,
+    "variable_cost": 90,
+    "adv_revenue": 780000,
+    "adv_costs": 504000,
+    "adv_tax": 20,
+    "adv_growth": 8,
+    "adv_asset": 90000,
+    "adv_salvage": 9000,
+    "adv_life": 5,
+    "adv_wc": 8,
+    "adv_loan": 60000,
+    "adv_rate": 7.5,
+    "adv_term": 3,
+    "report_project_name": "نموذج افتراضي لمشروع خدمات سعودي"
+  }
+}
