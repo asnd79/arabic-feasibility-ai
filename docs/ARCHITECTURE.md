@@ -21,6 +21,7 @@ flowchart TD
 ## Responsibilities
 
 - `app.py`: Streamlit presentation layer, bilingual labels, widget state, user-facing validation messages, and orchestration. Keep financial formulas out of this file.
+- `core/financing_model.py`: annual loan amortization, project-versus-equity cash flows, DSCR, and financing metrics; assumes level-payment debt and caller-supplied CFADS.
 - `core/financial_engine.py`: starter operating model, cash-flow construction, NPV, IRR, ROI, payback, and break-even calculations.
 - `core/advanced_model.py`: annual unlevered project cash flows, straight-line depreciation, and a separate annual loan amortization schedule.\n- `core/monthly_cash_flow.py`: monthly unlevered cash flows with explicit month-0 investment and working-capital funding/release conventions.\n- `core/agriculture_model.py`: assumption-driven single-crop production, revenue, cost, operating-profit, and break-even calculations.
 - `core/manufacturing_model.py`: annual manufacturing capacity, unit contribution, operating profit, break-even utilization, and margin-of-safety calculations.

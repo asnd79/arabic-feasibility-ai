@@ -1,0 +1,130 @@
+"""Project and equity return metrics with a separate debt-service schedule.
+
+Cash flows are annual and expressed in one consistent project currency.
+Project IRR is calculated on unlevered project cash flows. Equity IRR is
+calculated after loan proceeds and scheduled debt service. DSCR is CFADS
+divided by scheduled principal plus interest; years without debt service have
+no DSCR value.
+"""
+from math import isfinite
+from typing import Dict, List, Optional, Sequence
+
+from core.advanced_model import calculate_loan_schedule
+from core.financial_engine import calculate_irr, calculate_npv
+
+
+def _finite(name: str, value: float) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number")
+    try:
+        valid = isfinite(float(value))
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{name} must be a finite number") from exc
+    if not valid:
+        raise ValueError(f"{name} must be a finite number")
+
+
+def _cash_flow_series(values: Sequence[float]) -> List[float]:
+    if isinstance(values, (str, bytes)) or not isinstance(values, (list, tuple)):
+        raise ValueError("project_cash_flows must be a list or tuple")
+    if not 2 <= len(values) <= 101:
+        raise ValueError("project_cash_flows must contain year 0 and 1 to 100 operating years")
+    result = []
+    for index, value in enumerate(values):
+        _finite(f"project_cash_flows[{index}]", value)
+        result.append(float(value))
+    if result[0] >= 0:
+        raise ValueError("Year-0 project cash flow must be a negative investment")
+    return result
+
+
+def calculate_financing_metrics(
+    project_cash_flows: Sequence[float],
+    loan_principal: float,
+    annual_interest_rate: float,
+    loan_term_years: int,
+    discount_rate: float = 0.0,
+) -> Dict[str, object]:
+    """Return unlevered project metrics and levered equity/debt metrics.
+
+    The supplied project cash flows must be unlevered, after-tax CFADS-like
+    cash flows before financing, with the initial project investment at index
+    zero. This function does not estimate taxes, fees, balloon payments,
+    grace periods, or refinancing. Debt is level-payment amortizing.
+    """
+    flows = _cash_flow_series(project_cash_flows)
+    for name, value in (
+        ("loan_principal", loan_principal),
+        ("annual_interest_rate", annual_interest_rate),
+        ("discount_rate", discount_rate),
+    ):
+        _finite(name, value)
+    if loan_principal < 0:
+        raise ValueError("loan_principal cannot be negative")
+    if loan_principal > -flows[0]:
+        raise ValueError("loan_principal cannot exceed the initial project investment")
+    if annual_interest_rate < 0:
+        raise ValueError("annual_interest_rate cannot be negative")
+    if discount_rate <= -1:
+        raise ValueError("discount_rate must be greater than -100%")
+    if isinstance(loan_term_years, bool) or not isinstance(loan_term_years, int) or not 1 <= loan_term_years <= 100:
+        raise ValueError("loan_term_years must be an integer between 1 and 100")
+
+    loan_schedule = calculate_loan_schedule(
+        loan_principal, annual_interest_rate, loan_term_years
+    )
+    equity_cash_flows = [flows[0] + loan_principal]
+    annual_rows = []
+    dscr_values = []
+
+    project_years = len(flows) - 1
+    financing_horizon = max(project_years, loan_term_years)
+    for year in range(1, financing_horizon + 1):
+        # A loan that outlives the operating project still creates real
+        # post-project debt service. Model those years with zero project CFADS
+        # rather than silently omitting the remaining liability.
+        project_cf = flows[year] if year <= project_years else 0.0
+        if year <= loan_term_years:
+            debt = loan_schedule[year - 1]
+            principal = debt["principal"]
+            interest = debt["interest"]
+            debt_service = debt["payment"]
+        else:
+            principal = interest = debt_service = 0.0
+
+        if not all(isfinite(value) for value in (principal, interest, debt_service)):
+            raise ValueError("Debt-service schedule exceeds the supported numeric range")
+        equity_cf = project_cf - debt_service
+        if not isfinite(equity_cf):
+            raise ValueError("Equity cash flow exceeds the supported numeric range")
+        equity_cash_flows.append(equity_cf)
+
+        dscr = project_cf / debt_service if debt_service > 0 else None
+        if dscr is not None:
+            if not isfinite(dscr):
+                raise ValueError("DSCR exceeds the supported numeric range")
+            dscr_values.append(dscr)
+
+        annual_rows.append({
+            "year": year,
+            "project_cash_flow": project_cf,
+            "principal": principal,
+            "interest": interest,
+            "debt_service": debt_service,
+            "dscr": dscr,
+            "equity_cash_flow": equity_cf,
+        })
+
+    return {
+        "project_irr": calculate_irr(flows),
+        "project_npv": calculate_npv(flows, discount_rate),
+        "equity_irr": calculate_irr(equity_cash_flows),
+        "equity_cash_flows": equity_cash_flows,
+        "loan_schedule": loan_schedule,
+        "annual_rows": annual_rows,
+        "minimum_dscr": min(dscr_values) if dscr_values else None,
+        "average_dscr": sum(dscr_values) / len(dscr_values) if dscr_values else None,
+        "debt_service_years": len(dscr_values),
+        "total_debt_service": sum(row["debt_service"] for row in annual_rows),
+        "total_interest": sum(row["interest"] for row in annual_rows),
+    }
