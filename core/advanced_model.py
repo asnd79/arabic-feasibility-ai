@@ -10,8 +10,20 @@ from typing import Dict, List
 
 
 def _require_finite(name: str, value: float) -> None:
-    if not isfinite(float(value)):
+    """Require a real finite number; reject bools and numeric strings."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite number")
+    try:
+        finite = isfinite(float(value))
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{name} must be a finite number") from exc
+    if not finite:
+        raise ValueError(f"{name} must be a finite number")
+
+
+def _require_positive_years(name: str, value: int) -> None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"{name} must be a positive integer")
 
 
 def calculate_straight_line_depreciation(
@@ -22,10 +34,9 @@ def calculate_straight_line_depreciation(
     """Return annual straight-line depreciation."""
     for name, value in (("asset_cost", asset_cost), ("salvage_value", salvage_value)):
         _require_finite(name, value)
+    _require_positive_years("useful_life_years", useful_life_years)
     if asset_cost < 0 or salvage_value < 0 or salvage_value > asset_cost:
         raise ValueError("Values must satisfy 0 <= salvage_value <= asset_cost")
-    if useful_life_years < 1:
-        raise ValueError("useful_life_years must be at least 1")
     return (asset_cost - salvage_value) / useful_life_years
 
 
@@ -40,12 +51,11 @@ def calculate_loan_schedule(
         ("annual_interest_rate", annual_interest_rate),
     ):
         _require_finite(name, value)
+    _require_positive_years("term_years", term_years)
     if principal < 0:
         raise ValueError("principal cannot be negative")
     if annual_interest_rate < 0:
         raise ValueError("annual_interest_rate cannot be negative")
-    if term_years < 1:
-        raise ValueError("term_years must be at least 1")
 
     if principal == 0:
         payment = 0.0
@@ -106,6 +116,7 @@ def build_project_cash_flows(
     }
     for name, value in inputs.items():
         _require_finite(name, value)
+    _require_positive_years("project_years", project_years)
     if initial_investment < 0 or annual_revenue < 0 or annual_operating_costs < 0:
         raise ValueError("Investment, revenue, and operating costs cannot be negative")
     if annual_depreciation < 0 or salvage_value < 0:
@@ -116,8 +127,6 @@ def build_project_cash_flows(
         raise ValueError("working_capital_pct_revenue cannot be negative")
     if annual_revenue_growth <= -1:
         raise ValueError("annual_revenue_growth must be greater than -100%")
-    if project_years < 1:
-        raise ValueError("project_years must be at least 1")
 
     first_year_revenue = annual_revenue
     initial_working_capital = first_year_revenue * working_capital_pct_revenue
