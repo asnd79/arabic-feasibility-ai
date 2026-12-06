@@ -99,7 +99,7 @@ def import_project(data):
             data.decode("utf-8"),
             object_pairs_hook=_reject_duplicate_keys,
         )
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("Invalid project JSON file.") from exc
     if not isinstance(payload, dict) or payload.get("format") != "arabic-feasibility-ai-project":
         raise ValueError("This is not an Arabic Feasibility AI project file.")
