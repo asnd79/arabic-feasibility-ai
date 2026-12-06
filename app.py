@@ -434,15 +434,47 @@ with tabs[4]:
             ("فائدة القرض السنوية" if is_ar else "Annual loan interest"): f"{loan_rate_pct:.2f}%" if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
             ("مدة القرض (سنوات)" if is_ar else "Loan term (years)"): int(loan_term) if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
         }
+        # Include the sector model in client exports, using the same
+        # validated engine as the interactive manufacturing tab.
+        manufacturing_report = calculate_manufacturing_economics(
+            st.session_state.get("mfg_capacity", 10000.0),
+            st.session_state.get("mfg_utilization", 75.0) / 100,
+            st.session_state.get("mfg_price", 100.0),
+            st.session_state.get("mfg_variable_cost", 60.0),
+            st.session_state.get("mfg_fixed_costs", 200000.0),
+        )
+        manufacturing_title = "اقتصاديات التصنيع" if is_ar else "Manufacturing economics"
+        manufacturing_rows = [
+            {
+                ("المؤشر" if is_ar else "Metric"): label,
+                ("القيمة" if is_ar else "Value"): value,
+            }
+            for label, value in [
+                ("الطاقة الإنتاجية السنوية" if is_ar else "Installed annual capacity", manufacturing_report["annual_production_units"] + manufacturing_report["unused_capacity_units"]),
+                ("الإنتاج السنوي" if is_ar else "Annual production", manufacturing_report["annual_production_units"]),
+                ("نسبة استغلال الطاقة" if is_ar else "Capacity utilization", f'{st.session_state.get("mfg_utilization", 75.0):.2f}%'),
+                ("الإيرادات السنوية" if is_ar else "Annual revenue", fmt_money(manufacturing_report["annual_revenue"], currency)),
+                ("التكاليف المتغيرة" if is_ar else "Variable costs", fmt_money(manufacturing_report["annual_variable_costs"], currency)),
+                ("التكاليف الثابتة" if is_ar else "Fixed costs", fmt_money(manufacturing_report["annual_fixed_costs"], currency)),
+                ("الربح التشغيلي" if is_ar else "Operating profit", fmt_money(manufacturing_report["annual_operating_profit"], currency)),
+                ("وحدات التعادل" if is_ar else "Break-even units", manufacturing_report["break_even_units"] if manufacturing_report["break_even_units"] is not None else ("غير متاح" if is_ar else "N/A")),
+                ("استغلال الطاقة عند التعادل" if is_ar else "Break-even utilization", f'{manufacturing_report["break_even_utilization_rate"]:.2%}' if manufacturing_report["break_even_utilization_rate"] is not None else ("غير متاح" if is_ar else "N/A")),
+                ("هامش الأمان" if is_ar else "Margin of safety", f'{manufacturing_report["margin_of_safety_pct"]:.2f}%' if manufacturing_report["margin_of_safety_pct"] is not None else ("غير متاح" if is_ar else "N/A")),
+            ]
+        ]
+        additional_report_tables = {manufacturing_title: manufacturing_rows}
+
         st.markdown("### تنزيل التقارير" if is_ar else "### Download reports")
         try:
             pdf_bytes = build_pdf_report(
                 project_name, currency, report_summary,
                 advanced_result["annual_rows"], loan_rows, is_ar=is_ar,
+                additional_tables=additional_report_tables,
             )
             excel_bytes = build_excel_report(
                 project_name, currency, report_summary,
                 advanced_result["annual_rows"], loan_rows,
+                additional_tables=additional_report_tables,
             )
             pdf_col, excel_col = st.columns(2)
             with pdf_col:
