@@ -13,6 +13,8 @@ class TestProjectProfiles(unittest.TestCase):
             "project_years": 7,
             "adv_growth": -2.5,
             "adv_cost_growth": 3.75,
+            "mfg_capacity": 25000.0,
+            "mfg_utilization": 82.5,
             "report_project_name": "مصنع تجريبي",
         }
         restored = import_project(export_project(source))
