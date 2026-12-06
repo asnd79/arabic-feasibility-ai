@@ -90,6 +90,18 @@ class TestFinancingModel(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     calculate_financing_metrics(*args)
 
+    def test_rejects_overflowed_aggregate_debt_service(self):
+        # Each annual payment and interest amount is finite, but the 100-year
+        # aggregate exceeds float range. Never expose an infinite report total.
+        project_cash_flows = [-5e307] + [0.0] * 100
+        with self.assertRaisesRegex(ValueError, "total debt service"):
+            calculate_financing_metrics(
+                project_cash_flows,
+                loan_principal=5e307,
+                annual_interest_rate=1.0,
+                loan_term_years=100,
+            )
+
     def test_negative_cfads_produces_negative_dscr(self):
         result = calculate_financing_metrics(
             [-1000, -50, 500],
@@ -99,6 +111,27 @@ class TestFinancingModel(unittest.TestCase):
         )
         self.assertLess(result["annual_rows"][0]["dscr"], 0)
         self.assertLess(result["minimum_dscr"], 0)
+
+
+    def test_rejects_unrepresentable_lifetime_debt_service_total(self):
+        # Annual payments remain finite, but their lifetime sum exceeds float range.
+        with self.assertRaisesRegex(ValueError, "total debt service"):
+            calculate_financing_metrics(
+                project_cash_flows=[-1e308, 1e308, 1e308],
+                loan_principal=1e308,
+                annual_interest_rate=1.0,
+                loan_term_years=2,
+            )
+
+    def test_average_dscr_does_not_overflow_when_the_mean_is_finite(self):
+        result = calculate_financing_metrics(
+            project_cash_flows=[-1.0, 0.4, 0.4],
+            loan_principal=8e-309,
+            annual_interest_rate=0.0,
+            loan_term_years=2,
+        )
+        self.assertTrue(result["average_dscr"] < float("inf"))
+        self.assertAlmostEqual(result["average_dscr"] / 1e308, 1.0, places=12)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ calculated after loan proceeds and scheduled debt service. DSCR is CFADS
 divided by scheduled principal plus interest; years without debt service have
 no DSCR value.
 """
-from math import isfinite
+from math import fsum, isfinite
 from typing import Dict, List, Optional, Sequence
 
 from core.advanced_model import calculate_loan_schedule
@@ -22,6 +22,17 @@ def _finite(name: str, value: float) -> None:
         raise ValueError(f"{name} must be a finite number") from exc
     if not valid:
         raise ValueError(f"{name} must be a finite number")
+
+
+def _finite_sum(name: str, values) -> float:
+    """Sum finite values without returning an infinite aggregate."""
+    try:
+        result = fsum(values)
+    except OverflowError as exc:
+        raise ValueError(f"{name} exceeds the supported numeric range") from exc
+    if not isfinite(result):
+        raise ValueError(f"{name} exceeds the supported numeric range")
+    return result
 
 
 def _cash_flow_series(values: Sequence[float]) -> List[float]:
@@ -115,6 +126,19 @@ def calculate_financing_metrics(
             "equity_cash_flow": equity_cf,
         })
 
+    total_debt_service = _finite_sum(
+        "total debt service", (row["debt_service"] for row in annual_rows)
+    )
+    total_interest = _finite_sum(
+        "total interest", (row["interest"] for row in annual_rows)
+    )
+    average_dscr = (
+        _finite_sum(
+            "average DSCR", (value / len(dscr_values) for value in dscr_values)
+        )
+        if dscr_values else None
+    )
+
     return {
         "project_irr": calculate_irr(flows),
         "project_npv": calculate_npv(flows, discount_rate),
@@ -123,8 +147,8 @@ def calculate_financing_metrics(
         "loan_schedule": loan_schedule,
         "annual_rows": annual_rows,
         "minimum_dscr": min(dscr_values) if dscr_values else None,
-        "average_dscr": sum(dscr_values) / len(dscr_values) if dscr_values else None,
+        "average_dscr": average_dscr,
         "debt_service_years": len(dscr_values),
-        "total_debt_service": sum(row["debt_service"] for row in annual_rows),
-        "total_interest": sum(row["interest"] for row in annual_rows),
+        "total_debt_service": total_debt_service,
+        "total_interest": total_interest,
     }
