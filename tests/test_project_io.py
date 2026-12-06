@@ -42,6 +42,21 @@ class TestProjectProfiles(unittest.TestCase):
         with self.assertRaises(ValueError):
             import_project(json.dumps(data).encode())
 
+    def test_non_string_project_field_names_are_rejected(self):
+        with self.assertRaises(ValueError):
+            export_project({1: "unexpected", "currency": "USD"})
+
+    def test_surrogate_unicode_in_project_text_is_rejected(self):
+        raw = '{"format":"arabic-feasibility-ai-project","schema_version":1,"project":{"report_project_name":"\\ud800"}}'
+        with self.assertRaises(ValueError):
+            import_project(raw)
+
+    def test_control_characters_in_project_text_are_rejected(self):
+        data = json.loads(export_project({}))
+        data["project"]["report_project_name"] = "Project\\nName"
+        with self.assertRaises(ValueError):
+            import_project(json.dumps(data).encode("utf-8"))
+
     def test_unsupported_schema_is_rejected(self):
         data = json.loads(export_project({}))
         data["schema_version"] = 999
