@@ -1,5 +1,6 @@
 import unittest
 from io import BytesIO
+from pathlib import Path
 
 from openpyxl import load_workbook
 
@@ -48,6 +49,20 @@ class TestReportExports(unittest.TestCase):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
         self.assertTrue(data.startswith(b"%PDF"))
         self.assertGreater(len(data), 500)
+
+    def test_arabic_pdf_embeds_dejavu_font_when_available(self):
+        font_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+        if not font_path.exists():
+            self.skipTest("DejaVu Sans is not installed in this environment")
+        data = build_pdf_report(
+            "مشروع تجريبي",
+            "جنيه مصري",
+            {"صافي القيمة الحالية": 1250.5},
+            [{"السنة": 1, "الإيرادات": 10000.0}],
+            is_ar=True,
+        )
+        self.assertIn(b"DejaVuSans", data)
+        self.assertIn(b"FontFile2", data)
 
     def test_arabic_pdf_report_is_generated(self):
         data = build_pdf_report(
