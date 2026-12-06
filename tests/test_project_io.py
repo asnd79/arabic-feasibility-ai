@@ -53,7 +53,7 @@ class TestProjectProfiles(unittest.TestCase):
 
     def test_control_characters_in_project_text_are_rejected(self):
         data = json.loads(export_project({}))
-        data["project"]["report_project_name"] = "Project\\nName"
+        data["project"]["report_project_name"] = "Project\nName"
         with self.assertRaises(ValueError):
             import_project(json.dumps(data).encode("utf-8"))
 
