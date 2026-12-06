@@ -27,6 +27,11 @@ PROJECT_FIELDS = {
     "adv_loan": ("float", 0.0, 0, 1e15),
     "adv_rate": ("float", 10.0, 0, 100),
     "adv_term": ("int", 5, 1, 30),
+    "mfg_capacity": ("float", 10000.0, 1, 1e15),
+    "mfg_utilization": ("float", 75.0, 0, 100),
+    "mfg_price": ("float", 100.0, 0, 1e15),
+    "mfg_variable_cost": ("float", 60.0, 0, 1e15),
+    "mfg_fixed_costs": ("float", 200000.0, 0, 1e15),
     "report_project_name": ("str", "مشروعي", 1, 120),
 }
 

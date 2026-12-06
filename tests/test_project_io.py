@@ -13,6 +13,8 @@ class TestProjectProfiles(unittest.TestCase):
             "project_years": 7,
             "adv_growth": -2.5,
             "adv_cost_growth": 3.75,
+            "mfg_capacity": 25000.0,
+            "mfg_utilization": 82.5,
             "report_project_name": "مصنع تجريبي",
         }
         restored = import_project(export_project(source))
@@ -32,6 +34,11 @@ class TestProjectProfiles(unittest.TestCase):
                 currencies.add(restored["currency"])
         self.assertIn("EGP", currencies)
         self.assertIn("SAR", currencies)
+        factory_profile = import_project(
+            (examples_dir / "egypt_small_factory_sample.json").read_bytes()
+        )
+        self.assertEqual(factory_profile["mfg_capacity"], 100000)
+        self.assertEqual(factory_profile["mfg_utilization"], 70)
 
     def test_invalid_json_is_rejected(self):
         with self.assertRaises(ValueError):

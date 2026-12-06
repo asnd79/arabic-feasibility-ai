@@ -15,6 +15,7 @@
     "adv_costs": 1704000,
     "adv_tax": 22.5,
     "adv_growth": 15,
+    "adv_cost_growth": 12,
     "adv_asset": 600000,
     "adv_salvage": 60000,
     "adv_life": 10,
@@ -22,6 +23,11 @@
     "adv_loan": 300000,
     "adv_rate": 18,
     "adv_term": 5,
+    "mfg_capacity": 100000,
+    "mfg_utilization": 70,
+    "mfg_price": 85,
+    "mfg_variable_cost": 48,
+    "mfg_fixed_costs": 1500000,
     "report_project_name": "نموذج افتراضي لمصنع صغير"
   }
 }

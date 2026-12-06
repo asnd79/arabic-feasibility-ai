@@ -16,4 +16,4 @@ These files are fictional demonstration profiles for testing the project's JSON 
 4. Review every assumption and replace demonstration values with researched project data before using the model.
 5. Export the updated project JSON to save your own profile.
 
-The importable profiles demonstrate the generic project input schema. The separate agriculture template demonstrates sector-specific area, yield, crop-cycle, cost, and break-even inputs for the single-crop model. It does not include market-price databases or independently verified agronomic benchmarks.
+The importable factory profile also includes manufacturing capacity, utilization, selling price, variable cost, and annual fixed-cost assumptions for the manufacturing model. The separate agriculture template demonstrates sector-specific area, yield, crop-cycle, cost, and break-even inputs for the single-crop model. None of these examples includes market-price databases or independently verified operating benchmarks.

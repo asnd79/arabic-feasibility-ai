@@ -37,6 +37,11 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 | `adv_loan` | Loan principal | 0 | 0–1e15 |
 | `adv_rate` | Annual loan interest rate, percent | 10 | 0–100 |
 | `adv_term` | Loan term, years | 5 | 1–30 |
+| `mfg_capacity` | Manufacturing installed annual capacity, units | 10,000 | 1–1e15 |
+| `mfg_utilization` | Manufacturing capacity utilization, percent | 75 | 0–100 |
+| `mfg_price` | Manufacturing selling price per unit | 100 | 0–1e15 |
+| `mfg_variable_cost` | Manufacturing variable cost per unit | 60 | 0–1e15 |
+| `mfg_fixed_costs` | Manufacturing annual fixed costs | 200,000 | 0–1e15 |
 | `report_project_name` | Project name displayed in reports | `مشروعي` | 1–120 characters |
 
 ## Important interpretation notes
@@ -52,3 +57,6 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 ## Compatibility policy
 
 Do not silently repurpose or remove an existing field. A breaking change to field names, meanings, or units requires a new schema version and an explicit migration path. Add tests for both the new version and the migration of older valid project files.
+
+
+The manufacturing model uses annual installed capacity, utilization, unit selling price, unit variable cost, and annual fixed costs to calculate production, operating profit, break-even units, break-even utilization, and margin of safety. Break-even utilization above 100% indicates the project cannot cover the entered fixed costs within installed capacity under the supplied unit economics. The manufacturing model is an operating model and does not itself calculate tax, financing, depreciation, or working capital.

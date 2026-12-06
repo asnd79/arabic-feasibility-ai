@@ -71,6 +71,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 ├── app.py
 ├── core/
 │   ├── advanced_model.py
+│   ├── manufacturing_model.py
 │   ├── financial_engine.py
 │   ├── project_io.py
 │   ├── reporting.py
@@ -89,6 +90,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   └── saudi_services_sample.json
 ├── tests/
 │   ├── test_advanced_model.py
+│   ├── test_manufacturing_model.py
 │   ├── test_app_smoke.py
 │   ├── test_financial_engine.py
 │   ├── test_project_io.py
