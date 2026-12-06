@@ -24,6 +24,7 @@ flowchart TD
 - `core/financing_model.py`: annual loan amortization, project-versus-equity cash flows, DSCR, and financing metrics; assumes level-payment debt and caller-supplied CFADS.
 - `core/financial_engine.py`: starter operating model, cash-flow construction, NPV, IRR, ROI, payback, and break-even calculations.
 - `core/advanced_model.py`: annual unlevered project cash flows, straight-line depreciation, and a separate annual loan amortization schedule.\n- `core/monthly_cash_flow.py`: monthly unlevered cash flows with explicit month-0 investment and working-capital funding/release conventions.\n- `core/agriculture_model.py`: assumption-driven single-crop production, revenue, cost, operating-profit, and break-even calculations.
+- `core/multi_crop_agriculture.py`: consolidated multi-crop farm economics with per-crop assumptions, shared fixed costs, physical land-use checks, contribution margin, and farm-level break-even revenue.
 - `core/manufacturing_model.py`: annual manufacturing capacity, unit contribution, operating profit, break-even utilization, and margin-of-safety calculations.
 - `core/scenarios.py`: optimistic/base/pessimistic operating scenarios built on the shared financial engine.
 - `core/sensitivity.py`: revenue/cost sensitivity matrix built on the shared financial engine.
@@ -37,10 +38,11 @@ The starter, annual advanced, monthly, and sector-specific models are intentiona
 
 1. The starter model estimates operating profit from constant monthly revenue and costs.
 2. The advanced model creates annual project cash flows before financing (unlevered basis).
-3. The loan amortization schedule is displayed separately. It is not deducted from unlevered project cash flows and must not be treated as an equity IRR model.
+3. The loan amortization schedule is displayed separately from unlevered project cash flows.
+4. `core/financing_model.py` combines the unlevered project cash flows with loan proceeds and debt service to calculate equity cash flows and equity IRR. DSCR uses the supplied project cash flow as a CFADS proxy; the user must confirm that this cash flow is appropriate for the lender's DSCR definition.
 4. The advanced tax model does not implement country-specific tax rules or tax-loss carryforwards.
 5. Working capital is modeled as a percentage of revenue and released at the end of the project.
-6. The break-even calculation uses a separate set of fixed-cost and per-unit assumptions; users must reconcile those with the operating model.\n7. The monthly model accepts explicit monthly revenue and cost series and a simplified working-capital percentage; it excludes tax, debt, depreciation, and seasonality.\n8. The agriculture model is a single-crop annual operating model; it is not a complete farm capex, agronomy, tax, or financing model.
+6. The break-even calculation uses a separate set of fixed-cost and per-unit assumptions; users must reconcile those with the operating model.\n7. The monthly model accepts explicit monthly revenue and cost series and a simplified working-capital percentage; it excludes tax, debt, depreciation, and seasonality.\n8. The single-crop and multi-crop agriculture models are annual operating models; they are not complete farm capex, agronomy, tax, financing, or irrigation models.
 
 See [FINANCIAL_MODEL_ASSUMPTIONS.md](FINANCIAL_MODEL_ASSUMPTIONS.md) for formulas, timing conventions, and known limitations.
 
