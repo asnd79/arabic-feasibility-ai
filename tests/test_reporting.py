@@ -1,4 +1,3 @@
-import re
 import unittest
 from io import BytesIO
 from pathlib import Path
@@ -109,9 +108,8 @@ class TestReportExports(unittest.TestCase):
         # ReportLab compresses page text streams; assert the additional
         # schedule is rendered as a distinct page rather than searching the
         # compressed binary for visible strings.
-        page_count = re.search(rb"/Count (\\d+) /Kids", data)
-        self.assertIsNotNone(page_count)
-        self.assertEqual(int(page_count.group(1)), 4)
+        page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
+        self.assertEqual(page_count, 4)
 
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
