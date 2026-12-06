@@ -43,9 +43,9 @@ streamlit run app.py
 
 ## Example project | نموذج تجريبي
 
-A fictional factory profile is available in [examples/egypt_small_factory_sample.json](examples/egypt_small_factory_sample.json). See [examples/README.md](examples/README.md) for import instructions.
+Fictional importable profiles are available for an Egyptian factory, Egyptian agriculture project, and Saudi services business. See [examples/README.md](examples/README.md) for the profile list and import instructions.
 
-**Important:** every amount, cost, tax rate, growth rate, and loan assumption in the sample is illustrative only. It is not verified market research, a bank offer, tax advice, or a bankable feasibility study. Replace all sample inputs with researched project data before making decisions.
+**Important:** every amount, cost, tax rate, growth rate, and loan assumption in these samples is illustrative only. These are not verified market research, bank offers, tax advice, or bankable feasibility studies. Replace all sample inputs with researched project data before making decisions.
 
 ## Run tests | تشغيل الاختبارات
 
