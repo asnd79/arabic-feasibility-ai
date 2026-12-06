@@ -1,4 +1,4 @@
-from math import exp, isfinite, log1p
+from math import exp, isfinite, log, log1p
 from typing import Optional
 
 
@@ -72,12 +72,16 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
         return None
 
     def npv_at_log_factor(log_factor):
-        # NPV = sum(CF_t * exp(-t * ln(1 + r))). This avoids raising
-        # very large discount factors to powers during the search.
-        return sum(
-            value * exp(-year * log_factor)
+        # Evaluate the sign of NPV in log space. Scaling every term by the
+        # same positive factor preserves its roots while avoiding overflow
+        # for long-duration projects or cash flows with very different sizes.
+        terms = [
+            (log(abs(value)) - year * log_factor, 1 if value > 0 else -1)
             for year, value in enumerate(cash_flows)
-        )
+            if value != 0
+        ]
+        scale = max(term_log for term_log, _ in terms)
+        return sum(sign * exp(term_log - scale) for term_log, sign in terms)
 
     steps = 4096
     lower_log_factor = log1p(-0.999999)
