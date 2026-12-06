@@ -43,6 +43,8 @@ def _reject_duplicate_keys(pairs):
 def _validated_values(values):
     if not isinstance(values, dict):
         raise ValueError("Project data must be a JSON object.")
+    if any(not isinstance(key, str) for key in values):
+        raise ValueError("Project field names must be strings.")
     unknown = set(values) - set(PROJECT_FIELDS)
     if unknown:
         raise ValueError("Unsupported project fields: " + ", ".join(sorted(unknown)))
@@ -53,6 +55,12 @@ def _validated_values(values):
             if not isinstance(value, str):
                 raise ValueError(f"{key} must be text.")
             value = value.strip()
+            try:
+                value.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ValueError(f"{key} must contain valid Unicode text.") from exc
+            if any(ord(character) < 32 or ord(character) == 127 for character in value):
+                raise ValueError(f"{key} cannot contain control characters.")
             if not minimum <= len(value) <= maximum:
                 raise ValueError(f"{key} must contain {minimum} to {maximum} characters.")
         elif kind == "int":
