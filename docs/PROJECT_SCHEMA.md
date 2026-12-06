@@ -1,0 +1,53 @@
+# Project JSON schema (version 1)
+
+This document describes the user-input fields accepted by `core/project_io.py`. It is a file-format reference, not a recommendation for project assumptions.
+
+## Document envelope
+
+A valid file contains exactly these top-level keys:
+
+- `format`: `arabic-feasibility-ai-project`
+- `schema_version`: integer `1`
+- `project`: object containing only the allow-listed fields below
+
+The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000 bytes, rejects duplicate JSON keys, and rejects unknown fields and unsupported schema versions. Missing project fields receive the documented defaults. Booleans are not accepted as numbers.
+
+## Fields
+
+| Field | Meaning / unit | Default | Accepted range |
+|---|---|---:|---:|
+| `currency` | Currency label (free text; not ISO-code validated) | `USD` | 1–12 characters |
+| `initial_investment` | Initial project investment | 50,000 | 0–1e15 |
+| `monthly_revenue` | Starter-model monthly revenue | 12,000 | 0–1e15 |
+| `monthly_costs` | Starter-model monthly operating costs | 8,000 | 0–1e15 |
+| `project_years` | Starter-model duration, years | 5 | 1–30 |
+| `discount_rate_pct` | Discount rate, percent (e.g. 15 = 15%) | 15 | 0–100 |
+| `fixed_costs` | Break-even fixed costs | 5,000 | 0–1e15 |
+| `selling_price` | Break-even selling price per unit | 100 | 0–1e15 |
+| `variable_cost` | Break-even variable cost per unit | 60 | 0–1e15 |
+| `adv_revenue` | Advanced-model annual revenue in year 1 | 144,000 | 0–1e15 |
+| `adv_costs` | Advanced-model annual operating costs | 96,000 | 0–1e15 |
+| `adv_tax` | Operating tax rate, percent | 20 | 0–100 |
+| `adv_growth` | Annual revenue growth, percent | 5 | -99–300 |
+| `adv_asset` | Depreciable asset cost | 50,000 | 0–1e15 |
+| `adv_salvage` | Asset residual value for straight-line depreciation and final-year salvage proceeds | 0 | 0–1e15 |
+| `adv_life` | Depreciation useful life, years | 5 | 1–50 |
+| `adv_wc` | Working capital as a percentage of revenue | 10 | 0–100 |
+| `adv_loan` | Loan principal | 0 | 0–1e15 |
+| `adv_rate` | Annual loan interest rate, percent | 10 | 0–100 |
+| `adv_term` | Loan term, years | 5 | 1–30 |
+| `report_project_name` | Project name displayed in reports | `مشروعي` | 1–120 characters |
+
+## Important interpretation notes
+
+- Percentage fields are stored as percentage points, not decimal fractions: `15` means 15%, not 0.15.
+- The advanced model is annual. `adv_revenue` is year-1 revenue; `adv_growth` applies to later years. Operating costs remain constant in the current model.
+- `adv_salvage` is used as the straight-line depreciation residual value and is also added as final-year cash proceeds. The model does not calculate tax on asset disposal.
+- The loan schedule is separate from unlevered project cash flows. This file format does not define equity cash flows or debt-service coverage.
+- The schema allows a salvage value up to 1e15, but the depreciation calculation separately rejects a residual value greater than the asset cost.
+- The schema limits imported project duration and loan term to 30 years. The advanced calculation functions have a defensive API limit of 100 years for direct callers.
+- A currency label is free text. The application does not verify exchange rates, currency conversion, or country-specific tax rules.
+
+## Compatibility policy
+
+Do not silently repurpose or remove an existing field. A breaking change to field names, meanings, or units requires a new schema version and an explicit migration path. Add tests for both the new version and the migration of older valid project files.
