@@ -44,6 +44,10 @@ class TestFinancialEngine(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate_cash_flows(1000, 500, 0)
 
+    def test_cash_flows_reject_unbounded_project_horizons(self):
+        with self.assertRaises(ValueError):
+            calculate_cash_flows(1000, 500, 101)
+
     def test_cash_flows_require_positive_integer_years_and_finite_values(self):
         for years in (1.5, True, 0):
             with self.subTest(years=years):

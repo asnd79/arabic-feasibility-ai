@@ -37,8 +37,8 @@ def calculate_cash_flows(
     _require_finite("annual_profit", annual_profit)
     if initial_investment < 0:
         raise ValueError("Initial investment cannot be negative")
-    if isinstance(project_years, bool) or not isinstance(project_years, int) or project_years < 1:
-        raise ValueError("Project years must be a positive integer")
+    if isinstance(project_years, bool) or not isinstance(project_years, int) or not 1 <= project_years <= 100:
+        raise ValueError("Project years must be an integer between 1 and 100")
     return [-initial_investment] + [annual_profit] * project_years
 
 
