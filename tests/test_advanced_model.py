@@ -127,6 +127,40 @@ class TestAdvancedFinancialModel(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     build_project_cash_flows(1000, 500, 200, years, 0.2)
 
+    def test_loan_rejects_numeric_overflow_in_payment(self):
+        with self.assertRaises(ValueError):
+            calculate_loan_schedule(1e308, 1e308, 3)
+
+    def test_loan_term_has_a_resource_safe_upper_bound(self):
+        with self.assertRaises(ValueError):
+            calculate_loan_schedule(1000, 0.1, 101)
+
+    def test_project_growth_rejects_numeric_overflow(self):
+        with self.assertRaises(ValueError):
+            build_project_cash_flows(
+                initial_investment=100,
+                annual_revenue=1e308,
+                annual_operating_costs=0,
+                project_years=3,
+                tax_rate=0,
+                annual_revenue_growth=3.0,
+            )
+
+    def test_project_duration_has_a_resource_safe_upper_bound(self):
+        with self.assertRaises(ValueError):
+            build_project_cash_flows(1000, 500, 200, 101, 0.2)
+
+    def test_initial_working_capital_rejects_numeric_overflow(self):
+        with self.assertRaises(ValueError):
+            build_project_cash_flows(
+                initial_investment=100,
+                annual_revenue=1e308,
+                annual_operating_costs=100,
+                project_years=2,
+                tax_rate=0,
+                working_capital_pct_revenue=2.0,
+            )
+
     def test_project_model_rejects_non_numeric_and_non_finite_inputs(self):
         for value in (float("nan"), float("inf"), True, "1000"):
             with self.subTest(value=value):

@@ -30,6 +30,10 @@ class TestFinancialEngine(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     calculate_profit(revenue, costs)
 
+    def test_profit_rejects_overflowed_annual_profit(self):
+        with self.assertRaises(ValueError):
+            calculate_profit(1e308, 0)
+
     def test_cash_flows(self):
         result = calculate_cash_flows(50000, 48000, 5)
         self.assertEqual(len(result), 6)
@@ -61,6 +65,13 @@ class TestFinancialEngine(unittest.TestCase):
             calculate_npv([-1000, float("nan")], 0.1)
         with self.assertRaises(ValueError):
             calculate_npv([-1000, 500], float("inf"))
+
+    def test_npv_handles_extreme_positive_discount_rates_without_overflow(self):
+        self.assertAlmostEqual(calculate_npv([-100, 100, 100], 1e308), -100, places=10)
+
+    def test_npv_rejects_results_outside_supported_numeric_range(self):
+        with self.assertRaises(ValueError):
+            calculate_npv([-1, 1e308], -0.9999999999999999)
 
     def test_irr(self):
         result = calculate_irr([-1000, 600, 600])
@@ -100,6 +111,10 @@ class TestFinancialEngine(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate_roi(float("nan"), 50000)
 
+    def test_roi_rejects_overflowed_result(self):
+        with self.assertRaises(ValueError):
+            calculate_roi(1e308, 1e-308)
+
     def test_payback(self):
         self.assertEqual(calculate_payback(50000, 4000), 12.5)
         self.assertIsNone(calculate_payback(50000, 0))
@@ -108,6 +123,14 @@ class TestFinancialEngine(unittest.TestCase):
     def test_payback_rejects_non_finite_inputs(self):
         with self.assertRaises(ValueError):
             calculate_payback(50000, float("nan"))
+
+    def test_payback_rejects_overflowed_result(self):
+        with self.assertRaises(ValueError):
+            calculate_payback(1e308, 1e-308)
+
+    def test_cumulative_payback_rejects_overflowed_cash_flows(self):
+        with self.assertRaises(ValueError):
+            calculate_payback_from_cash_flows([-1e308, -1e308])
 
     def test_payback_from_cash_flows_interpolates_recovery_year(self):
         self.assertAlmostEqual(
@@ -136,6 +159,10 @@ class TestFinancialEngine(unittest.TestCase):
     def test_break_even_rejects_non_positive_contribution(self):
         self.assertIsNone(calculate_break_even(10000, 30, 30))
         self.assertIsNone(calculate_break_even(10000, 20, 30))
+
+    def test_break_even_rejects_overflowed_result(self):
+        with self.assertRaises(ValueError):
+            calculate_break_even(1e308, 2e-308, 1e-308)
 
     def test_break_even_rejects_negative_fixed_costs(self):
         self.assertIsNone(calculate_break_even(-100, 50, 30))

@@ -59,7 +59,7 @@ Straight-line depreciation:
 
 `Annual depreciation = (asset cost − salvage value) ÷ useful life`
 
-The loan schedule uses annual level payments. For principal `P`, annual interest rate `i`, and term `n`:
+The loan schedule uses annual level payments. Advanced loan and project durations are limited to 100 years at the calculation API boundary to avoid unbounded resource use. Numeric overflow in payment, project growth, and NPV calculations is rejected explicitly rather than returned as an infinite result. For principal `P`, annual interest rate `i`, and term `n`:
 
 `Payment = P × i × (1+i)^n ÷ ((1+i)^n − 1)`
 

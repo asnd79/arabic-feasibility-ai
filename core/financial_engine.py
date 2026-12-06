@@ -1,4 +1,4 @@
-from math import exp, isfinite, log, log1p
+from math import exp, fsum, isfinite, log, log1p
 from typing import Optional
 
 
@@ -21,6 +21,7 @@ def calculate_profit(monthly_revenue: float, monthly_costs: float):
         raise ValueError("Revenue and costs cannot be negative")
     monthly_profit = monthly_revenue - monthly_costs
     annual_profit = monthly_profit * 12
+    _require_finite("annual_profit", annual_profit)
     return {
         "monthly_profit": monthly_profit,
         "annual_profit": annual_profit,
@@ -42,15 +43,32 @@ def calculate_cash_flows(
 
 
 def calculate_npv(cash_flows: list, discount_rate: float):
+    """Calculate NPV with log-scaled discounting to avoid power overflow."""
     _require_finite("discount_rate", discount_rate)
     if discount_rate <= -1:
         raise ValueError("Discount rate must be greater than -100%")
+
+    log_discount_factor = log1p(discount_rate)
+    present_values = []
     for year, cash_flow in enumerate(cash_flows):
         _require_finite(f"cash_flows[{year}]", cash_flow)
-    return sum(
-        cash_flow / ((1 + discount_rate) ** year)
-        for year, cash_flow in enumerate(cash_flows)
-    )
+        if cash_flow == 0:
+            continue
+        log_present_value = log(abs(float(cash_flow))) - year * log_discount_factor
+        if log_present_value > log(float.fromhex("0x1.fffffffffffffp+1023")):
+            raise ValueError("NPV exceeds the supported numeric range")
+        try:
+            present_value = exp(log_present_value)
+        except OverflowError as exc:
+            raise ValueError("NPV exceeds the supported numeric range") from exc
+        present_values.append(present_value if cash_flow > 0 else -present_value)
+
+    try:
+        result = fsum(present_values)
+    except OverflowError as exc:
+        raise ValueError("NPV exceeds the supported numeric range") from exc
+    _require_finite("NPV", result)
+    return result
 
 
 def calculate_irr(cash_flows: list) -> Optional[float]:
@@ -130,7 +148,9 @@ def calculate_roi(annual_profit: float, initial_investment: float):
     _require_finite("initial_investment", initial_investment)
     if initial_investment <= 0:
         return None
-    return (annual_profit / initial_investment) * 100
+    result = (annual_profit / initial_investment) * 100
+    _require_finite("roi", result)
+    return result
 
 
 def calculate_payback(initial_investment: float, monthly_profit: float):
@@ -138,7 +158,9 @@ def calculate_payback(initial_investment: float, monthly_profit: float):
     _require_finite("monthly_profit", monthly_profit)
     if initial_investment <= 0 or monthly_profit <= 0:
         return None
-    return initial_investment / monthly_profit
+    result = initial_investment / monthly_profit
+    _require_finite("payback_months", result)
+    return result
 
 
 def calculate_payback_from_cash_flows(cash_flows: list) -> Optional[float]:
@@ -157,6 +179,7 @@ def calculate_payback_from_cash_flows(cash_flows: list) -> Optional[float]:
     for year, flow in enumerate(cash_flows[1:], start=1):
         previous_cumulative = cumulative
         cumulative += flow
+        _require_finite("cumulative_cash_flow", cumulative)
         if previous_cumulative < 0 <= cumulative and flow > 0:
             fraction = -previous_cumulative / flow
             return (year - 1) + fraction
@@ -177,4 +200,6 @@ def calculate_break_even(
         return None
     if contribution <= 0:
         return None
-    return fixed_costs / contribution
+    result = fixed_costs / contribution
+    _require_finite("break_even_units", result)
+    return result

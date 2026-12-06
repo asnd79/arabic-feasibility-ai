@@ -84,6 +84,14 @@ class TestProjectProfiles(unittest.TestCase):
         with self.assertRaises(ValueError):
             import_project(raw)
 
+    def test_deeply_nested_json_is_rejected_cleanly(self):
+        raw = (
+            '{"format":"arabic-feasibility-ai-project","schema_version":1,'
+            '"project":' + ("[" * 1500) + "0" + ("]" * 1500) + "}"
+        )
+        with self.assertRaises(ValueError):
+            import_project(raw)
+
     def test_oversized_file_is_rejected(self):
         with self.assertRaises(ValueError):
             import_project(b" " * 256001)
