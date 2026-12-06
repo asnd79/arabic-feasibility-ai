@@ -5,6 +5,7 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
+- Monthly cash-flow schedules in downloadable PDF and Excel reports when a monthly operating schedule has been configured.
 - Sector-specific supporting tables in PDF and Excel exports, including manufacturing capacity, unit economics, break-even, and margin-of-safety results.
 - Custom month-by-month revenue and operating-cost schedules for the monthly cash-flow tab, with strict length and numeric validation and project-profile persistence.
 - Monthly operating-cycle working-capital method using receivables, inventory, and payables days, with mutually exclusive percentage-of-revenue mode and JSON project-profile persistence.

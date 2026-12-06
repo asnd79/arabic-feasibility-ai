@@ -27,7 +27,7 @@ flowchart TD
 - `core/scenarios.py`: optimistic/base/pessimistic operating scenarios built on the shared financial engine.
 - `core/sensitivity.py`: revenue/cost sensitivity matrix built on the shared financial engine.
 - `core/project_io.py`: bounded, versioned, allow-listed JSON profile import/export. Unknown fields, duplicate keys, unsupported schema versions, invalid numeric inputs, and deeply nested malformed documents are rejected.
-- `core/reporting.py`: PDF and XLSX report generation, including optional sector-specific schedules. Excel text cells are escaped to prevent formula-like user input from being executed as spreadsheet formulas.
+- `core/reporting.py`: PDF and XLSX report generation, including optional sector-specific and monthly schedules. Excel text cells are escaped to prevent formula-like user input from being executed as spreadsheet formulas.
 - `tests/`: deterministic unit, reference-case, import/export, report-generation, and Streamlit smoke tests.
 
 ## Financial-model boundaries

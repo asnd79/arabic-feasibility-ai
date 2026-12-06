@@ -464,6 +464,75 @@ with tabs[4]:
         ]
         additional_report_tables = {manufacturing_title: manufacturing_rows}
 
+        # If the user has configured the monthly tab, include its exact
+        # month-by-month schedule in both downloadable report formats.
+        if "mcf_months" in st.session_state:
+            try:
+                report_months = int(st.session_state.get("mcf_months", 12))
+                report_schedule_mode = st.session_state.get("mcf_schedule_mode", 0)
+                if report_schedule_mode == 0:
+                    report_monthly_revenues = [
+                        st.session_state.get("mcf_revenue", monthly_revenue)
+                    ] * report_months
+                    report_monthly_costs = [
+                        st.session_state.get("mcf_costs", monthly_costs)
+                    ] * report_months
+                else:
+                    revenue_text = st.session_state.get(
+                        "mcf_revenue_series",
+                        ", ".join([str(float(monthly_revenue))] * report_months),
+                    )
+                    cost_text = st.session_state.get(
+                        "mcf_cost_series",
+                        ", ".join([str(float(monthly_costs))] * report_months),
+                    )
+                    report_monthly_revenues = parse_monthly_series(
+                        "monthly_revenues", revenue_text, report_months
+                    )
+                    report_monthly_costs = parse_monthly_series(
+                        "monthly_costs", cost_text, report_months
+                    )
+
+                report_wc_method = st.session_state.get("mcf_wc_method", 0)
+                if report_wc_method == 0:
+                    report_wc_pct = st.session_state.get("mcf_wc", 10.0) / 100
+                    report_receivables_days = 0.0
+                    report_inventory_days = 0.0
+                    report_payable_days = 0.0
+                else:
+                    report_wc_pct = 0.0
+                    report_receivables_days = st.session_state.get("mcf_receivables_days", 30.0)
+                    report_inventory_days = st.session_state.get("mcf_inventory_days", 30.0)
+                    report_payable_days = st.session_state.get("mcf_payable_days", 15.0)
+
+                monthly_report = build_monthly_project_cash_flows(
+                    initial_investment,
+                    report_monthly_revenues,
+                    report_monthly_costs,
+                    working_capital_pct_revenue=report_wc_pct,
+                    receivables_days=report_receivables_days,
+                    inventory_days=report_inventory_days,
+                    payable_days=report_payable_days,
+                )
+                monthly_title = "التدفقات النقدية الشهرية" if is_ar else "Monthly cash-flow schedule"
+                monthly_rows = [
+                    {
+                        ("الشهر" if is_ar else "Month"): row["month"],
+                        ("الإيرادات" if is_ar else "Revenue"): fmt_money(row["revenue"], currency),
+                        ("التكاليف التشغيلية" if is_ar else "Operating costs"): fmt_money(row["operating_costs"], currency),
+                        ("رأس المال العامل" if is_ar else "Working capital"): fmt_money(row["working_capital"], currency),
+                        ("التدفق النقدي الحر" if is_ar else "Free cash flow"): fmt_money(row["free_cash_flow"], currency),
+                    }
+                    for row in monthly_report["monthly_rows"]
+                ]
+                additional_report_tables[monthly_title] = monthly_rows
+            except (ValueError, TypeError) as monthly_report_error:
+                st.warning(
+                    f"لم يُدرج جدول التدفقات الشهرية في التقرير: {monthly_report_error}"
+                    if is_ar else
+                    f"The monthly schedule was omitted from the report: {monthly_report_error}"
+                )
+
         st.markdown("### تنزيل التقارير" if is_ar else "### Download reports")
         try:
             pdf_bytes = build_pdf_report(
