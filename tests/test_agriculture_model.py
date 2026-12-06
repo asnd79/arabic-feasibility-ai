@@ -29,7 +29,7 @@ class TestAgricultureModel(unittest.TestCase):
         self.assertEqual(result["total_operating_costs"], 11200)
         self.assertEqual(result["annual_operating_profit"], 28800)
         self.assertEqual(result["break_even_production_tonnes"], 11.2)
-        self.assertEqual(result["break_even_yield_tonnes_per_hectare_per_cycle"], 1.12)
+        self.assertAlmostEqual(result["break_even_yield_tonnes_per_hectare_per_cycle"], 1.12, places=10)
         self.assertEqual(result["break_even_selling_price_per_tonne"], 280)
 
     def test_multiple_crop_cycles_scale_output_and_costs(self):
