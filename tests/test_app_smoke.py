@@ -1,3 +1,4 @@
+from pathlib import Path
 import unittest
 
 from streamlit.testing.v1 import AppTest
@@ -5,7 +6,8 @@ from streamlit.testing.v1 import AppTest
 
 class TestStreamlitAppSmoke(unittest.TestCase):
     def test_arabic_and_english_views_render_without_exceptions(self):
-        app = AppTest.from_file("app.py").run()
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run()
         self.assertFalse(app.exception, msg=str(app.exception))
 
         language_selector = app.sidebar.selectbox[0]
