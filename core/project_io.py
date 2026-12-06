@@ -163,3 +163,36 @@ def import_project(data):
         project_values = dict(project_values)
         project_values.setdefault("mc_crop_plans_json", "[]")
     return _validated_values(project_values)
+
+
+def apply_multi_crop_session_state(session_state, restored_values, is_ar=False):
+    """Reset every crop widget before applying a restored project's crop plans.
+
+    Streamlit retains keyed widget values between reruns. Resetting all slots
+    prevents crops from a previously opened project leaking into a new/legacy
+    project, including slots above the restored crop count.
+    """
+    for index in range(12):
+        session_state[f"mc_name_{index}"] = (
+            "قمح" if is_ar else "Wheat"
+        ) if index == 0 else (
+            f"محصول {index + 1}" if is_ar else f"Crop {index + 1}"
+        )
+        session_state[f"mc_area_{index}"] = 10.0
+        session_state[f"mc_yield_{index}"] = 3.0
+        session_state[f"mc_cycles_{index}"] = 1
+        session_state[f"mc_price_{index}"] = 1200.0
+        session_state[f"mc_variable_{index}"] = 650.0
+
+    crop_plans = json.loads(restored_values["mc_crop_plans_json"])
+    if crop_plans:
+        session_state["mc_crop_count"] = len(crop_plans)
+        for index, plan in enumerate(crop_plans):
+            session_state[f"mc_name_{index}"] = plan["crop_name"]
+            session_state[f"mc_area_{index}"] = plan["cultivated_area_hectares"]
+            session_state[f"mc_yield_{index}"] = plan["yield_tonnes_per_hectare_per_cycle"]
+            session_state[f"mc_cycles_{index}"] = plan["crop_cycles_per_year"]
+            session_state[f"mc_price_{index}"] = plan["selling_price_per_tonne"]
+            session_state[f"mc_variable_{index}"] = sum(
+                plan["variable_costs_per_hectare_per_cycle"].values()
+            )
