@@ -62,6 +62,13 @@ class TestFinancialEngine(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate_npv([-1000, 500], float("inf"))
 
+    def test_npv_handles_extreme_positive_discount_rates_without_overflow(self):
+        self.assertEqual(calculate_npv([-100, 100, 100], 1e308), -100)
+
+    def test_npv_rejects_results_outside_supported_numeric_range(self):
+        with self.assertRaises(ValueError):
+            calculate_npv([-1, 1e308], -0.9999999999999999)
+
     def test_irr(self):
         result = calculate_irr([-1000, 600, 600])
         self.assertIsNotNone(result)
