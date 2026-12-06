@@ -1,6 +1,7 @@
 # Arabic Feasibility AI
 
 [![Tests](https://github.com/asnd79/arabic-feasibility-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/asnd79/arabic-feasibility-ai/actions/workflows/tests.yml)
+[![CodeQL](https://github.com/asnd79/arabic-feasibility-ai/actions/workflows/codeql.yml/badge.svg)](https://github.com/asnd79/arabic-feasibility-ai/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **An open-source, bilingual starter toolkit for early-stage feasibility analysis.**  
