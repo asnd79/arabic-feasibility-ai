@@ -5,6 +5,7 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
+- Bilingual multi-crop agriculture tab supporting up to 12 crop plans, consolidated farm KPIs, crop-level results, and available-land validation.
 - Multi-crop annual farm economics engine with crop-level production and variable costs, shared fixed costs counted once, available-land validation, and consolidated farm contribution margin and break-even revenue.
 - Annual project-financing analysis with separate project and equity IRR/NPV, loan amortization, debt-service coverage (DSCR), and post-project debt obligations.
 - Monthly cash-flow schedules in downloadable PDF and Excel reports when a monthly operating schedule has been configured.

@@ -15,6 +15,27 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         app.run()
         self.assertFalse(app.exception, msg=str(app.exception))
 
+    def test_multi_crop_tab_renders_and_calculates(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+
+        app.number_input(key="mc_crop_count").set_value(2)
+        app.number_input(key="mc_area_0").set_value(12.0)
+        app.number_input(key="mc_area_1").set_value(8.0)
+        app.number_input(key="mc_available_land").set_value(25.0)
+        app.run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+
+        app.number_input(key="mc_available_land").set_value(15.0)
+        app.run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertTrue(
+            any("Total crop area cannot exceed available land" in element.value
+                for element in app.error),
+            msg="Expected a clear validation error when crop area exceeds available land",
+        )
+
     def test_financing_view_renders_when_a_loan_is_entered(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=10)
