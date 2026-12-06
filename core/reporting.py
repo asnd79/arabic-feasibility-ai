@@ -21,7 +21,7 @@ def _excel_safe(value):
     return value
 
 
-def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None):
+def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None, additional_tables=None):
     """Create a formatted workbook and return its bytes."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -51,6 +51,26 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
         loan.append([_excel_safe(value) for value in headers])
         for row in loan_rows:
             loan.append([_excel_safe(row.get(key)) for key in headers])
+
+    for title, rows in (additional_tables or {}).items():
+        if not rows:
+            continue
+        # Excel worksheet titles are limited to 31 characters and cannot
+        # contain these reserved characters.
+        safe_title = str(title)[:31]
+        for character in (chr(92), "/", "*", "?", ":", "[", "]"):
+            safe_title = safe_title.replace(character, "_")
+        base_title = safe_title or "Additional data"
+        safe_title = base_title
+        suffix = 2
+        while safe_title in workbook.sheetnames:
+            safe_title = f"{base_title[:27]}_{suffix}"
+            suffix += 1
+        sheet = workbook.create_sheet(safe_title)
+        headers = list(rows[0].keys())
+        sheet.append([_excel_safe(value) for value in headers])
+        for row in rows:
+            sheet.append([_excel_safe(row.get(key)) for key in headers])
 
     for sheet in workbook.worksheets:
         sheet.sheet_view.rightToLeft = True
@@ -90,7 +110,7 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
     return output.getvalue()
 
 
-def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True):
+def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True, additional_tables=None):
     """Create a bilingual-friendly PDF report and return its bytes.
 
     Arabic shaping is enabled when optional shaping packages and a system
@@ -207,6 +227,11 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     if loan_rows:
         story.append(PageBreak())
         add_data_table("جدول سداد القرض" if is_ar else "Loan repayment schedule", loan_rows)
+
+    for title, rows in (additional_tables or {}).items():
+        if rows:
+            story.append(PageBreak())
+            add_data_table(title, rows)
 
     story.append(Spacer(1, 12))
     story.append(para(

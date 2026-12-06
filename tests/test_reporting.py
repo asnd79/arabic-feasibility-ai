@@ -63,6 +63,56 @@ class TestReportExports(unittest.TestCase):
         self.assertEqual(overview["A8"].value, "Annual operating cost growth")
         self.assertEqual(overview["B8"].value, "3.0%")
 
+    def test_excel_report_includes_additional_sector_tables(self):
+        data = build_excel_report(
+            "Manufacturing demo", "USD", self.summary, self.rows,
+            additional_tables={
+                "Manufacturing economics": [
+                    {"Metric": "Annual production", "Value": 7500},
+                    {"Metric": "Operating profit", "Value": 100000},
+                ]
+            },
+        )
+        workbook = load_workbook(BytesIO(data))
+        self.assertIn("Manufacturing economics", workbook.sheetnames)
+        sheet = workbook["Manufacturing economics"]
+        self.assertEqual(sheet["A1"].value, "Metric")
+        self.assertEqual(sheet["B2"].value, 7500)
+        self.assertEqual(sheet["B3"].value, 100000)
+        self.assertTrue(sheet.sheet_view.rightToLeft)
+
+    def test_excel_additional_table_titles_are_sanitized_and_unique(self):
+        data = build_excel_report(
+            "Manufacturing demo", "USD", self.summary, self.rows,
+            additional_tables={
+                "bad/name": [{"Metric": "A", "Value": 1}],
+                "bad:name": [{"Metric": "B", "Value": 2}],
+                ("bad" + chr(92) + "name"): [{"Metric": "C", "Value": 3}],
+            },
+        )
+        workbook = load_workbook(BytesIO(data))
+        self.assertIn("bad_name", workbook.sheetnames)
+        self.assertIn("bad_name_2", workbook.sheetnames)
+        self.assertIn("bad_name_3", workbook.sheetnames)
+
+    def test_pdf_report_includes_additional_sector_table(self):
+        data = build_pdf_report(
+            "Manufacturing demo", "USD", self.summary, self.rows,
+            is_ar=False,
+            additional_tables={
+                "Manufacturing economics": [
+                    {"Metric": "Annual production", "Value": 7500},
+                    {"Metric": "Operating profit", "Value": 100000},
+                ]
+            },
+        )
+        self.assertTrue(data.startswith(b"%PDF"))
+        # ReportLab compresses page text streams; assert the additional
+        # schedule is rendered as a distinct page rather than searching the
+        # compressed binary for visible strings.
+        page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
+        self.assertEqual(page_count, 3)
+
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
         self.assertTrue(data.startswith(b"%PDF"))
