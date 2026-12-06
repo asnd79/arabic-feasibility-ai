@@ -13,12 +13,12 @@ This file is an evidence checklist, not a claim of acceptance or eligibility. An
 - Automated unit tests, Python compilation, and bilingual Streamlit startup checks run through GitHub Actions.
 - The current CI matrix covers Python 3.10, 3.11, 3.12, and 3.13.
 - The current main-branch CI run passed 82 tests on each of those four Python versions (verified from the GitHub Actions logs on 2026-12-06).
-- Engineering improvements merged after the initial readiness record include scenario/sensitivity input validation, log-scaled NPV calculations, stable loan-payment calculations, overflow guards, bounded advanced-model horizons, deeply nested JSON rejection, Excel formula-injection protection, and dependency compatibility constraints.
+- Engineering improvements merged after the initial readiness record include scenario/sensitivity input validation, log-scaled NPV calculations, stable loan-payment calculations, overflow guards, bounded advanced-model horizons, deeply nested JSON rejection, Excel formula-injection protection (including formula-like values after leading whitespace), and dependency compatibility constraints.
 - The project includes three illustrative importable profiles (Egyptian factory, Egyptian agriculture, and Saudi services); all example figures are explicitly fictional.
 - Dependabot is configured for weekly Python and GitHub Actions updates. Streamlit 1.66+ and ReportLab 5.x are excluded while Python 3.10 remains in the supported matrix, based on observed dependency-install failures.
 - GitHub currently recognizes the repository license as MIT (SPDX: MIT).
 - At the last repository check, the project had 0 stars, 0 forks, and one listed contributor. These are transparent early-stage metrics, not evidence of broad adoption.
-- Merged engineering PRs include #10–#20 and #23–#33, with #21 and #22 closed after their proposed dependency versions failed the Python 3.10 compatibility checks. PR #34 (additional sector examples) is in progress as of this record.
+- Merged engineering PRs include #10–#20 and #23–#37, with #21 and #22 closed after their proposed dependency versions failed the Python 3.10 compatibility checks. PR #34 added the Egyptian agriculture and Saudi services examples; PRs #36 and #37 added contributor templates and architecture documentation. PR #38 (additional Excel formula-injection hardening) is awaiting CI review as of this record.
 
 ## Program requirements to verify
 
