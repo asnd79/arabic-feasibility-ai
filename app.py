@@ -369,13 +369,15 @@ with tabs[4]:
 
 with st.expander("الافتراضات والقيود" if is_ar else "Assumptions and limitations"):
     limitations = [
-        "يفترض النموذج ثبات الربح التشغيلي السنوي طوال عمر المشروع.",
-        "لا يشمل الضرائب أو التمويل أو الإهلاك أو رأس المال العامل أو القيمة التخريدية.",
+        "يعرض النموذج الأساسي ربحاً تشغيلياً سنوياً ثابتاً طوال عمر المشروع.",
+        "النموذج الأساسي لا يشمل الضرائب أو التمويل أو الإهلاك أو رأس المال العامل أو القيمة التخريدية؛ وتتوفر بعض هذه البنود في تبويب النموذج المالي المتقدم بافتراضات مبسطة.",
+        "جدول القرض منفصل عن التدفقات النقدية الحرة للمشروع، ولا ينبغي جمعهما دون بناء نموذج تدفقات حقوق ملكية مستقل.",
         "نقطة التعادل تعتمد على التكاليف الثابتة وسعر البيع والتكلفة المتغيرة التي يدخلها المستخدم بشكل مستقل.",
         "النتائج تقديرية ويجب مراجعتها بواسطة مختص قبل اتخاذ قرار استثماري.",
     ] if is_ar else [
-        "The model assumes constant annual operating profit over the project life.",
-        "It excludes taxes, financing, depreciation, working capital, and salvage value.",
+        "The starter model assumes constant annual operating profit over the project life.",
+        "The starter model excludes taxes, financing, depreciation, working capital, and salvage value; selected items are available in the advanced tab under simplified assumptions.",
+        "The loan schedule is separate from unlevered project free cash flows; do not combine them without a dedicated equity cash-flow model.",
         "Break-even uses separately entered fixed costs, selling price, and variable cost per unit.",
         "Estimates should be reviewed by a qualified professional before investment decisions.",
     ]
