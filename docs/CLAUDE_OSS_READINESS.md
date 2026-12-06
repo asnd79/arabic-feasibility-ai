@@ -12,13 +12,13 @@ This file is an evidence checklist, not a claim of acceptance or eligibility. An
 - Streamlit application with financial calculation modules, project input/output, and report-generation dependencies.
 - Automated unit tests, Python compilation, and bilingual Streamlit startup checks run through GitHub Actions.
 - The current CI matrix covers Python 3.10, 3.11, 3.12, and 3.13.
-- The current main-branch CI run passed 82 tests on each of those four Python versions (verified from the GitHub Actions logs on 2026-12-06).
+- The current main-branch CI run passed 82 tests on each of those four Python versions (verified from the GitHub Actions logs on 2026-12-06). Core branch coverage measured 90% on all four Python versions, with an enforced CI minimum of 85%.
 - Engineering improvements merged after the initial readiness record include scenario/sensitivity input validation, log-scaled NPV calculations, stable loan-payment calculations, overflow guards, bounded advanced-model horizons, deeply nested JSON rejection, Excel formula-injection protection (including formula-like values after leading whitespace), and dependency compatibility constraints.
 - The project includes three illustrative importable profiles (Egyptian factory, Egyptian agriculture, and Saudi services); all example figures are explicitly fictional.
 - Dependabot is configured for weekly Python and GitHub Actions updates. Streamlit 1.66+ and ReportLab 5.x are excluded while Python 3.10 remains in the supported matrix, based on observed dependency-install failures.
 - GitHub currently recognizes the repository license as MIT (SPDX: MIT).
 - At the last repository check, the project had 0 stars, 0 forks, and one listed contributor. These are transparent early-stage metrics, not evidence of broad adoption.
-- Merged engineering PRs include #10–#20 and #23–#37, with #21 and #22 closed after their proposed dependency versions failed the Python 3.10 compatibility checks. PR #34 added the Egyptian agriculture and Saudi services examples; PRs #36 and #37 added contributor templates and architecture documentation. PR #38 (additional Excel formula-injection hardening) is awaiting CI review as of this record.
+- Merged engineering PRs include #10–#20 and #23–#40, with #21 and #22 closed after their proposed dependency versions failed the Python 3.10 compatibility checks. PR #34 added the Egyptian agriculture and Saudi services examples; PRs #36 and #37 added contributor templates and architecture documentation; PR #38 hardened Excel formula-injection protection; PR #40 added a 90% core branch-coverage baseline and an 85% CI gate.
 
 ## Program requirements to verify
 
@@ -45,18 +45,19 @@ The published program terms describe several alternative project-impact threshol
 - 20+ unique external contributors with merged pull requests in this repository during the preceding 12 months; or
 - OpenSSF criticality score of at least 0.4.
 
-No evidence currently recorded here establishes that this repository or applicant meets any of those numerical thresholds. The current public repository snapshot shows no stars, forks, package publication, or external contributors; therefore, do not claim the repository meets the maintainer-track thresholds. Do not claim otherwise without verifiable evidence.
+No evidence currently recorded here establishes that this repository or applicant meets any of those numerical thresholds. The current public repository snapshot shows no stars, forks, package publication, releases, or external contributors; therefore, do not claim the repository meets the maintainer-track thresholds. Do not claim otherwise without verifiable evidence.
 
 Anthropic also describes an ecosystem-impact route that may be considered outside the numerical thresholds. This is discretionary and should not be treated as a guaranteed alternative.
 
 ## Evidence to collect before applying
 
 1. Confirm the GitHub account creation date from the account's own public profile/API. This has not yet been verified in the current session.
-2. Export or capture verifiable contribution records for the preceding 90 days and preceding 12 months.
-3. Record repository traffic, stars, forks, releases, external contributors, and dependency/download data only where the underlying source provides reliable evidence.
-4. If publishing a package, use genuine users and registry downloads; never manufacture downloads, dependents, contributors, stars, commits, or pull requests.
-5. Prepare an accurate project-impact description (up to the limit shown in the application form) explaining the real user problem, Arabic-language value, active maintenance, tests, roadmap, and intended use of Claude.
-6. Submit one complete application using the GitHub account associated with the project. Do not submit duplicate applications to accelerate review.
+2. Enable branch protection for `main`: require pull requests, require the four Python matrix checks, and block force pushes/deletion. The repository's current main branch is not protected; the connected GitHub integration cannot change this repository setting.
+3. Export or capture verifiable contribution records for the preceding 90 days and preceding 12 months.
+4. Record repository traffic, stars, forks, releases, external contributors, and dependency/download data only where the underlying source provides reliable evidence.
+5. If publishing a package, use genuine users and registry downloads; never manufacture downloads, dependents, contributors, stars, commits, or pull requests.
+6. Prepare an accurate project-impact description (up to the limit shown in the application form) explaining the real user problem, Arabic-language value, active maintenance, tests, roadmap, and intended use of Claude.
+7. Submit one complete application using the GitHub account associated with the project. Do not submit duplicate applications to accelerate review.
 
 ## Official references
 
