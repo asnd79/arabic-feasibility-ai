@@ -23,6 +23,10 @@ When `requirements.txt` changes, Community Cloud detects the dependency change a
 
 If an app was originally deployed using an unsupported Python version, consult the current Streamlit Community Cloud settings and logs. Streamlit documents that changing the selected Python version of an existing app requires deleting and redeploying that app. Do not delete the production app unless its current Python version is confirmed to be unsupported and a redeployment plan is ready.
 
+## Arabic PDF visual QA
+
+Follow the detailed [Hosted Arabic PDF Visual QA checklist](ARABIC_PDF_HOSTED_QA.md) after deploying report-generation or font changes. Automated CI checks do not establish that Arabic shaping and bidirectional text look correct in the live app.
+
 ## Post-deployment smoke check
 
 After each dependency or major UI update:
