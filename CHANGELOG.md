@@ -12,6 +12,7 @@ Notable project changes are documented here. This file follows a lightweight Kee
 - Architecture guide, contributor issue and pull-request templates, and financial formula reference.
 - Automated tests for financial calculations, scenarios, sensitivity analysis, report generation, JSON profiles, and bilingual Streamlit startup.
 - Continuous integration across Python 3.10, 3.11, 3.12, and 3.13.
+- Automated runtime dependency vulnerability auditing with pip-audit.
 
 ### Improved
 - Financial-model input validation for scenarios and sensitivity analysis.
