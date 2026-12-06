@@ -122,7 +122,6 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
     # exactly one positive discount-factor root. Bracket it adaptively rather
     # than relying on a fixed grid, which can miss valid extreme-rate roots.
     first_sign = 1 if next(value for value in cash_flows if value != 0) > 0 else -1
-    last_sign = 1 if next(value for value in reversed(cash_flows) if value != 0) > 0 else -1
     value_at_zero = npv_at_log_factor(0.0)
     if value_at_zero == 0:
         return 0.0
