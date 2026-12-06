@@ -1,7 +1,7 @@
 import streamlit as st
 
 from core.reporting import build_excel_report, build_pdf_report
-from core.monthly_cash_flow import build_monthly_project_cash_flows
+from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
 from core.agriculture_model import calculate_agriculture_economics
 from core.manufacturing_model import calculate_manufacturing_economics
 from core.project_io import export_project, import_project
@@ -471,8 +471,41 @@ with tabs[5]:
     st.subheader("التدفقات النقدية الشهرية" if is_ar else "Monthly cash flow")
     st.caption("نموذج شهري تشغيلي؛ التمويل والضرائب والإهلاك غير مشمولة." if is_ar else "Monthly operating model; financing, taxes and depreciation are excluded.")
     months = st.number_input("عدد الأشهر" if is_ar else "Months", min_value=1, max_value=60, value=12, key="mcf_months")
-    m_revenue = st.number_input("الإيراد الشهري" if is_ar else "Monthly revenue", min_value=0.0, value=float(monthly_revenue), key="mcf_revenue")
-    m_costs = st.number_input("التكاليف الشهرية" if is_ar else "Monthly costs", min_value=0.0, value=float(monthly_costs), key="mcf_costs")
+    mcf_schedule_mode = st.selectbox(
+        "طريقة إدخال التدفقات" if is_ar else "Cash-flow input mode",
+        options=[0, 1],
+        format_func=lambda mode: (
+            ("قيمة شهرية ثابتة" if is_ar else "Flat monthly values")
+            if mode == 0 else
+            ("جدول شهري مخصص" if is_ar else "Custom monthly schedule")
+        ),
+        key="mcf_schedule_mode",
+    )
+    if mcf_schedule_mode == 0:
+        m_revenue = st.number_input("الإيراد الشهري" if is_ar else "Monthly revenue", min_value=0.0, value=float(monthly_revenue), key="mcf_revenue")
+        m_costs = st.number_input("التكاليف الشهرية" if is_ar else "Monthly costs", min_value=0.0, value=float(monthly_costs), key="mcf_costs")
+        monthly_revenues = [m_revenue] * int(months)
+        monthly_costs = [m_costs] * int(months)
+    else:
+        default_revenue_schedule = ", ".join([str(float(monthly_revenue))] * int(months))
+        default_cost_schedule = ", ".join([str(float(monthly_costs))] * int(months))
+        schedule_col1, schedule_col2 = st.columns(2)
+        with schedule_col1:
+            revenue_schedule_text = st.text_area(
+                "الإيرادات لكل شهر" if is_ar else "Revenue for each month",
+                value=default_revenue_schedule,
+                key="mcf_revenue_series",
+                help="أدخل القيم مفصولة بفواصل أو أسطر." if is_ar else "Enter values separated by commas or new lines.",
+            )
+        with schedule_col2:
+            cost_schedule_text = st.text_area(
+                "التكاليف لكل شهر" if is_ar else "Costs for each month",
+                value=default_cost_schedule,
+                key="mcf_cost_series",
+                help="أدخل القيم مفصولة بفواصل أو أسطر." if is_ar else "Enter values separated by commas or new lines.",
+            )
+        monthly_revenues = parse_monthly_series("monthly_revenues", revenue_schedule_text, int(months))
+        monthly_costs = parse_monthly_series("monthly_costs", cost_schedule_text, int(months))
     m_wc_method = st.selectbox(
         "طريقة تقدير رأس المال العامل" if is_ar else "Working-capital method",
         options=[0, 1],
@@ -510,8 +543,8 @@ with tabs[5]:
     try:
         m_result = build_monthly_project_cash_flows(
             initial_investment,
-            [m_revenue] * int(months),
-            [m_costs] * int(months),
+            monthly_revenues,
+            monthly_costs,
             working_capital_pct_revenue=m_wc / 100,
             receivables_days=m_receivables_days,
             inventory_days=m_inventory_days,
@@ -673,6 +706,7 @@ project_profile = {
         "adv_rate", "adv_term",
         "mfg_capacity", "mfg_utilization", "mfg_price", "mfg_variable_cost",
         "mfg_fixed_costs", "mcf_months", "mcf_revenue", "mcf_costs",
+        "mcf_schedule_mode", "mcf_revenue_series", "mcf_cost_series",
         "mcf_wc_method", "mcf_wc", "mcf_receivables_days",
         "mcf_inventory_days", "mcf_payable_days", "report_project_name",
     )
