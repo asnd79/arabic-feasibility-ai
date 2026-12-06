@@ -81,6 +81,7 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
     root adaptively over the representable rate domain (-1, max_float).
     This remains a screening result; review IRR alongside NPV and the cash-flow
     profile.
+    """
     for year, cash_flow in enumerate(cash_flows):
         _require_finite(f"cash_flows[{year}]", cash_flow)
 
