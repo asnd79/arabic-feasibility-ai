@@ -1,5 +1,6 @@
 import json
 import unittest
+from pathlib import Path
 
 from core.project_io import export_project, import_project, PROJECT_FIELDS
 
@@ -17,6 +18,12 @@ class TestProjectProfiles(unittest.TestCase):
         for key, value in source.items():
             self.assertEqual(restored[key], value)
         self.assertEqual(set(restored), set(PROJECT_FIELDS))
+
+    def test_published_example_project_profile_is_valid(self):
+        sample_path = Path(__file__).resolve().parents[1] / "examples" / "egypt_small_factory_sample.json"
+        restored = import_project(sample_path.read_bytes())
+        self.assertEqual(restored["currency"], "EGP")
+        self.assertEqual(restored["report_project_name"], "نموذج افتراضي لمصنع صغير")
 
     def test_invalid_json_is_rejected(self):
         with self.assertRaises(ValueError):
