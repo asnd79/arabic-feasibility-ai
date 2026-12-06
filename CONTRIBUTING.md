@@ -22,7 +22,7 @@ Thank you for considering a contribution to Arabic Feasibility AI.
    coverage run --branch --source=core -m unittest discover -s tests -v
    coverage report -m --fail-under=85
    ```
-6. Audit runtime dependencies with `pip-audit -r requirements.txt --progress-spinner off`.
+6. Audit runtime dependencies with `pip-audit -r requirements-dev.txt --progress-spinner off`.
 7. Open a pull request using the repository's pull-request template.
 
 The GitHub Actions workflow runs the tests, coverage gate, dependency audit, and CodeQL analysis automatically on supported Python versions.

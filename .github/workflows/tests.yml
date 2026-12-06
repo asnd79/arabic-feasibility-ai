@@ -27,7 +27,7 @@ jobs:
       - name: Install application and report dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Audit runtime dependencies
-        run: pip-audit -r requirements.txt --progress-spinner off
+        run: pip-audit -r requirements-dev.txt --progress-spinner off
       - name: Compile Python files
         run: python -m compileall -q app.py core tests
       - name: Run unit tests with core branch coverage
