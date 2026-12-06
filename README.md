@@ -95,12 +95,14 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/
 │       └── tests.yml
+├── .coveragerc
 ├── CHANGELOG.md
 ├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
 ├── LICENSE
 ├── README.md
 ├── requirements.txt
+├── requirements-dev.txt
 └── SECURITY.md
 ```
 
