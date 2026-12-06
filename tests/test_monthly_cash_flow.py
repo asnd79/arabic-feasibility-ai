@@ -1,9 +1,34 @@
 import unittest
 
-from core.monthly_cash_flow import build_monthly_project_cash_flows
+from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
 
 
 class TestMonthlyCashFlow(unittest.TestCase):
+    def test_parse_monthly_series_accepts_comma_semicolon_and_newline_separators(self):
+        self.assertEqual(
+            parse_monthly_series("revenue", "100, 200;300\\n400", 4),
+            [100.0, 200.0, 300.0, 400.0],
+        )
+
+    def test_parse_monthly_series_rejects_wrong_length_and_invalid_values(self):
+        invalid_cases = [
+            ("100,200", 3),
+            ("100,abc,300", 3),
+            ("100,-2,300", 3),
+            ("100,nan,300", 3),
+            ("100,inf,300", 3),
+        ]
+        for raw, expected in invalid_cases:
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    parse_monthly_series("revenue", raw, expected)
+
+    def test_parse_monthly_series_rejects_invalid_horizon(self):
+        for months in (0, 601, True, 1.5):
+            with self.subTest(months=months):
+                with self.assertRaises(ValueError):
+                    parse_monthly_series("revenue", "100", months)
+
     def test_working_capital_timing_and_terminal_release(self):
         result = build_monthly_project_cash_flows(
             initial_investment=1000,
