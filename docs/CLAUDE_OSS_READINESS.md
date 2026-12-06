@@ -12,13 +12,13 @@ This file is an evidence checklist, not a claim of acceptance or eligibility. An
 - Streamlit application with financial calculation modules, project input/output, and report-generation dependencies.
 - Automated unit tests, Python compilation, and bilingual Streamlit startup checks run through GitHub Actions.
 - The current CI matrix covers Python 3.10, 3.11, 3.12, and 3.13.
-- The current main-branch CI run passed 82 tests on each of those four Python versions (verified from the GitHub Actions logs on 2026-12-06). Core branch coverage measured 90% on all four Python versions, with an enforced CI minimum of 85%.
+- The current main-branch CI run passed 83 tests on each of those four Python versions after the starter cash-flow horizon guard was added. Core branch coverage measured 90% on all four Python versions, with an enforced CI minimum of 85%.
 - Engineering improvements merged after the initial readiness record include scenario/sensitivity input validation, log-scaled NPV calculations, stable loan-payment calculations, overflow guards, bounded advanced-model horizons, deeply nested JSON rejection, Excel formula-injection protection (including formula-like values after leading whitespace), and dependency compatibility constraints.
-- The project includes three illustrative importable profiles (Egyptian factory, Egyptian agriculture, and Saudi services); all example figures are explicitly fictional.
-- Dependabot is configured for weekly Python and GitHub Actions updates. Streamlit 1.66+ and ReportLab 5.x are excluded while Python 3.10 remains in the supported matrix, based on observed dependency-install failures.
+- The project includes three illustrative importable profiles (Egyptian factory, Egyptian agriculture, and Saudi services); all example figures are explicitly fictional. The project JSON schema, field ranges, and migration expectations are documented.
+- Dependabot is configured for weekly Python and GitHub Actions updates. CodeQL static analysis runs on pull requests, pushes to `main`, and on a weekly schedule; the first analysis workflow completed successfully and uploaded results. Streamlit 1.66+ and ReportLab 5.x are excluded while Python 3.10 remains in the supported matrix, based on observed dependency-install failures.
 - GitHub currently recognizes the repository license as MIT (SPDX: MIT).
 - At the last repository check, the project had 0 stars, 0 forks, and one listed contributor. These are transparent early-stage metrics, not evidence of broad adoption.
-- Merged engineering PRs include #10–#20 and #23–#40, with #21 and #22 closed after their proposed dependency versions failed the Python 3.10 compatibility checks. PR #34 added the Egyptian agriculture and Saudi services examples; PRs #36 and #37 added contributor templates and architecture documentation; PR #38 hardened Excel formula-injection protection; PR #40 added a 90% core branch-coverage baseline and an 85% CI gate.
+- Merged engineering PRs include #10–#20 and #23–#48, with #21 and #22 closed after their proposed dependency versions failed the Python 3.10 compatibility checks. PR #34 added the Egyptian agriculture and Saudi services examples; PRs #36 and #37 added contributor templates and architecture documentation; PR #38 hardened Excel formula-injection protection; PR #40 added a 90% core branch-coverage baseline and an 85% CI gate; PR #46 added CodeQL analysis; PR #47 documented the project JSON schema; PR #48 bounded starter-model cash-flow horizons.
 
 ## Program requirements to verify
 
