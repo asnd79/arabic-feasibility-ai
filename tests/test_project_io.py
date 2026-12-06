@@ -17,6 +17,9 @@ class TestProjectProfiles(unittest.TestCase):
             "mfg_utilization": 82.5,
             "mcf_months": 24,
             "mcf_wc_method": 1,
+            "mcf_schedule_mode": 1,
+            "mcf_revenue_series": "100, 120, 140",
+            "mcf_cost_series": "60, 70, 80",
             "mcf_receivables_days": 45.0,
             "report_project_name": "مصنع تجريبي",
         }

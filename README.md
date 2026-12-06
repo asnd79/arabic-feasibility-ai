@@ -19,7 +19,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Monthly profit sensitivity and advanced project NPV sensitivity matrix for revenue and operating-cost shocks / تحليل حساسية الربح الشهري ومصفوفة حساسية NPV المتقدمة لتغير الإيرادات وتكاليف التشغيل
 - Arabic and English interface / واجهة عربية وإنجليزية
 - Advanced annual project cash flows with depreciation, operating tax, working capital, separate revenue and operating-cost growth assumptions, and a separate loan schedule / نموذج مالي متقدم للإهلاك والضرائب ورأس المال العامل وافتراضات مستقلة لنمو الإيرادات وتكاليف التشغيل وجدول قرض مستقل
-- Monthly project cash-flow model with explicit month-0 funding, terminal working-capital release, and either revenue-percentage or receivables/inventory/payables operating-cycle working capital / نموذج تدفقات نقدية شهرية مع تمويل الشهر صفر وتحرير رأس المال العامل وطريقتين لتقديره: نسبة الإيرادات أو دورة العملاء والمخزون والموردين
+- Monthly project cash-flow model with custom monthly revenue/cost schedules, explicit month-0 funding, terminal working-capital release, and either revenue-percentage or receivables/inventory/payables operating-cycle working capital / نموذج تدفقات نقدية شهرية بجداول إيرادات وتكاليف موسمية، وتمويل الشهر صفر وتحرير رأس المال العامل وطريقتين لتقديره: نسبة الإيرادات أو دورة العملاء والمخزون والموردين
 - Single-crop agriculture operating model with production, cost and break-even calculations / نموذج تشغيلي زراعي لمحصول واحد لحساب الإنتاج والتكاليف ونقطة التعادل
 - Downloadable PDF summary and Excel workbook / تنزيل تقرير PDF وملف Excel
 - Spreadsheet formula-injection protection for exported text cells / حماية النصوص المصدّرة إلى Excel من التفسير كمعادلات

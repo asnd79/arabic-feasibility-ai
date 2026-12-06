@@ -41,6 +41,34 @@ def _monthly_series(name: str, values: Sequence[float]) -> List[float]:
     return result
 
 
+def parse_monthly_series(name: str, raw_values: str, expected_months: int) -> List[float]:
+    """Parse a comma-, semicolon-, or newline-separated monthly series."""
+    if isinstance(expected_months, bool) or not isinstance(expected_months, int) or not 1 <= expected_months <= 600:
+        raise ValueError("expected_months must be an integer between 1 and 600")
+    if not isinstance(raw_values, str):
+        raise ValueError(f"{name} must be text containing monthly values")
+    normalized = raw_values.strip().replace("\r\n", "\n").replace("\r", "\n")
+    tokens = [
+        token.strip()
+        for token in normalized.replace(";", ",").replace("\n", ",").split(",")
+    ]
+    if any(not token for token in tokens):
+        raise ValueError(f"{name} contains an empty monthly value")
+    if len(tokens) != expected_months:
+        raise ValueError(f"{name} must contain exactly {expected_months} monthly values")
+    values = []
+    for index, token in enumerate(tokens, start=1):
+        try:
+            value = float(token)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"{name}[{index}] must be a finite number") from exc
+        _finite_number(f"{name}[{index}]", value)
+        if value < 0:
+            raise ValueError(f"{name}[{index}] cannot be negative")
+        values.append(value)
+    return values
+
+
 def build_monthly_project_cash_flows(
     initial_investment: float,
     monthly_revenues: Sequence[float],
