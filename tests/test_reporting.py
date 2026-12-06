@@ -1,6 +1,8 @@
 import unittest
 from io import BytesIO
 
+from openpyxl import load_workbook
+
 from core.reporting import build_excel_report, build_pdf_report
 
 
@@ -15,8 +17,28 @@ class TestReportExports(unittest.TestCase):
         self.assertTrue(data.startswith(b"PK"))
         self.assertGreater(len(data), 500)
 
+        workbook = load_workbook(BytesIO(data))
+        self.assertEqual(workbook.sheetnames, ["الملخص المالي", "التدفقات النقدية", "جدول القرض"])
+        overview = workbook["الملخص المالي"]
+        self.assertTrue(overview.sheet_view.rightToLeft)
+        self.assertEqual(overview.freeze_panes, "A6")
+        self.assertEqual(overview.auto_filter.ref, "A5:B8")
+        self.assertTrue(overview["A5"].font.bold)
+        self.assertEqual(workbook["التدفقات النقدية"].freeze_panes, "A2")
+
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
+        self.assertTrue(data.startswith(b"%PDF"))
+        self.assertGreater(len(data), 500)
+
+    def test_arabic_pdf_report_is_generated(self):
+        data = build_pdf_report(
+            "مشروع تجريبي",
+            "جنيه مصري",
+            {"صافي القيمة الحالية": 1250.5, "معدل العائد الداخلي": "18.2%"},
+            [{"السنة": 1, "الإيرادات": 10000.0, "التدفق النقدي": 2500.0}],
+            is_ar=True,
+        )
         self.assertTrue(data.startswith(b"%PDF"))
         self.assertGreater(len(data), 500)
 
