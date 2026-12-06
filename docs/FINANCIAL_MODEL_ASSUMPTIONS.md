@@ -21,7 +21,7 @@ For cash flows indexed from year 0:
 
 where `CF_t` is the cash flow at year `t`, and `r` is the annual discount rate as a decimal. Year 0 is not discounted.
 
-The IRR is the discount rate that makes NPV equal to zero. The implementation searches a broad range in log-discount-factor space and returns a value only when it detects one root. It returns no value when it detects no root or multiple roots. A finite sampling scan cannot mathematically guarantee detection of extremely close roots or tangent roots; non-conventional cash flows require an independent financial calculator or spreadsheet review.
+The IRR is the discount rate that makes NPV equal to zero. The implementation searches a broad range in log-discount-factor space and returns a value only when it detects one root. It returns no value when it detects no root or multiple roots. As an additional conservative guard, it returns no IRR whenever the cash-flow sequence has more than one sign change. This follows the sign-change bound for positive roots and prevents a sampled scan from presenting a tangent or closely spaced root as a unique result. This may withhold an IRR even where a particular non-conventional series has one economically relevant root; review NPV and the full cash-flow profile instead. A finite sampling scan still cannot mathematically guarantee uniqueness for all possible cash flows.
 
 ## 3. Return and payback indicators
 
@@ -72,3 +72,19 @@ The loan schedule is deliberately separate from unlevered project cash flows. It
 Inputs are checked for type, range, and finite numeric values. JSON project files are bounded in size, versioned, allow-listed, and reject duplicate object keys. These checks improve input safety; they do not prove that user assumptions are commercially realistic.
 
 Before using outputs for financing or investment decisions, reconcile the model against independently prepared cash-flow schedules and have the assumptions reviewed by qualified finance, accounting, and tax professionals.
+
+
+## 8. Model review checklist
+
+Before issuing a client-facing report:
+
+- Reconcile investment uses and sources to supporting quotations or documents.
+- Validate sales volume, price, utilization, seasonality, collection periods, and customer concentration.
+- Validate variable and fixed costs separately, including escalation and capacity constraints.
+- Review working capital for receivables, inventory, and payables rather than relying only on a revenue percentage.
+- Check jurisdiction-specific taxes, duties, licensing, depreciation lives, financing terms, and asset-disposal treatment.
+- Run downside, base, and upside scenarios and identify the variables that drive the investment decision.
+- Reconcile annual and monthly models where both are used.
+- Have a qualified reviewer sign off on material assumptions and calculations.
+
+Use wording such as "preliminary estimate based on stated assumptions" until evidence has been collected and the model has been reviewed. Clearly label user-entered defaults and never present example inputs as market research.
