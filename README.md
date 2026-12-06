@@ -11,7 +11,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 ## What it does | الوظائف
 
 - Monthly and annual operating profit / الربح التشغيلي الشهري والسنوي
-- ROI, payback period, NPV and IRR / العائد على الاستثمار وفترة الاسترداد وصافي القيمة الحالية ومعدل العائد الداخلي
+- ROI, NPV, IRR and simple payback interpolated from cumulative cash flows / العائد على الاستثمار وصافي القيمة الحالية ومعدل العائد الداخلي وفترة الاسترداد البسيطة المحسوبة من التدفقات التراكمية
 - Annual cash-flow schedule and cumulative cash flow / جدول التدفقات النقدية والتدفق التراكمي
 - Break-even units using fixed cost, selling price and variable cost / نقطة التعادل بناءً على التكاليف الثابتة وسعر البيع والتكلفة المتغيرة
 - Optimistic, base and pessimistic scenarios / السيناريوهات المتفائلة والأساسية والمتحفظة
@@ -69,7 +69,7 @@ Tests also run automatically on pushes and pull requests through GitHub Actions.
 
 This project is an early-stage educational and analytical tool. It is **not** a complete professional feasibility-study system and does not provide investment, legal, tax, or accounting advice.
 
-The starter model assumes constant annual operating profit. The separate advanced model supports annual operating taxes, straight-line depreciation, working capital, revenue growth, salvage proceeds, and a separate loan amortization schedule. Tax-loss carryforwards, jurisdiction-specific tax rules, inflation, price escalation, and replacement capex are not yet modeled. The PDF export uses an available system DejaVu Sans font for Arabic when present; PDF Arabic glyph rendering can depend on the deployment environment. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
+The starter model assumes constant annual operating profit. The separate advanced model supports annual operating taxes, straight-line depreciation, working capital, revenue growth, salvage proceeds, and a separate loan amortization schedule. Advanced simple payback is calculated from cumulative undiscounted project cash flows and interpolated within the recovery year; it is not discounted payback. Tax-loss carryforwards, jurisdiction-specific tax rules, inflation, price escalation, and replacement capex are not yet modeled. The PDF export uses an available system DejaVu Sans font for Arabic when present; PDF Arabic glyph rendering can depend on the deployment environment. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
 
 All outputs are estimates based on user-provided assumptions. Have the model and inputs reviewed by qualified professionals before relying on them for investment or financing decisions.
 
