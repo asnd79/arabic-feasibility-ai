@@ -7,9 +7,17 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ### Added
 - Advanced annual project cash-flow model with depreciation, operating tax, working capital, revenue growth, salvage value, and a separate loan schedule.
 - PDF summary and Excel workbook exports.
-- Versioned JSON project profiles with field allow-listing, type/range validation, and bounded file size.
-- Automated tests for financial calculations, reporting, and project profile validation.
+- Versioned JSON project profiles with field allow-listing, type/range validation, bounded file size, duplicate-key rejection, and safe handling of deeply nested JSON.
+- Fictional importable examples for Egyptian factory, Egyptian agriculture, and Saudi services projects.
+- Architecture guide, contributor issue and pull-request templates, and financial formula reference.
+- Automated tests for financial calculations, scenarios, sensitivity analysis, report generation, JSON profiles, and bilingual Streamlit startup.
+- Continuous integration across Python 3.10, 3.11, 3.12, and 3.13.
 
 ### Improved
+- Financial-model input validation for scenarios and sensitivity analysis.
+- NPV discounting and loan-payment calculations for improved numeric stability, with explicit overflow checks and safe model-horizon limits.
+- IRR search behavior and documentation of non-conventional cash-flow limitations.
+- Excel report exports with formula-injection protection for untrusted text, including formula-like strings after leading whitespace.
 - Excel report usability with right-to-left layout, filters, frozen panes, wrapping, and print settings.
-- Financial-model explanations clarifying unlevered project cash flows and the separate loan schedule.
+- Financial-model explanations clarifying unlevered project cash flows, tax assumptions, and the separate loan schedule.
+- Dependency update policy to preserve compatibility with the supported Python matrix.
