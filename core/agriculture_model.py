@@ -81,7 +81,10 @@ def calculate_agriculture_economics(
 
     production = area * yield_rate * crop_cycles_per_year
     revenue = production * price
-    variable_cost_per_hectare_cycle = fsum(cost_breakdown.values())
+    try:
+        variable_cost_per_hectare_cycle = fsum(cost_breakdown.values())
+    except OverflowError as exc:
+        raise ValueError("variable cost total is outside the supported numeric range") from exc
     annual_variable_costs = (
         variable_cost_per_hectare_cycle * area * crop_cycles_per_year
     )
@@ -110,6 +113,13 @@ def calculate_agriculture_economics(
     break_even_price = (
         total_operating_costs / production if production > 0 else None
     )
+    for name, value in (
+        ("break-even production", break_even_production),
+        ("break-even yield", break_even_yield),
+        ("break-even selling price", break_even_price),
+    ):
+        if value is not None and not isfinite(value):
+            raise ValueError(f"{name} is outside the supported numeric range")
 
     return {
         **derived,
