@@ -43,6 +43,9 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 | `mfg_variable_cost` | Manufacturing variable cost per unit | 60 | 0–1e15 |
 | `mfg_fixed_costs` | Manufacturing annual fixed costs | 200,000 | 0–1e15 |
 | `mcf_months` | Monthly model horizon, months | 12 | 1–60 |
+| `mcf_schedule_mode` | Monthly schedule mode (0 = flat, 1 = custom) | 0 | 0–1 |
+| `mcf_revenue_series` | Custom monthly revenue values, comma/semicolon/newline separated | empty | 0–6,000 characters |
+| `mcf_cost_series` | Custom monthly operating-cost values, comma/semicolon/newline separated | empty | 0–6,000 characters |
 | `mcf_revenue` | Monthly model revenue | 12,000 | 0–1e15 |
 | `mcf_costs` | Monthly model operating costs | 8,000 | 0–1e15 |
 | `mcf_wc_method` | Working-capital method (0 = revenue percentage, 1 = operating cycle) | 0 | 0–1 |
@@ -71,3 +74,6 @@ The manufacturing model uses annual installed capacity, utilization, unit sellin
 
 
 The monthly cash-flow model supports either a working-capital percentage of revenue or an operating-cycle method: accounts receivable = monthly revenue × receivables days ÷ 30; inventory = monthly operating costs × inventory days ÷ 30; accounts payable = monthly operating costs × payable days ÷ 30; net working capital = receivables + inventory − payables. Do not combine both methods in one calculation. The initial balance is funded at month 0 and the remaining balance is released in the final modeled month.
+
+
+When `mcf_schedule_mode` is 1, the app parses the custom monthly revenue and cost series and requires exactly `mcf_months` non-negative finite values in each series. Otherwise, the flat monthly inputs are repeated for the selected horizon. Custom series are stored as text in the project profile and validated again when used.
