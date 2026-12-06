@@ -14,6 +14,27 @@ from core.financial_engine import (
 
 class TestFinancialEngine(unittest.TestCase):
 
+    def test_golden_reference_financial_metrics(self):
+        # Independently calculated reference cases for regression protection.
+        self.assertAlmostEqual(
+            calculate_npv([-1000, 500, 500], 0.10),
+            -132.2314049586777,
+            places=9,
+        )
+        self.assertAlmostEqual(calculate_npv([-1000, 1100], 0.10), 0.0, places=10)
+        self.assertAlmostEqual(calculate_irr([-1000, 1100]), 0.10, places=9)
+        self.assertAlmostEqual(calculate_irr([-1000, 0, 1210]), 0.10, places=8)
+        self.assertAlmostEqual(
+            calculate_payback_from_cash_flows([-1000, 300, 400, 500]),
+            2.6,
+            places=12,
+        )
+        self.assertAlmostEqual(calculate_roi(30000, 100000), 30.0, places=12)
+        self.assertAlmostEqual(calculate_break_even(15000, 80, 50), 500.0, places=12)
+
+    def test_golden_reference_npv_at_zero_discount_rate(self):
+        self.assertAlmostEqual(calculate_npv([-1000, 250, 250, 500], 0.0), 0.0, places=10)
+
     def test_profit(self):
         result = calculate_profit(12000, 8000)
         self.assertEqual(result["monthly_profit"], 4000)
