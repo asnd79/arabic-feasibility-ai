@@ -67,6 +67,19 @@ class TestFinancialEngine(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertAlmostEqual(result, 0.13066, places=4)
 
+    def test_irr_supports_roots_beyond_previous_upper_bound(self):
+        self.assertAlmostEqual(calculate_irr([-100, 1200]), 11.0, places=6)
+
+    def test_irr_supports_negative_rates_above_minus_one(self):
+        self.assertAlmostEqual(calculate_irr([-100, 50]), -0.5, places=8)
+
+    def test_irr_returns_none_for_multiple_roots(self):
+        # NPV = -100 + 230/(1+r) - 132/(1+r)^2 has roots at 10% and 20%.
+        self.assertIsNone(calculate_irr([-100, 230, -132]))
+
+    def test_irr_returns_none_without_a_real_root(self):
+        self.assertIsNone(calculate_irr([-100, 50, -10]))
+
     def test_irr_returns_none_without_positive_and_negative_cash_flows(self):
         self.assertIsNone(calculate_irr([100, 200, 300]))
         self.assertIsNone(calculate_irr([-100, -200, -300]))
