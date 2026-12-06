@@ -131,7 +131,7 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
     # log(1 + rate), whose finite floating-point bounds are well behaved.
     lower_bound = log1p(-0.9999999999999999)
     upper_bound = log(float.fromhex("0x1.fffffffffffffp+1023"))
-    if (value_at_zero < 0) == (first_sign < 0):
+    if (value_at_zero < 0) != (first_sign < 0):
         low = 0.0
         f_low = value_at_zero
         high = 1.0
