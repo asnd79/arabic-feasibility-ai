@@ -429,7 +429,7 @@ with tabs[4]:
             ("معدل العائد الداخلي IRR" if is_ar else "Internal rate of return (IRR)"): f"{adv_irr * 100:.2f}%" if adv_irr is not None else ("غير متاح" if is_ar else "N/A"),
             ("فترة الاسترداد البسيطة" if is_ar else "Simple payback period"): f"{adv_payback:.2f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
             ("قيمة القرض" if is_ar else "Loan principal"): loan_principal,
-            ("فائدة القرض السنوية" if is_ar else "Annual loan interest"): f"{loan_rate_pct:.2f}%",
+            ("فائدة القرض السنوية" if is_ar else "Annual loan interest"): f"{loan_rate_pct:.2f}%" if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
             ("مدة القرض (سنوات)" if is_ar else "Loan term (years)"): int(loan_term) if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
         }
         st.markdown("### تنزيل التقارير" if is_ar else "### Download reports")
