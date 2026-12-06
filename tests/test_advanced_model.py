@@ -161,6 +161,20 @@ class TestAdvancedFinancialModel(unittest.TestCase):
                 working_capital_pct_revenue=2.0,
             )
 
+    def test_annual_working_capital_rejects_numeric_overflow(self):
+        # Year-one working capital is representable, but growth makes the
+        # year-three requirement exceed float range while revenue remains finite.
+        with self.assertRaisesRegex(ValueError, "working capital"):
+            build_project_cash_flows(
+                initial_investment=100,
+                annual_revenue=8e307,
+                annual_operating_costs=0,
+                project_years=3,
+                tax_rate=0,
+                working_capital_pct_revenue=1.5,
+                annual_revenue_growth=0.25,
+            )
+
     def test_project_model_rejects_non_numeric_and_non_finite_inputs(self):
         for value in (float("nan"), float("inf"), True, "1000"):
             with self.subTest(value=value):
