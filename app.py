@@ -1,5 +1,7 @@
 import streamlit as st
 
+from core.reporting import build_excel_report, build_pdf_report
+
 from core.advanced_model import (
     build_project_cash_flows,
     calculate_loan_schedule,
@@ -245,6 +247,9 @@ with tabs[4]:
             min_value=1, max_value=30, value=int(project_years), step=1, key="adv_term",
         )
 
+    project_name = st.text_input("اسم المشروع" if is_ar else "Project name", value="مشروعي" if is_ar else "My project", key="report_project_name")
+    advanced_result = None
+    loan_rows = []
     try:
         annual_depreciation = calculate_straight_line_depreciation(
             adv_asset_cost, adv_salvage, int(adv_useful_life)
@@ -321,6 +326,48 @@ with tabs[4]:
         if is_ar else
         "Note: taxation is simplified, tax losses are not carried forward, and this is not a country-specific tax model. Payback is an estimate based on average annual cash flow."
     )
+
+    if advanced_result is not None:
+        report_summary = {
+            ("الاستثمار المبدئي" if is_ar else "Initial investment"): initial_investment,
+            ("الإهلاك السنوي" if is_ar else "Annual depreciation"): annual_depreciation,
+            ("صافي القيمة الحالية NPV" if is_ar else "Net present value (NPV)"): round(adv_npv, 2),
+            ("معدل العائد الداخلي IRR" if is_ar else "Internal rate of return (IRR)"): f"{adv_irr * 100:.2f}%" if adv_irr is not None else ("غير متاح" if is_ar else "N/A"),
+            ("فترة الاسترداد التقديرية" if is_ar else "Estimated payback"): f"{adv_payback:.2f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
+            ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
+            ("معدل الضريبة" if is_ar else "Tax rate"): f"{adv_tax_pct:.2f}%",
+        }
+        st.markdown("### تنزيل التقارير" if is_ar else "### Download reports")
+        try:
+            pdf_bytes = build_pdf_report(
+                project_name, currency, report_summary,
+                advanced_result["annual_rows"], loan_rows, is_ar=is_ar,
+            )
+            excel_bytes = build_excel_report(
+                project_name, currency, report_summary,
+                advanced_result["annual_rows"], loan_rows,
+            )
+            pdf_col, excel_col = st.columns(2)
+            with pdf_col:
+                st.download_button(
+                    "تنزيل تقرير PDF" if is_ar else "Download PDF report",
+                    data=pdf_bytes,
+                    file_name="feasibility_report.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                )
+            with excel_col:
+                st.download_button(
+                    "تنزيل ملف Excel" if is_ar else "Download Excel workbook",
+                    data=excel_bytes,
+                    file_name="feasibility_report.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    use_container_width=True,
+                )
+        except Exception as exc:
+            st.error(
+                f"تعذر إنشاء التقرير: {exc}" if is_ar else f"Could not generate reports: {exc}"
+            )
 
 with st.expander("الافتراضات والقيود" if is_ar else "Assumptions and limitations"):
     limitations = [
