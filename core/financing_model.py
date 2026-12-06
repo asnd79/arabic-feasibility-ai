@@ -77,7 +77,13 @@ def calculate_financing_metrics(
     annual_rows = []
     dscr_values = []
 
-    for year, project_cf in enumerate(flows[1:], start=1):
+    project_years = len(flows) - 1
+    financing_horizon = max(project_years, loan_term_years)
+    for year in range(1, financing_horizon + 1):
+        # A loan that outlives the operating project still creates real
+        # post-project debt service. Model those years with zero project CFADS
+        # rather than silently omitting the remaining liability.
+        project_cf = flows[year] if year <= project_years else 0.0
         if year <= loan_term_years:
             debt = loan_schedule[year - 1]
             principal = debt["principal"]
