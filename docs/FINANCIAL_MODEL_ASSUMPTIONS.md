@@ -51,7 +51,7 @@ The advanced model uses the following simplified sequence:
 8. Annual free cash flow = NOPAT + depreciation − change in working capital.
 9. In the final year, add salvage proceeds and release the remaining working capital.
 
-The model assumes annual operating costs stay constant even when revenue grows. Tax losses are not carried forward and do not create tax refunds. Tax treatment of asset disposals, tax depreciation rules, jurisdiction-specific rules, inflation, price escalation, and replacement capex are not modeled. Salvage proceeds are added as cash proceeds without a tax adjustment.
+Annual operating costs may now be escalated using a separate annual cost-growth assumption; the default is 0%, which preserves constant nominal costs. Revenue and cost growth are compounded independently. Tax losses are not carried forward and do not create tax refunds. Tax treatment of asset disposals, tax depreciation rules, jurisdiction-specific rules, inflation, price escalation beyond the entered growth assumptions, and replacement capex are not modeled. Salvage proceeds are added as cash proceeds without a tax adjustment.
 
 ## 6. Depreciation and loan schedule
 
