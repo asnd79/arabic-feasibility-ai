@@ -7,7 +7,7 @@ from core.agriculture_model import calculate_agriculture_economics
 from core.multi_crop_agriculture import calculate_multi_crop_economics
 from core.manufacturing_model import calculate_manufacturing_economics
 from core.financing_model import calculate_financing_metrics
-from core.project_io import export_project, import_project
+from core.project_io import (\n    apply_multi_crop_session_state,\n    export_project,\n    import_project,\n)
 
 from core.advanced_model import (
     build_project_cash_flows,
@@ -52,16 +52,7 @@ if st.sidebar.button("استعادة المشروع" if is_ar else "Restore proj
         for field, value in restored_values.items():
             if field != "mc_crop_plans_json":
                 st.session_state[field] = value
-        restored_crop_plans = json.loads(restored_values["mc_crop_plans_json"])
-        if restored_crop_plans:
-            st.session_state["mc_crop_count"] = len(restored_crop_plans)
-            for index, plan in enumerate(restored_crop_plans):
-                st.session_state[f"mc_name_{index}"] = plan["crop_name"]
-                st.session_state[f"mc_area_{index}"] = plan["cultivated_area_hectares"]
-                st.session_state[f"mc_yield_{index}"] = plan["yield_tonnes_per_hectare_per_cycle"]
-                st.session_state[f"mc_cycles_{index}"] = plan["crop_cycles_per_year"]
-                st.session_state[f"mc_price_{index}"] = plan["selling_price_per_tonne"]
-                st.session_state[f"mc_variable_{index}"] = sum(plan["variable_costs_per_hectare_per_cycle"].values())
+        apply_multi_crop_session_state(st.session_state, restored_values, is_ar=is_ar)
         st.sidebar.success("تمت استعادة بيانات المشروع." if is_ar else "Project inputs restored.")
         st.rerun()
     except ValueError as exc:
