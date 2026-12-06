@@ -1,3 +1,4 @@
+import re
 import unittest
 from io import BytesIO
 from pathlib import Path
@@ -105,8 +106,12 @@ class TestReportExports(unittest.TestCase):
             },
         )
         self.assertTrue(data.startswith(b"%PDF"))
-        self.assertIn(b"Manufacturing economics", data)
-        self.assertIn(b"Annual production", data)
+        # ReportLab compresses page text streams; assert the additional
+        # schedule is rendered as a distinct page rather than searching the
+        # compressed binary for visible strings.
+        page_count = re.search(rb"/Count (\\d+) /Kids", data)
+        self.assertIsNotNone(page_count)
+        self.assertEqual(int(page_count.group(1)), 4)
 
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
