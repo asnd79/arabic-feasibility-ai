@@ -45,6 +45,24 @@ class TestReportExports(unittest.TestCase):
         self.assertEqual(overview["B7"].value, "'\t=SUM(1,1)")
         self.assertNotEqual(overview["B1"].data_type, "f")
 
+    def test_excel_report_includes_model_assumptions_in_summary(self):
+        data = build_excel_report(
+            "Assumption Demo",
+            "USD",
+            {
+                "Cash-flow basis": "Unlevered project cash flows",
+                "Annual revenue growth": "5.0%",
+                "Annual operating cost growth": "3.0%",
+            },
+            [],
+        )
+        workbook = load_workbook(BytesIO(data))
+        overview = workbook["الملخص المالي"]
+        self.assertEqual(overview["A6"].value, "Cash-flow basis")
+        self.assertEqual(overview["B6"].value, "Unlevered project cash flows")
+        self.assertEqual(overview["A8"].value, "Annual operating cost growth")
+        self.assertEqual(overview["B8"].value, "3.0%")
+
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
         self.assertTrue(data.startswith(b"%PDF"))
