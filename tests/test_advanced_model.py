@@ -168,5 +168,38 @@ class TestAdvancedFinancialModel(unittest.TestCase):
                     build_project_cash_flows(value, 500, 200, 3, 0.2)
 
 
+    def test_operating_cost_growth_escalates_costs_by_year(self):
+        result = build_project_cash_flows(
+            initial_investment=100,
+            annual_revenue=1000,
+            annual_operating_costs=500,
+            project_years=3,
+            tax_rate=0,
+            annual_operating_cost_growth=0.10,
+        )
+        self.assertEqual(
+            [row["operating_costs"] for row in result["annual_rows"]],
+            [500, 550, 605],
+        )
+        self.assertEqual(result["cash_flows"], [-100, 500, 450, 395])
+
+    def test_operating_cost_growth_rejects_rate_at_or_below_minus_one(self):
+        with self.assertRaises(ValueError):
+            build_project_cash_flows(
+                100, 1000, 500, 2, 0,
+                annual_operating_cost_growth=-1,
+            )
+
+    def test_operating_cost_growth_rejects_numeric_overflow(self):
+        with self.assertRaises(ValueError):
+            build_project_cash_flows(
+                initial_investment=100,
+                annual_revenue=1000,
+                annual_operating_costs=1e308,
+                project_years=2,
+                tax_rate=0,
+                annual_operating_cost_growth=3,
+            )
+
 if __name__ == "__main__":
     unittest.main()
