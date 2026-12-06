@@ -12,6 +12,7 @@ class TestProjectProfiles(unittest.TestCase):
             "initial_investment": 125000.5,
             "project_years": 7,
             "adv_growth": -2.5,
+            "adv_cost_growth": 3.75,
             "report_project_name": "مصنع تجريبي",
         }
         restored = import_project(export_project(source))
