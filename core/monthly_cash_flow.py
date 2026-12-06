@@ -46,6 +46,9 @@ def build_monthly_project_cash_flows(
     monthly_revenues: Sequence[float],
     monthly_operating_costs: Sequence[float],
     working_capital_pct_revenue: float = 0.0,
+    receivables_days: float = 0.0,
+    inventory_days: float = 0.0,
+    payable_days: float = 0.0,
 ) -> Dict[str, list]:
     """Build monthly unlevered free cash flows from explicit monthly inputs.
 
@@ -56,17 +59,46 @@ def build_monthly_project_cash_flows(
     """
     _finite_number("initial_investment", initial_investment)
     _finite_number("working_capital_pct_revenue", working_capital_pct_revenue)
+    cycle_days = {
+        "receivables_days": receivables_days,
+        "inventory_days": inventory_days,
+        "payable_days": payable_days,
+    }
+    for name, value in cycle_days.items():
+        _finite_number(name, value)
+        if not 0 <= value <= 365:
+            raise ValueError(f"{name} must be between 0 and 365")
     if initial_investment < 0:
         raise ValueError("initial_investment cannot be negative")
     if working_capital_pct_revenue < 0:
         raise ValueError("working_capital_pct_revenue cannot be negative")
+    uses_operating_cycle = any(value > 0 for value in cycle_days.values())
+    if uses_operating_cycle and working_capital_pct_revenue > 0:
+        raise ValueError(
+            "Choose either working_capital_pct_revenue or operating-cycle days, not both"
+        )
 
     revenues = _monthly_series("monthly_revenues", monthly_revenues)
     costs = _monthly_series("monthly_operating_costs", monthly_operating_costs)
     if len(revenues) != len(costs):
         raise ValueError("Revenue and operating-cost series must have equal length")
 
-    initial_working_capital = revenues[0] * working_capital_pct_revenue
+    def working_capital_components(revenue, operating_costs):
+        if uses_operating_cycle:
+            receivables = revenue * receivables_days / 30
+            inventory = operating_costs * inventory_days / 30
+            payables = operating_costs * payable_days / 30
+            working_capital = receivables + inventory - payables
+        else:
+            receivables = inventory = payables = None
+            working_capital = revenue * working_capital_pct_revenue
+        values = (receivables, inventory, payables, working_capital)
+        if not all(value is None or isfinite(value) for value in values):
+            raise ValueError("working-capital balances exceed the supported numeric range")
+        return receivables, inventory, payables, working_capital
+
+    first_components = working_capital_components(revenues[0], costs[0])
+    initial_working_capital = first_components[3]
     if not isfinite(initial_working_capital):
         raise ValueError("initial working capital is outside the supported numeric range")
 
@@ -79,7 +111,9 @@ def build_monthly_project_cash_flows(
     previous_working_capital = initial_working_capital
 
     for month, (revenue, operating_costs) in enumerate(zip(revenues, costs), start=1):
-        working_capital = revenue * working_capital_pct_revenue
+        receivables, inventory, payables, working_capital = (
+            working_capital_components(revenue, operating_costs)
+        )
         change_in_working_capital = working_capital - previous_working_capital
         working_capital_release = working_capital if month == len(revenues) else 0.0
         operating_cash_flow = revenue - operating_costs
@@ -102,6 +136,9 @@ def build_monthly_project_cash_flows(
             "revenue": revenue,
             "operating_costs": operating_costs,
             "operating_cash_flow": operating_cash_flow,
+            "accounts_receivable": receivables,
+            "inventory": inventory,
+            "accounts_payable": payables,
             "working_capital": working_capital,
             "change_in_working_capital": change_in_working_capital,
             "working_capital_release": working_capital_release,
@@ -114,5 +151,6 @@ def build_monthly_project_cash_flows(
         "cash_flows": cash_flows,
         "monthly_rows": rows,
         "initial_working_capital": initial_working_capital,
+        "working_capital_method": "operating_cycle" if uses_operating_cycle else "revenue_percentage",
         "total_months": len(revenues),
     }
