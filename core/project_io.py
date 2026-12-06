@@ -185,8 +185,10 @@ def apply_multi_crop_session_state(session_state, restored_values, is_ar=False):
         session_state[f"mc_variable_{index}"] = 650.0
 
     crop_plans = json.loads(restored_values["mc_crop_plans_json"])
+    # Restore the saved count even when the project contains no crop plans;
+    # otherwise a previous project's widget count survives the restore.
+    session_state["mc_crop_count"] = len(crop_plans) if crop_plans else restored_values["mc_crop_count"]
     if crop_plans:
-        session_state["mc_crop_count"] = len(crop_plans)
         for index, plan in enumerate(crop_plans):
             session_state[f"mc_name_{index}"] = plan["crop_name"]
             session_state[f"mc_area_{index}"] = plan["cultivated_area_hectares"]
