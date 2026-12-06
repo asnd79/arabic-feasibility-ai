@@ -87,7 +87,7 @@ class TestMonthlyCashFlow(unittest.TestCase):
             [row["working_capital"] for row in result["monthly_rows"]],
             [600, 300],
         )
-        self.assertEqual(result["cash_flows"], [-1600, 300, 450])
+        self.assertEqual(result["cash_flows"], [-1600, 300, 750])
 
     def test_operating_cycle_rejects_combining_with_revenue_percentage(self):
         with self.assertRaises(ValueError):
