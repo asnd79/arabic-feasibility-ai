@@ -36,6 +36,13 @@ class TestStreamlitAppSmoke(unittest.TestCase):
             msg="Expected a clear validation error when crop area exceeds available land",
         )
 
+    def test_multi_crop_reports_are_available(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=20)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertTrue(any(button.key == "mc_pdf_report" for button in app.get("download_button")))
+        self.assertTrue(any(button.key == "mc_excel_report" for button in app.get("download_button")))
+
     def test_financing_view_renders_when_a_loan_is_entered(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=10)
