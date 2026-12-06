@@ -95,6 +95,28 @@ class TestReportExports(unittest.TestCase):
         self.assertIn("bad_name_2", workbook.sheetnames)
         self.assertIn("bad_name_3", workbook.sheetnames)
 
+    def test_multi_crop_tables_are_exported_to_pdf_and_excel(self):
+        crop_rows = [
+            {"Crop": "Wheat", "Area (ha)": 10, "Production (t)": 30, "Revenue": 15000},
+            {"Crop": "Sesame", "Area (ha)": 5, "Production (t)": 6, "Revenue": 7200},
+        ]
+        excel = build_excel_report(
+            "Farm study", "USD", {"Annual production": 36},
+            [], additional_tables={"Crop economics": crop_rows},
+        )
+        workbook = load_workbook(BytesIO(excel))
+        self.assertIn("Crop economics", workbook.sheetnames)
+        self.assertEqual(workbook["Crop economics"]["A2"].value, "Wheat")
+        self.assertEqual(workbook["Crop economics"]["D3"].value, 7200)
+
+        pdf = build_pdf_report(
+            "Farm study", "USD", {"Annual production": 36},
+            [], is_ar=False, additional_tables={"Crop economics": crop_rows},
+        )
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        page_count = int(pdf.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
+        self.assertEqual(page_count, 2)
+
     def test_pdf_report_includes_additional_sector_table(self):
         data = build_pdf_report(
             "Manufacturing demo", "USD", self.summary, self.rows,

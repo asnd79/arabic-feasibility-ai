@@ -1,3 +1,4 @@
+import json
 import streamlit as st
 
 from core.reporting import build_excel_report, build_pdf_report
@@ -49,7 +50,18 @@ if st.sidebar.button("استعادة المشروع" if is_ar else "Restore proj
     try:
         restored_values = import_project(uploaded_project.getvalue())
         for field, value in restored_values.items():
-            st.session_state[field] = value
+            if field != "mc_crop_plans_json":
+                st.session_state[field] = value
+        restored_crop_plans = json.loads(restored_values["mc_crop_plans_json"])
+        if restored_crop_plans:
+            st.session_state["mc_crop_count"] = len(restored_crop_plans)
+            for index, plan in enumerate(restored_crop_plans):
+                st.session_state[f"mc_name_{index}"] = plan["crop_name"]
+                st.session_state[f"mc_area_{index}"] = plan["cultivated_area_hectares"]
+                st.session_state[f"mc_yield_{index}"] = plan["yield_tonnes_per_hectare_per_cycle"]
+                st.session_state[f"mc_cycles_{index}"] = plan["crop_cycles_per_year"]
+                st.session_state[f"mc_price_{index}"] = plan["selling_price_per_tonne"]
+                st.session_state[f"mc_variable_{index}"] = sum(plan["variable_costs_per_hectare_per_cycle"].values())
         st.sidebar.success("تمت استعادة بيانات المشروع." if is_ar else "Project inputs restored.")
         st.rerun()
     except ValueError as exc:
@@ -978,6 +990,58 @@ with tabs[8]:
             if is_ar else
             "The variable-cost input is the total variable cost per hectare per cycle, not a detailed cost breakdown. Shared fixed costs are counted once at farm level. Crop-level break-even prices exclude shared fixed costs."
         )
+        report_summary = {
+            ("عدد المحاصيل" if is_ar else "Crop count"): multi_crop["crop_count"],
+            ("المساحة المزروعة (هكتار)" if is_ar else "Cultivated area (ha)"): multi_crop["cultivated_area_hectares"],
+            ("الإنتاج السنوي (طن)" if is_ar else "Annual production (tonnes)"): multi_crop["annual_production_tonnes"],
+            ("الإيرادات السنوية" if is_ar else "Annual revenue"): multi_crop["annual_revenue"],
+            ("التكاليف المتغيرة" if is_ar else "Variable costs"): multi_crop["annual_variable_costs"],
+            ("التكاليف الثابتة المشتركة" if is_ar else "Shared fixed costs"): multi_crop["annual_shared_fixed_costs"],
+            ("إجمالي التكاليف التشغيلية" if is_ar else "Total operating costs"): multi_crop["total_operating_costs"],
+            ("الربح التشغيلي السنوي" if is_ar else "Annual operating profit"): multi_crop["annual_operating_profit"],
+            ("نسبة هامش المساهمة" if is_ar else "Contribution margin ratio"): (
+                f"{multi_crop['contribution_margin_ratio']:.2%}"
+                if multi_crop["contribution_margin_ratio"] is not None else "N/A"
+            ),
+            ("نقطة التعادل للإيرادات" if is_ar else "Break-even revenue"): (
+                multi_crop["break_even_revenue"]
+                if multi_crop["break_even_revenue"] is not None else "N/A"
+            ),
+        }
+        crop_report_rows = [{
+            ("المحصول" if is_ar else "Crop"): row["crop_name"],
+            ("المساحة (هكتار)" if is_ar else "Area (ha)"): row["cultivated_area_hectares"],
+            ("الدورات سنوياً" if is_ar else "Cycles/year"): row["crop_cycles_per_year"],
+            ("الإنتاج السنوي (طن)" if is_ar else "Annual production (t)"): row["annual_production_tonnes"],
+            ("سعر الطن" if is_ar else "Price/tonne"): row["selling_price_per_tonne"],
+            ("الإيرادات" if is_ar else "Revenue"): row["annual_revenue"],
+            ("التكاليف المتغيرة" if is_ar else "Variable costs"): row["annual_variable_costs"],
+            ("هامش المساهمة" if is_ar else "Contribution margin"): row["contribution_margin"],
+        } for row in multi_crop["crop_rows"]]
+        report_name = st.session_state.get("report_project_name", "مشروعي" if is_ar else "My project")
+        pdf_bytes = build_pdf_report(
+            report_name, currency, report_summary, [],
+            is_ar=is_ar,
+            additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
+        )
+        excel_bytes = build_excel_report(
+            report_name, currency, report_summary, [],
+            additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
+        )
+        report_col1, report_col2 = st.columns(2)
+        with report_col1:
+            st.download_button(
+                "تنزيل تقرير PDF" if is_ar else "Download PDF report",
+                data=pdf_bytes, file_name="multi_crop_feasibility_report.pdf",
+                mime="application/pdf", key="mc_pdf_report", use_container_width=True,
+            )
+        with report_col2:
+            st.download_button(
+                "تنزيل تقرير Excel" if is_ar else "Download Excel report",
+                data=excel_bytes, file_name="multi_crop_feasibility_report.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key="mc_excel_report", use_container_width=True,
+            )
     except ValueError as exc:
         st.error(
             f"تعذر حساب نموذج المحاصيل: {exc}" if is_ar else
@@ -1022,9 +1086,27 @@ project_profile = {
         "mcf_schedule_mode", "mcf_revenue_series", "mcf_cost_series",
         "mcf_wc_method", "mcf_wc", "mcf_receivables_days",
         "mcf_inventory_days", "mcf_payable_days", "report_project_name",
+        "mc_crop_count", "mc_available_land", "mc_shared_fixed",
     )
     if field in st.session_state
 }
+project_profile["mc_crop_plans_json"] = json.dumps([
+    {
+        "crop_name": st.session_state[f"mc_name_{index}"],
+        "cultivated_area_hectares": st.session_state[f"mc_area_{index}"],
+        "yield_tonnes_per_hectare_per_cycle": st.session_state[f"mc_yield_{index}"],
+        "crop_cycles_per_year": int(st.session_state[f"mc_cycles_{index}"]),
+        "selling_price_per_tonne": st.session_state[f"mc_price_{index}"],
+        "variable_costs_per_hectare_per_cycle": {
+            "other": st.session_state[f"mc_variable_{index}"]
+        },
+    }
+    for index in range(int(st.session_state.get("mc_crop_count", 2)))
+    if all(
+        f"mc_{field}_{index}" in st.session_state
+        for field in ("name", "area", "yield", "cycles", "price", "variable")
+    )
+], ensure_ascii=False)
 try:
     st.sidebar.download_button(
         "تنزيل ملف المشروع JSON" if is_ar else "Download project JSON",

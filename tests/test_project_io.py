@@ -28,6 +28,69 @@ class TestProjectProfiles(unittest.TestCase):
             self.assertEqual(restored[key], value)
         self.assertEqual(set(restored), set(PROJECT_FIELDS))
 
+    def test_multi_crop_inputs_round_trip_and_validate(self):
+        import json
+        plans = [
+            {
+                "crop_name": "Wheat",
+                "cultivated_area_hectares": 10,
+                "yield_tonnes_per_hectare_per_cycle": 3,
+                "crop_cycles_per_year": 1,
+                "selling_price_per_tonne": 500,
+                "variable_costs_per_hectare_per_cycle": {"other": 100},
+            },
+            {
+                "crop_name": "Sesame",
+                "cultivated_area_hectares": 5,
+                "yield_tonnes_per_hectare_per_cycle": 1.2,
+                "crop_cycles_per_year": 1,
+                "selling_price_per_tonne": 1200,
+                "variable_costs_per_hectare_per_cycle": {"other": 80},
+            },
+        ]
+        source = {
+            "mc_crop_count": 2,
+            "mc_available_land": 20,
+            "mc_shared_fixed": 2500,
+            "mc_crop_plans_json": json.dumps(plans),
+        }
+        restored = import_project(export_project(source))
+        self.assertEqual(json.loads(restored["mc_crop_plans_json"]), plans)
+        self.assertEqual(restored["mc_crop_count"], 2)
+        self.assertEqual(restored["mc_shared_fixed"], 2500)
+
+    def test_version_one_project_profiles_remain_importable(self):
+        data = json.loads(export_project({}))
+        data["schema_version"] = 1
+        for key in ("mc_crop_count", "mc_available_land", "mc_shared_fixed", "mc_crop_plans_json"):
+            data["project"].pop(key, None)
+        restored = import_project(json.dumps(data).encode("utf-8"))
+        self.assertEqual(restored["mc_crop_plans_json"], "[]")
+        self.assertEqual(restored["mc_crop_count"], 2)
+
+    def test_invalid_multi_crop_project_payload_is_rejected(self):
+        for value in ("{bad json", "{}", "[{}]"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    export_project({"mc_crop_plans_json": value})
+
+    def test_multi_crop_project_rejects_area_over_available_land(self):
+        import json
+        plans = [{
+            "crop_name": "Wheat",
+            "cultivated_area_hectares": 12,
+            "yield_tonnes_per_hectare_per_cycle": 3,
+            "crop_cycles_per_year": 1,
+            "selling_price_per_tonne": 500,
+            "variable_costs_per_hectare_per_cycle": {"other": 100},
+        }]
+        with self.assertRaisesRegex(ValueError, "available land"):
+            export_project({
+                "mc_crop_count": 1,
+                "mc_available_land": 10,
+                "mc_crop_plans_json": json.dumps(plans),
+            })
+
     def test_all_published_example_project_profiles_are_valid(self):
         examples_dir = Path(__file__).resolve().parents[1] / "examples"
         sample_paths = sorted(examples_dir.glob("*_sample.json"))
