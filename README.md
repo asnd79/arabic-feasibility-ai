@@ -19,8 +19,9 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Monthly profit sensitivity and advanced project NPV sensitivity matrix for revenue and operating-cost shocks / تحليل حساسية الربح الشهري ومصفوفة حساسية NPV المتقدمة لتغير الإيرادات وتكاليف التشغيل
 - Arabic and English interface / واجهة عربية وإنجليزية
 - Advanced annual project cash flows with depreciation, operating tax, working capital, separate revenue and operating-cost growth assumptions, and a separate loan schedule / نموذج مالي متقدم للإهلاك والضرائب ورأس المال العامل وافتراضات مستقلة لنمو الإيرادات وتكاليف التشغيل وجدول قرض مستقل
+- Project versus equity IRR, annual debt-service schedule, and DSCR analysis integrated into the bilingual app and downloadable reports / فصل عائد المشروع عن عائد المستثمر مع جدول خدمة الدين وتحليل DSCR ضمن الواجهة والتقارير
 - Monthly project cash-flow model with custom monthly revenue/cost schedules, explicit month-0 funding, terminal working-capital release, and either revenue-percentage or receivables/inventory/payables operating-cycle working capital / نموذج تدفقات نقدية شهرية بجداول إيرادات وتكاليف موسمية، وتمويل الشهر صفر وتحرير رأس المال العامل وطريقتين لتقديره: نسبة الإيرادات أو دورة العملاء والمخزون والموردين
-- Single-crop agriculture operating model with production, cost and break-even calculations / نموذج تشغيلي زراعي لمحصول واحد لحساب الإنتاج والتكاليف ونقطة التعادل
+- Single-crop and multi-crop agriculture operating models with crop-level production/costs, shared farm fixed costs, land-use validation, contribution margin, and farm-level break-even revenue / نماذج زراعية لمحصول واحد وعدة محاصيل مع حساب إنتاج وتكاليف كل محصول والتكاليف الثابتة المشتركة والتحقق من المساحة وهامش المساهمة وإيراد التعادل للمزرعة
 - Downloadable PDF summary and Excel workbook / تنزيل تقرير PDF وملف Excel
 - Spreadsheet formula-injection protection for exported text cells / حماية النصوص المصدّرة إلى Excel من التفسير كمعادلات
 - Versioned JSON project profiles with validated import and export / حفظ واستعادة ملفات المشاريع بصيغة JSON مع التحقق من سلامة البيانات
@@ -71,7 +72,9 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 ├── app.py
 ├── core/
 │   ├── advanced_model.py
+│   ├── financing_model.py
 │   ├── manufacturing_model.py
+│   ├── multi_crop_agriculture.py
 │   ├── financial_engine.py
 │   ├── project_io.py
 │   ├── reporting.py
@@ -90,7 +93,9 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   └── saudi_services_sample.json
 ├── tests/
 │   ├── test_advanced_model.py
+│   ├── test_financing_model.py
 │   ├── test_manufacturing_model.py
+│   ├── test_multi_crop_agriculture.py
 │   ├── test_app_smoke.py
 │   ├── test_financial_engine.py
 │   ├── test_project_io.py
