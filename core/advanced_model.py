@@ -109,6 +109,7 @@ def build_project_cash_flows(
     working_capital_pct_revenue: float = 0.0,
     annual_revenue_growth: float = 0.0,
     salvage_value: float = 0.0,
+    annual_operating_cost_growth: float = 0.0,
 ) -> Dict[str, list]:
     """Build annual unlevered project cash flows after operating tax.
 
@@ -124,6 +125,7 @@ def build_project_cash_flows(
         "annual_depreciation": annual_depreciation,
         "working_capital_pct_revenue": working_capital_pct_revenue,
         "annual_revenue_growth": annual_revenue_growth,
+        "annual_operating_cost_growth": annual_operating_cost_growth,
         "salvage_value": salvage_value,
     }
     for name, value in inputs.items():
@@ -139,6 +141,8 @@ def build_project_cash_flows(
         raise ValueError("working_capital_pct_revenue cannot be negative")
     if annual_revenue_growth <= -1:
         raise ValueError("annual_revenue_growth must be greater than -100%")
+    if annual_operating_cost_growth <= -1:
+        raise ValueError("annual_operating_cost_growth must be greater than -100%")
 
     first_year_revenue = annual_revenue
     initial_working_capital = _require_finite_result(
@@ -156,7 +160,13 @@ def build_project_cash_flows(
         except OverflowError as exc:
             raise ValueError("project revenue exceeds the supported numeric range") from exc
         _require_finite_result("project revenue", revenue)
-        operating_costs = annual_operating_costs
+        try:
+            operating_costs = annual_operating_costs * (
+                (1 + annual_operating_cost_growth) ** (year - 1)
+            )
+        except OverflowError as exc:
+            raise ValueError("project operating costs exceed the supported numeric range") from exc
+        _require_finite_result("project operating costs", operating_costs)
         ebit = _require_finite_result(
             "earnings before interest and taxes",
             revenue - operating_costs - annual_depreciation,
