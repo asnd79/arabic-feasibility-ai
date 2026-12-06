@@ -69,7 +69,7 @@ class TestProjectProfiles(unittest.TestCase):
         self.assertEqual(restored["mc_crop_count"], 2)
 
     def test_invalid_multi_crop_project_payload_is_rejected(self):
-        for value in ("{bad json", "{}", "[]"):
+        for value in ("{bad json", "{}", "[{}]"):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     export_project({"mc_crop_plans_json": value})
