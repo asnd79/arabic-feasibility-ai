@@ -53,9 +53,10 @@ def build_monthly_project_cash_flows(
     """Build monthly unlevered free cash flows from explicit monthly inputs.
 
     Revenue and operating-cost arrays must have equal length. Values are
-    nominal currency amounts for each month. Working capital is a percentage
-    of each month's revenue and is funded/released using the timing convention
-    documented above. No financing or tax assumptions are inferred.
+    nominal currency amounts for each month. Working capital may be estimated
+    as a percentage of revenue or from receivables, inventory, and payables
+    days (30-day month approximation). The methods are mutually exclusive.
+    No financing or tax assumptions are inferred.
     """
     _finite_number("initial_investment", initial_investment)
     _finite_number("working_capital_pct_revenue", working_capital_pct_revenue)
