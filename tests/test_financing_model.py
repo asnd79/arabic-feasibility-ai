@@ -1,0 +1,91 @@
+import unittest
+
+from core.financing_model import calculate_financing_metrics
+
+
+class TestFinancingModel(unittest.TestCase):
+    def test_separates_project_and_equity_cash_flows(self):
+        result = calculate_financing_metrics(
+            project_cash_flows=[-1000, 500, 500, 500],
+            loan_principal=400,
+            annual_interest_rate=0.10,
+            loan_term_years=2,
+            discount_rate=0.10,
+        )
+        self.assertEqual(result["equity_cash_flows"][0], -600)
+        self.assertAlmostEqual(result["annual_rows"][0]["debt_service"], 230.47619047619048)
+        self.assertAlmostEqual(
+            result["annual_rows"][0]["equity_cash_flow"],
+            269.5238095238095,
+        )
+        self.assertAlmostEqual(result["annual_rows"][2]["debt_service"], 0)
+        self.assertIsNotNone(result["project_irr"])
+        self.assertIsNotNone(result["equity_irr"])
+
+    def test_dscr_is_cfads_over_principal_plus_interest(self):
+        result = calculate_financing_metrics(
+            [-1000, 500, 500],
+            400,
+            0.0,
+            2,
+        )
+        self.assertAlmostEqual(result["annual_rows"][0]["debt_service"], 200)
+        self.assertAlmostEqual(result["annual_rows"][0]["dscr"], 2.5)
+        self.assertAlmostEqual(result["minimum_dscr"], 2.5)
+        self.assertAlmostEqual(result["average_dscr"], 2.5)
+
+    def test_no_debt_has_no_dscr_and_equity_equals_project(self):
+        result = calculate_financing_metrics(
+            [-1000, 400, 400],
+            0,
+            0.10,
+            2,
+        )
+        self.assertIsNone(result["minimum_dscr"])
+        self.assertIsNone(result["average_dscr"])
+        self.assertEqual(result["equity_cash_flows"], [-1000, 400, 400])
+        self.assertEqual(result["total_debt_service"], 0)
+
+    def test_shorter_loan_term_leaves_later_years_unlevered(self):
+        result = calculate_financing_metrics(
+            [-1000, 400, 400, 400],
+            500,
+            0.0,
+            1,
+        )
+        self.assertEqual(result["annual_rows"][0]["debt_service"], 500)
+        self.assertEqual(result["annual_rows"][1]["debt_service"], 0)
+        self.assertEqual(result["annual_rows"][2]["debt_service"], 0)
+        self.assertEqual(result["annual_rows"][2]["equity_cash_flow"], 400)
+
+    def test_rejects_loan_above_initial_investment(self):
+        with self.assertRaises(ValueError):
+            calculate_financing_metrics([-100, 50], 101, 0.1, 1)
+
+    def test_rejects_invalid_inputs(self):
+        cases = [
+            ([-100, 50], -1, 0.1, 1, 0),
+            ([-100, 50], 10, -0.1, 1, 0),
+            ([-100, 50], 10, 0.1, 0, 0),
+            ([-100, 50], 10, 0.1, 1, -1),
+            ([-100, float("nan")], 10, 0.1, 1, 0),
+            ([-100, 50], 101, 0.1, 1, 0),
+        ]
+        for args in cases:
+            with self.subTest(args=args):
+                with self.assertRaises(ValueError):
+                    calculate_financing_metrics(*args)
+
+    def test_negative_cfads_produces_negative_dscr(self):
+        result = calculate_financing_metrics(
+            [-1000, -50, 500],
+            400,
+            0.0,
+            2,
+        )
+        self.assertLess(result["annual_rows"][0]["dscr"], 0)
+        self.assertLess(result["minimum_dscr"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
