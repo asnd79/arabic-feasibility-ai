@@ -58,6 +58,20 @@ class TestFinancingModel(unittest.TestCase):
         self.assertEqual(result["annual_rows"][2]["debt_service"], 0)
         self.assertEqual(result["annual_rows"][2]["equity_cash_flow"], 400)
 
+    def test_debt_service_after_project_end_is_not_omitted(self):
+        result = calculate_financing_metrics(
+            [-1000, 300],
+            800,
+            0.0,
+            2,
+        )
+        self.assertEqual(len(result["annual_rows"]), 2)
+        self.assertEqual(result["annual_rows"][1]["project_cash_flow"], 0)
+        self.assertEqual(result["annual_rows"][1]["debt_service"], 400)
+        self.assertEqual(result["annual_rows"][1]["dscr"], 0)
+        self.assertEqual(result["annual_rows"][1]["equity_cash_flow"], -400)
+        self.assertEqual(result["total_debt_service"], 800)
+
     def test_rejects_loan_above_initial_investment(self):
         with self.assertRaises(ValueError):
             calculate_financing_metrics([-100, 50], 101, 0.1, 1)
