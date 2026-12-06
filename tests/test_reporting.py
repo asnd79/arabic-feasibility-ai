@@ -30,7 +30,7 @@ class TestReportExports(unittest.TestCase):
         data = build_excel_report(
             "=HYPERLINK(\"https://example.com\")",
             "=2+2",
-            {"=1+1": "=3+4"},
+            {"=1+1": "=3+4", "  =9+9": "\t=SUM(1,1)"},
             [{"year": 1, "notes": "=HYPERLINK(\"https://example.com\")"}],
         )
         workbook = load_workbook(BytesIO(data))
@@ -40,6 +40,8 @@ class TestReportExports(unittest.TestCase):
         self.assertEqual(overview["A6"].value, "'=1+1")
         self.assertEqual(overview["B6"].value, "'=3+4")
         self.assertEqual(workbook["التدفقات النقدية"]["B2"].value, "'=HYPERLINK(\"https://example.com\")")
+        self.assertEqual(overview["A7"].value, "'  =9+9")
+        self.assertEqual(overview["B7"].value, "'\t=SUM(1,1)")
         self.assertNotEqual(overview["B1"].data_type, "f")
 
     def test_pdf_report_is_valid_pdf(self):
