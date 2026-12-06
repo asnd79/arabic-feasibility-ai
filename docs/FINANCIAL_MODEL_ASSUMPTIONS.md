@@ -103,3 +103,8 @@ The manufacturing operating model calculates annual production = installed annua
 ## 11. Monthly working-capital operating cycle
 
 The monthly model can estimate net working capital using either a percentage of revenue or an operating-cycle method. In operating-cycle mode: receivables = monthly revenue × receivables days ÷ 30; inventory = monthly operating costs × inventory days ÷ 30; payables = monthly operating costs × payable days ÷ 30; net working capital = receivables + inventory − payables. The two methods cannot be combined in the same calculation. The first month's net working-capital balance is funded at month 0, monthly increases reduce free cash flow, decreases release cash, and the remaining balance is released in the final modeled month. The operating-cycle approximation assumes a 30-day month and does not model aging buckets, bad debts, inventory obsolescence, supplier credit limits, or intra-month timing.
+
+
+## 12. Custom monthly operating schedules
+
+The monthly interface supports either repeating flat monthly revenue and cost assumptions or entering a custom amount for each modeled month. Custom series must contain exactly one finite, non-negative value per month; comma, semicolon, and newline separators are accepted. The monthly engine calculates working-capital movements from each month's actual revenue and operating costs. The interface still does not infer seasonality, sales forecasts, or collection patterns; users must supply the monthly series from project-specific evidence.
