@@ -1,0 +1,91 @@
+"""Safe, versioned JSON project profiles for the Streamlit application."""
+import json
+import math
+
+SCHEMA_VERSION = 1
+MAX_PROJECT_FILE_BYTES = 256_000
+
+PROJECT_FIELDS = {
+    "currency": ("str", "USD", 1, 12),
+    "initial_investment": ("float", 50000.0, 0, 1e15),
+    "monthly_revenue": ("float", 12000.0, 0, 1e15),
+    "monthly_costs": ("float", 8000.0, 0, 1e15),
+    "project_years": ("int", 5, 1, 30),
+    "discount_rate_pct": ("float", 15.0, 0, 100),
+    "fixed_costs": ("float", 5000.0, 0, 1e15),
+    "selling_price": ("float", 100.0, 0, 1e15),
+    "variable_cost": ("float", 60.0, 0, 1e15),
+    "adv_revenue": ("float", 144000.0, 0, 1e15),
+    "adv_costs": ("float", 96000.0, 0, 1e15),
+    "adv_tax": ("float", 20.0, 0, 100),
+    "adv_growth": ("float", 5.0, -99, 300),
+    "adv_asset": ("float", 50000.0, 0, 1e15),
+    "adv_salvage": ("float", 0.0, 0, 1e15),
+    "adv_life": ("int", 5, 1, 50),
+    "adv_wc": ("float", 10.0, 0, 100),
+    "adv_loan": ("float", 0.0, 0, 1e15),
+    "adv_rate": ("float", 10.0, 0, 100),
+    "adv_term": ("int", 5, 1, 30),
+    "report_project_name": ("str", "مشروعي", 1, 120),
+}
+
+
+def _validated_values(values):
+    if not isinstance(values, dict):
+        raise ValueError("Project data must be a JSON object.")
+    unknown = set(values) - set(PROJECT_FIELDS)
+    if unknown:
+        raise ValueError("Unsupported project fields: " + ", ".join(sorted(unknown)))
+    cleaned = {}
+    for key, (kind, default, minimum, maximum) in PROJECT_FIELDS.items():
+        value = values.get(key, default)
+        if kind == "str":
+            if not isinstance(value, str):
+                raise ValueError(f"{key} must be text.")
+            value = value.strip()
+            if not minimum <= len(value) <= maximum:
+                raise ValueError(f"{key} must contain {minimum} to {maximum} characters.")
+        elif kind == "int":
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"{key} must be an integer.")
+            if not minimum <= value <= maximum:
+                raise ValueError(f"{key} is outside the allowed range.")
+        else:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"{key} must be a number.")
+            value = float(value)
+            if not math.isfinite(value) or not minimum <= value <= maximum:
+                raise ValueError(f"{key} is outside the allowed range.")
+        cleaned[key] = value
+    return cleaned
+
+
+def export_project(values):
+    """Serialize only allow-listed inputs into a portable project document."""
+    payload = {
+        "format": "arabic-feasibility-ai-project",
+        "schema_version": SCHEMA_VERSION,
+        "project": _validated_values(values),
+    }
+    return (json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+
+
+def import_project(data):
+    """Validate a bounded JSON project file and return safe, typed inputs."""
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    if not isinstance(data, (bytes, bytearray)):
+        raise ValueError("Project file must be bytes or text.")
+    if len(data) > MAX_PROJECT_FILE_BYTES:
+        raise ValueError("Project file is too large.")
+    try:
+        payload = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Invalid project JSON file.") from exc
+    if not isinstance(payload, dict) or payload.get("format") != "arabic-feasibility-ai-project":
+        raise ValueError("This is not an Arabic Feasibility AI project file.")
+    if payload.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError("Unsupported project file version.")
+    if set(payload) != {"format", "schema_version", "project"}:
+        raise ValueError("Unexpected project document structure.")
+    return _validated_values(payload["project"])

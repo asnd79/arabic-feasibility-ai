@@ -19,6 +19,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Arabic and English interface / واجهة عربية وإنجليزية
 - Advanced annual project cash flows with depreciation, operating tax, working capital, revenue growth and a separate loan schedule / نموذج مالي متقدم للإهلاك والضرائب ورأس المال العامل ونمو الإيرادات وجدول قرض مستقل
 - Downloadable PDF summary and Excel workbook / تنزيل تقرير PDF وملف Excel
+- Versioned JSON project profiles with validated import and export / حفظ واستعادة ملفات المشاريع بصيغة JSON مع التحقق من سلامة البيانات
 
 ## Run locally | التشغيل محلياً
 
@@ -69,7 +70,7 @@ Tests also run automatically on pushes and pull requests through GitHub Actions.
 
 This project is an early-stage educational and analytical tool. It is **not** a complete professional feasibility-study system and does not provide investment, legal, tax, or accounting advice.
 
-The starter model assumes constant annual operating profit. The separate advanced model supports annual operating taxes, straight-line depreciation, working capital, revenue growth, salvage proceeds, and a separate loan amortization schedule. Advanced simple payback is calculated from cumulative undiscounted project cash flows and interpolated within the recovery year; it is not discounted payback. Tax-loss carryforwards, jurisdiction-specific tax rules, inflation, price escalation, and replacement capex are not yet modeled. The PDF export uses an available system DejaVu Sans font for Arabic when present; PDF Arabic glyph rendering can depend on the deployment environment. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
+Project profiles are portable JSON files stored by the user; they are not cloud-synced or stored in a permanent multi-user database. The starter model assumes constant annual operating profit. The separate advanced model supports annual operating taxes, straight-line depreciation, working capital, revenue growth, salvage proceeds, and a separate loan amortization schedule. Advanced simple payback is calculated from cumulative undiscounted project cash flows and interpolated within the recovery year; it is not discounted payback. Tax-loss carryforwards, jurisdiction-specific tax rules, inflation, price escalation, and replacement capex are not yet modeled. The PDF export uses an available system DejaVu Sans font for Arabic when present; PDF Arabic glyph rendering can depend on the deployment environment. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
 
 All outputs are estimates based on user-provided assumptions. Have the model and inputs reviewed by qualified professionals before relying on them for investment or financing decisions.
 
@@ -81,7 +82,8 @@ All outputs are estimates based on user-provided assumptions. Have the model and
 - [x] Cash-flow, break-even, scenarios and sensitivity views
 - [x] Automated test workflow
 - [x] Downloadable PDF and Excel reports
-- [ ] Project input validation and saved project profiles
+- [x] Versioned JSON project import/export with allow-listed fields and validation
+- [ ] Persistent multi-user project storage
 - [ ] More detailed monthly and annual financial model
 - [ ] Documentation and sample datasets
 

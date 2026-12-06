@@ -1,6 +1,7 @@
 import streamlit as st
 
 from core.reporting import build_excel_report, build_pdf_report
+from core.project_io import export_project, import_project
 
 from core.advanced_model import (
     build_project_cash_flows,
@@ -32,45 +33,63 @@ st.caption("Open-source feasibility analysis toolkit | أداة مفتوحة ا�
 language = st.sidebar.selectbox("Language / اللغة", ["العربية", "English"])
 is_ar = language == "العربية"
 
+# Import is processed before project widgets are created so Streamlit can
+# safely initialize their keyed values during this run.
+st.sidebar.subheader("حفظ واستعادة المشروع" if is_ar else "Save and restore project")
+uploaded_project = st.sidebar.file_uploader(
+    "استيراد ملف مشروع JSON" if is_ar else "Import project JSON",
+    type=["json"],
+    key="project_upload",
+)
+if st.sidebar.button("استعادة المشروع" if is_ar else "Restore project", disabled=uploaded_project is None):
+    try:
+        restored_values = import_project(uploaded_project.getvalue())
+        for field, value in restored_values.items():
+            st.session_state[field] = value
+        st.sidebar.success("تمت استعادة بيانات المشروع." if is_ar else "Project inputs restored.")
+        st.rerun()
+    except ValueError as exc:
+        st.sidebar.error(f"ملف المشروع غير صالح: {exc}" if is_ar else f"Invalid project file: {exc}")
+
 def fmt_money(value, currency):
     return f"{value:,.2f} {currency}"
 
 st.sidebar.header("مدخلات المشروع" if is_ar else "Project inputs")
-currency = st.sidebar.text_input("العملة / Currency", value="USD")
+currency = st.sidebar.text_input("العملة / Currency", value="USD", key="currency")
 initial_investment = st.sidebar.number_input(
     "الاستثمار المبدئي" if is_ar else "Initial investment",
-    min_value=0.0, value=50000.0, step=1000.0,
+    min_value=0.0, value=50000.0, step=1000.0, key="initial_investment",
 )
 monthly_revenue = st.sidebar.number_input(
     "الإيرادات الشهرية" if is_ar else "Monthly revenue",
-    min_value=0.0, value=12000.0, step=500.0,
+    min_value=0.0, value=12000.0, step=500.0, key="monthly_revenue",
 )
 monthly_costs = st.sidebar.number_input(
     "التكاليف التشغيلية الشهرية" if is_ar else "Monthly operating costs",
-    min_value=0.0, value=8000.0, step=500.0,
+    min_value=0.0, value=8000.0, step=500.0, key="monthly_costs",
 )
 project_years = st.sidebar.number_input(
     "عمر المشروع (سنوات)" if is_ar else "Project life (years)",
-    min_value=1, max_value=30, value=5, step=1,
+    min_value=1, max_value=30, value=5, step=1, key="project_years",
 )
 discount_rate_pct = st.sidebar.number_input(
     "معدل الخصم السنوي (%)" if is_ar else "Annual discount rate (%)",
-    min_value=0.0, max_value=100.0, value=15.0, step=0.5,
+    min_value=0.0, max_value=100.0, value=15.0, step=0.5, key="discount_rate_pct",
 )
 discount_rate = discount_rate_pct / 100
 
 st.sidebar.subheader("بيانات نقطة التعادل" if is_ar else "Break-even inputs")
 fixed_costs = st.sidebar.number_input(
     "التكاليف الثابتة الشهرية" if is_ar else "Monthly fixed costs",
-    min_value=0.0, value=5000.0, step=250.0,
+    min_value=0.0, value=5000.0, step=250.0, key="fixed_costs",
 )
 selling_price = st.sidebar.number_input(
     "سعر بيع الوحدة" if is_ar else "Selling price per unit",
-    min_value=0.0, value=100.0, step=5.0,
+    min_value=0.0, value=100.0, step=5.0, key="selling_price",
 )
 variable_cost = st.sidebar.number_input(
     "التكلفة المتغيرة للوحدة" if is_ar else "Variable cost per unit",
-    min_value=0.0, value=60.0, step=5.0,
+    min_value=0.0, value=60.0, step=5.0, key="variable_cost",
 )
 
 profit = calculate_profit(monthly_revenue, monthly_costs)
@@ -383,6 +402,30 @@ with st.expander("الافتراضات والقيود" if is_ar else "Assumption
     ]
     for item in limitations:
         st.markdown(f"- {item}")
+
+# Export only the application's allow-listed input fields; no calculated or
+# session-internal values are included in the portable project file.
+project_profile = {
+    field: st.session_state[field]
+    for field in (
+        "currency", "initial_investment", "monthly_revenue", "monthly_costs",
+        "project_years", "discount_rate_pct", "fixed_costs", "selling_price",
+        "variable_cost", "adv_revenue", "adv_costs", "adv_tax", "adv_growth",
+        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_loan",
+        "adv_rate", "adv_term", "report_project_name",
+    )
+    if field in st.session_state
+}
+try:
+    st.sidebar.download_button(
+        "تنزيل ملف المشروع JSON" if is_ar else "Download project JSON",
+        data=export_project(project_profile),
+        file_name="arabic_feasibility_project.json",
+        mime="application/json",
+        use_container_width=True,
+    )
+except ValueError as exc:
+    st.sidebar.error(f"تعذر حفظ ملف المشروع: {exc}" if is_ar else f"Could not export project: {exc}")
 
 st.divider()
 st.caption("Arabic Feasibility AI · Open source · MIT License")
