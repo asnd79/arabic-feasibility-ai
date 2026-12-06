@@ -1,0 +1,19 @@
+{
+  "template_type": "agriculture_single_crop",
+  "template_version": 1,
+  "sample_data_notice": "All values below are fictional test inputs, not market estimates or recommendations.",
+  "currency": "USD",
+  "cultivated_area_hectares": 10,
+  "yield_tonnes_per_hectare_per_cycle": 4,
+  "crop_cycles_per_year": 1,
+  "selling_price_per_tonne": 1000,
+  "variable_costs_per_hectare_per_cycle": {
+    "seeds": 100,
+    "fertilizer": 200,
+    "crop_protection": 50,
+    "irrigation_energy": 80,
+    "labor": 120,
+    "harvest_postharvest": 70
+  },
+  "annual_fixed_costs": 5000
+}
