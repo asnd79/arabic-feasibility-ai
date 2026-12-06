@@ -5,6 +5,7 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
+- Advanced project NPV sensitivity matrix that recalculates the validated annual project cash flows across revenue and operating-cost shocks.
 - Advanced annual project cash-flow model with depreciation, operating tax, working capital, revenue growth, salvage value, and a separate loan schedule.
 - Optional monthly unlevered project cash-flow engine with explicit month-0 investment and working-capital timing.
 - Single-crop agriculture operating model with user-supplied area, yield, crop cycles, variable costs, fixed costs, and break-even calculations.
