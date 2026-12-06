@@ -5,7 +5,7 @@ This module deliberately keeps unlevered project cash flows separate from the
 loan repayment schedule to avoid mixing project returns with financing returns.
 """
 
-from math import isfinite
+from math import expm1, isfinite, log1p
 from typing import Dict, List
 
 
@@ -22,8 +22,15 @@ def _require_finite(name: str, value: float) -> None:
 
 
 def _require_positive_years(name: str, value: int) -> None:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise ValueError(f"{name} must be a positive integer")
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 100:
+        raise ValueError(f"{name} must be an integer between 1 and 100")
+
+
+def _require_finite_result(name: str, value: float) -> float:
+    """Reject overflowed intermediate or final results."""
+    if not isfinite(value):
+        raise ValueError(f"{name} is outside the supported numeric range")
+    return value
 
 
 def calculate_straight_line_depreciation(
@@ -62,13 +69,17 @@ def calculate_loan_schedule(
     elif annual_interest_rate == 0:
         payment = principal / term_years
     else:
-        factor = (1 + annual_interest_rate) ** term_years
-        payment = principal * annual_interest_rate * factor / (factor - 1)
+        # Algebraically equivalent to the annuity formula, but avoids
+        # overflowing (1 + rate) ** term for high rates or long terms.
+        log_factor = term_years * log1p(annual_interest_rate)
+        denominator = 1.0 if not isfinite(log_factor) else -expm1(-log_factor)
+        payment = principal * (annual_interest_rate / denominator)
+    _require_finite_result("loan payment", payment)
 
     balance = principal
     schedule = []
     for year in range(1, term_years + 1):
-        interest = balance * annual_interest_rate
+        interest = _require_finite_result("loan interest", balance * annual_interest_rate)
         principal_paid = min(balance, max(0.0, payment - interest))
         if year == term_years:
             principal_paid = balance
@@ -76,6 +87,7 @@ def calculate_loan_schedule(
         else:
             total_payment = payment
         balance = max(0.0, balance - principal_paid)
+        _require_finite_result("loan payment", total_payment)
         schedule.append({
             "year": float(year),
             "opening_balance": balance + principal_paid,
@@ -129,23 +141,36 @@ def build_project_cash_flows(
         raise ValueError("annual_revenue_growth must be greater than -100%")
 
     first_year_revenue = annual_revenue
-    initial_working_capital = first_year_revenue * working_capital_pct_revenue
-    cash_flows = [-(initial_investment + initial_working_capital)]
+    initial_working_capital = _require_finite_result(
+        "initial working capital", first_year_revenue * working_capital_pct_revenue
+    )
+    cash_flows = [-_require_finite_result(
+        "initial project outflow", initial_investment + initial_working_capital
+    )]
     rows = []
     previous_working_capital = initial_working_capital
 
     for year in range(1, project_years + 1):
-        revenue = annual_revenue * ((1 + annual_revenue_growth) ** (year - 1))
+        try:
+            revenue = annual_revenue * ((1 + annual_revenue_growth) ** (year - 1))
+        except OverflowError as exc:
+            raise ValueError("project revenue exceeds the supported numeric range") from exc
+        _require_finite_result("project revenue", revenue)
         operating_costs = annual_operating_costs
-        ebit = revenue - operating_costs - annual_depreciation
-        tax = max(0.0, ebit * tax_rate)
+        ebit = _require_finite_result(
+            "earnings before interest and taxes",
+            revenue - operating_costs - annual_depreciation,
+        )
+        tax = _require_finite_result("operating tax", max(0.0, ebit * tax_rate))
         nopat = ebit - tax
         working_capital = revenue * working_capital_pct_revenue
         change_in_working_capital = working_capital - previous_working_capital
         cash_flow = nopat + annual_depreciation - change_in_working_capital
         salvage_proceeds = salvage_value if year == project_years else 0.0
         working_capital_release = working_capital if year == project_years else 0.0
-        cash_flow += salvage_proceeds + working_capital_release
+        cash_flow = _require_finite_result(
+            "annual project cash flow", cash_flow + salvage_proceeds + working_capital_release
+        )
 
         rows.append({
             "year": year,
