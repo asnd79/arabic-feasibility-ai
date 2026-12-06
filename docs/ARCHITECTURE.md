@@ -22,7 +22,7 @@ flowchart TD
 
 - `app.py`: Streamlit presentation layer, bilingual labels, widget state, user-facing validation messages, and orchestration. Keep financial formulas out of this file.
 - `core/financial_engine.py`: starter operating model, cash-flow construction, NPV, IRR, ROI, payback, and break-even calculations.
-- `core/advanced_model.py`: annual unlevered project cash flows, straight-line depreciation, and a separate annual loan amortization schedule.
+- `core/advanced_model.py`: annual unlevered project cash flows, straight-line depreciation, and a separate annual loan amortization schedule.\n- `core/monthly_cash_flow.py`: monthly unlevered cash flows with explicit month-0 investment and working-capital funding/release conventions.\n- `core/agriculture_model.py`: assumption-driven single-crop production, revenue, cost, operating-profit, and break-even calculations.
 - `core/scenarios.py`: optimistic/base/pessimistic operating scenarios built on the shared financial engine.
 - `core/sensitivity.py`: revenue/cost sensitivity matrix built on the shared financial engine.
 - `core/project_io.py`: bounded, versioned, allow-listed JSON profile import/export. Unknown fields, duplicate keys, unsupported schema versions, invalid numeric inputs, and deeply nested malformed documents are rejected.
@@ -31,14 +31,14 @@ flowchart TD
 
 ## Financial-model boundaries
 
-The starter model and advanced model are intentionally separate:
+The starter, annual advanced, monthly, and sector-specific models are intentionally separate:
 
 1. The starter model estimates operating profit from constant monthly revenue and costs.
 2. The advanced model creates annual project cash flows before financing (unlevered basis).
 3. The loan amortization schedule is displayed separately. It is not deducted from unlevered project cash flows and must not be treated as an equity IRR model.
 4. The advanced tax model does not implement country-specific tax rules or tax-loss carryforwards.
 5. Working capital is modeled as a percentage of revenue and released at the end of the project.
-6. The break-even calculation uses a separate set of fixed-cost and per-unit assumptions; users must reconcile those with the operating model.
+6. The break-even calculation uses a separate set of fixed-cost and per-unit assumptions; users must reconcile those with the operating model.\n7. The monthly model accepts explicit monthly revenue and cost series and a simplified working-capital percentage; it excludes tax, debt, depreciation, and seasonality.\n8. The agriculture model is a single-crop annual operating model; it is not a complete farm capex, agronomy, tax, or financing model.
 
 See [FINANCIAL_MODEL_ASSUMPTIONS.md](FINANCIAL_MODEL_ASSUMPTIONS.md) for formulas, timing conventions, and known limitations.
 
@@ -62,4 +62,4 @@ See [FINANCIAL_MODEL_ASSUMPTIONS.md](FINANCIAL_MODEL_ASSUMPTIONS.md) for formula
 
 ## Planned architectural evolution
 
-Potential future work includes a reusable service layer independent of Streamlit, a monthly cash-flow model, sector-specific cost and production modules, and optional persistent storage. These should be introduced incrementally with migration plans; they are not part of the current implementation.
+Potential future work includes a reusable service layer independent of Streamlit, multi-crop and seasonal agriculture schedules, sector-specific modules for manufacturing and services, and optional persistent storage. These should be introduced incrementally with migration plans.

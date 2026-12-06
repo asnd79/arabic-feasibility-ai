@@ -6,11 +6,14 @@ Notable project changes are documented here. This file follows a lightweight Kee
 
 ### Added
 - Advanced annual project cash-flow model with depreciation, operating tax, working capital, revenue growth, salvage value, and a separate loan schedule.
+- Optional monthly unlevered project cash-flow engine with explicit month-0 investment and working-capital timing.
+- Single-crop agriculture operating model with user-supplied area, yield, crop cycles, variable costs, fixed costs, and break-even calculations.
+- Bilingual Streamlit tabs for monthly cash flows and agriculture operating economics.
 - PDF summary and Excel workbook exports.
 - Versioned JSON project profiles with field allow-listing, type/range validation, bounded file size, duplicate-key rejection, and safe handling of deeply nested JSON.
 - Fictional importable examples for Egyptian factory, Egyptian agriculture, and Saudi services projects.
 - Architecture guide, contributor issue and pull-request templates, and financial formula reference.
-- Automated tests for financial calculations, scenarios, sensitivity analysis, report generation, JSON profiles, and bilingual Streamlit startup.
+- Automated tests for financial calculations, independent NPV/IRR/payback/break-even reference cases, monthly and agriculture models, scenarios, sensitivity analysis, report generation, JSON profiles, and bilingual Streamlit startup.
 - Continuous integration across Python 3.11, 3.12, and 3.13.
 - Automated runtime and development dependency vulnerability auditing with pip-audit.
 - DejaVu Sans system-font installation for hosted Arabic PDF reports, with a font-embedding regression test.
