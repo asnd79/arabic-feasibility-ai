@@ -13,6 +13,8 @@ class TestMonthlyCashFlow(unittest.TestCase):
     def test_parse_monthly_series_rejects_wrong_length_and_invalid_values(self):
         invalid_cases = [
             ("100,200", 3),
+            ("100,,200", 2),
+            ("100,200,", 2),
             ("100,abc,300", 3),
             ("100,-2,300", 3),
             ("100,nan,300", 3),
