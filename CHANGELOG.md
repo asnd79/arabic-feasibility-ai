@@ -23,7 +23,8 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ### Improved
 - Financial-model input validation for scenarios and sensitivity analysis.
 - NPV discounting and loan-payment calculations for improved numeric stability, with explicit overflow checks and safe model-horizon limits.
-- IRR search behavior and documentation of non-conventional cash-flow limitations.
+- IRR screening with a conservative sign-change guard to avoid reporting potentially ambiguous roots; added independent reference and tangent-root regression cases.
+- Advanced annual project cash flows with independently configurable operating-cost escalation, separate from revenue growth, including validation and overflow checks.
 - Excel report exports with formula-injection protection for untrusted text, including formula-like strings after leading whitespace.
 - Excel report usability with right-to-left layout, filters, frozen panes, wrapping, and print settings.
 - Financial-model explanations clarifying unlevered project cash flows, tax assumptions, and the separate loan schedule.

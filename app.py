@@ -100,6 +100,11 @@ annual_profit = profit["annual_profit"]
 cash_flows = calculate_cash_flows(initial_investment, annual_profit, int(project_years))
 npv = calculate_npv(cash_flows, discount_rate)
 irr = calculate_irr(cash_flows)
+irr_signs = [1 if value > 0 else -1 for value in cash_flows if value != 0]
+irr_sign_changes = sum(
+    irr_signs[index] != irr_signs[index - 1]
+    for index in range(1, len(irr_signs))
+)
 roi = calculate_roi(annual_profit, initial_investment)
 payback = calculate_payback(initial_investment, monthly_profit)
 break_even_units = calculate_break_even(fixed_costs, selling_price, variable_cost)
@@ -123,6 +128,12 @@ metrics2[0].metric(
 )
 metrics2[1].metric("صافي القيمة الحالية NPV" if is_ar else "Net present value (NPV)", fmt_money(npv, currency))
 metrics2[2].metric("معدل العائد الداخلي IRR" if is_ar else "Internal rate of return (IRR)", f"{irr * 100:,.2f}%" if irr is not None else ("غير متاح" if is_ar else "N/A"))
+if irr is None and irr_sign_changes > 1:
+    st.caption(
+        "لم يُعرض IRR لأن التدفقات النقدية تتضمن أكثر من تغير في الإشارة؛ قد توجد جذور متعددة أو معدل عائد مضلل. راجع NPV وجدول التدفقات."
+        if is_ar else
+        "IRR is withheld because cash flows have multiple sign changes; multiple roots or a misleading rate may exist. Review NPV and the cash-flow timeline."
+    )
 
 tabs = st.tabs(
     ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي"]
@@ -234,6 +245,10 @@ with tabs[4]:
             "نمو الإيرادات السنوي (%)" if is_ar else "Annual revenue growth (%)",
             min_value=-99.0, max_value=300.0, value=5.0, step=1.0, key="adv_growth",
         )
+        adv_cost_growth_pct = st.number_input(
+            "نمو تكاليف التشغيل السنوي (%)" if is_ar else "Annual operating cost growth (%)",
+            min_value=-99.0, max_value=300.0, value=0.0, step=1.0, key="adv_cost_growth",
+        )
     with right:
         adv_asset_cost = st.number_input(
             "تكلفة الأصول القابلة للإهلاك" if is_ar else "Depreciable asset cost",
@@ -286,10 +301,16 @@ with tabs[4]:
             working_capital_pct_revenue=adv_wc_pct / 100,
             annual_revenue_growth=adv_growth_pct / 100,
             salvage_value=adv_salvage,
+            annual_operating_cost_growth=adv_cost_growth_pct / 100,
         )
         advanced_flows = advanced_result["cash_flows"]
         adv_npv = calculate_npv(advanced_flows, discount_rate)
         adv_irr = calculate_irr(advanced_flows)
+        adv_irr_signs = [1 if value > 0 else -1 for value in advanced_flows if value != 0]
+        adv_irr_sign_changes = sum(
+            adv_irr_signs[index] != adv_irr_signs[index - 1]
+            for index in range(1, len(adv_irr_signs))
+        )
         adv_payback = calculate_payback_from_cash_flows(advanced_flows)
 
         st.markdown(
@@ -306,6 +327,12 @@ with tabs[4]:
             "معدل العائد الداخلي IRR" if is_ar else "Internal rate of return (IRR)",
             f"{adv_irr * 100:,.2f}%" if adv_irr is not None else ("غير متاح" if is_ar else "N/A"),
         )
+        if adv_irr is None and adv_irr_sign_changes > 1:
+            st.caption(
+                "لم يُعرض IRR للنموذج المتقدم لاحتمال تعدد الجذور في التدفقات النقدية غير التقليدية."
+                if is_ar else
+                "Advanced-model IRR is withheld because non-conventional cash flows may have multiple roots."
+            )
         adv_metrics[2].metric(
             "فترة الاسترداد البسيطة" if is_ar else "Simple payback period",
             f"{adv_payback:,.1f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
@@ -355,6 +382,7 @@ with tabs[4]:
             ("فترة الاسترداد البسيطة" if is_ar else "Simple payback period"): f"{adv_payback:.2f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
             ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
             ("معدل الضريبة" if is_ar else "Tax rate"): f"{adv_tax_pct:.2f}%",
+            ("نمو تكاليف التشغيل السنوي" if is_ar else "Annual operating cost growth"): f"{adv_cost_growth_pct:.2f}%",
         }
         st.markdown("### تنزيل التقارير" if is_ar else "### Download reports")
         try:
@@ -454,6 +482,7 @@ project_profile = {
         "currency", "initial_investment", "monthly_revenue", "monthly_costs",
         "project_years", "discount_rate_pct", "fixed_costs", "selling_price",
         "variable_cost", "adv_revenue", "adv_costs", "adv_tax", "adv_growth",
+        "adv_cost_growth",
         "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_loan",
         "adv_rate", "adv_term", "report_project_name",
     )

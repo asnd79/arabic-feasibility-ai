@@ -75,13 +75,30 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
     """Return the unique IRR found over a broad search interval.
 
     IRR can be undefined or non-unique for non-conventional cash flows. The
-    function searches discount factors from 1e-6 to 1e6, brackets sign
-    changes, and returns None when it finds no root or multiple roots. A
-    sampled sign-change scan cannot prove that no very closely spaced roots
-    exist, so non-conventional cash flows still require professional review.
+    function searches discount factors from 1e-6 to 1e6. It conservatively
+    returns None whenever the cash-flow sequence has more than one sign
+    change, because a sampled scan can miss tangent or closely spaced roots.
+    It also returns None when no unique root is found in the search interval.
+    This is a screening result, not a mathematical proof of uniqueness; all
+    IRR results should be reviewed alongside NPV and the cash-flow profile.
     """
     for year, cash_flow in enumerate(cash_flows):
         _require_finite(f"cash_flows[{year}]", cash_flow)
+
+    # IRR is a positive root of the NPV polynomial in x = 1 / (1 + r).
+    # Descartes' rule of signs bounds the number of positive roots by the
+    # number of sign changes in the cash-flow sequence (zeros are ignored).
+    # When that bound exceeds one, a sampled scan can miss an even-multiplicity
+    # root or two closely spaced roots and incorrectly report a unique IRR.
+    # Prefer an explicit undefined result over a potentially misleading rate.
+    signs = [1 if value > 0 else -1 for value in cash_flows if value != 0]
+    sign_changes = sum(
+        signs[index] != signs[index - 1]
+        for index in range(1, len(signs))
+    )
+    if sign_changes > 1:
+        return None
+
     if not any(value < 0 for value in cash_flows):
         return None
     if not any(value > 0 for value in cash_flows):
