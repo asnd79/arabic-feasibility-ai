@@ -72,6 +72,27 @@ def calculate_payback(initial_investment: float, monthly_profit: float):
     return initial_investment / monthly_profit
 
 
+def calculate_payback_from_cash_flows(cash_flows: list) -> Optional[float]:
+    """Return simple payback in years using cumulative cash flows.
+
+    The result is linearly interpolated within the year in which cumulative
+    cash flow first reaches zero. Returns None if the investment is not
+    recovered during the supplied cash-flow period.
+    """
+    if len(cash_flows) < 2 or cash_flows[0] >= 0:
+        return None
+
+    cumulative = float(cash_flows[0])
+    for year, flow in enumerate(cash_flows[1:], start=1):
+        previous_cumulative = cumulative
+        cumulative += flow
+        if previous_cumulative < 0 <= cumulative and flow > 0:
+            fraction = -previous_cumulative / flow
+            return (year - 1) + fraction
+
+    return None
+
+
 def calculate_break_even(
     fixed_costs: float,
     selling_price: float,
