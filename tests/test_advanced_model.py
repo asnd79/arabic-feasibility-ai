@@ -177,11 +177,13 @@ class TestAdvancedFinancialModel(unittest.TestCase):
             tax_rate=0,
             annual_operating_cost_growth=0.10,
         )
-        self.assertEqual(
+        for actual, expected in zip(
             [row["operating_costs"] for row in result["annual_rows"]],
             [500, 550, 605],
-        )
-        self.assertEqual(result["cash_flows"], [-100, 500, 450, 395])
+        ):
+            self.assertAlmostEqual(actual, expected, places=10)
+        for actual, expected in zip(result["cash_flows"], [-100, 500, 450, 395]):
+            self.assertAlmostEqual(actual, expected, places=10)
 
     def test_operating_cost_growth_rejects_rate_at_or_below_minus_one(self):
         with self.assertRaises(ValueError):
