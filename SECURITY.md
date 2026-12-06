@@ -4,6 +4,8 @@
 
 Security fixes are currently provided for the latest code on the `main` branch. This project is an early-stage open-source tool; no formal long-term support window is offered.
 
+Automated safeguards include CodeQL static analysis on pull requests and pushes to `main`, a weekly CodeQL scan, weekly Dependabot dependency updates, and a Python 3.10–3.13 test matrix with an 85% minimum branch-coverage gate for `core/`.
+
 ## Reporting a vulnerability
 
 Please do **not** report exploitable vulnerabilities in a public GitHub issue.
