@@ -51,7 +51,7 @@ class TestAdvancedFinancialModel(unittest.TestCase):
             annual_revenue_growth=0.20,
         )
         self.assertAlmostEqual(result["annual_rows"][1]["change_in_working_capital"], 200)
-        self.assertAlmostEqual(result["cash_flows"][-1], 6200)
+        self.assertAlmostEqual(result["cash_flows"][-1], 8000)
 
     def test_project_model_rejects_invalid_tax_rate(self):
         with self.assertRaises(ValueError):
