@@ -417,7 +417,7 @@ with tabs[6]:
     try:
         ag = calculate_agriculture_economics(
             area, yield_rate, int(cycles), price,
-            {"seeds": variable_cost}, fixed_cost,
+            {"other": variable_cost}, fixed_cost,
         )
         cols = st.columns(3)
         cols[0].metric("الإنتاج السنوي" if is_ar else "Annual production", f"{ag['annual_production_tonnes']:,.2f}")
