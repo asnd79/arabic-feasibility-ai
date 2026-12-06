@@ -71,7 +71,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     """
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_LEFT, TA_RIGHT
-    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.pdfbase import pdfmetrics
@@ -159,7 +159,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         data = [[para(key) for key in keys]]
         for row in rows:
             data.append([para(f"{row.get(key, ''):,.2f}" if isinstance(row.get(key), (int, float)) else row.get(key, "")) for key in keys])
-        usable_width = landscape(A4)[0] - 32 * mm
+        usable_width = A4[0] - 32 * mm
         col_width = usable_width / max(1, len(keys))
         table = Table(data, colWidths=[col_width] * len(keys), repeatRows=1)
         table.setStyle(TableStyle([
