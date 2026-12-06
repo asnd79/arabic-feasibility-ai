@@ -59,7 +59,7 @@ Tests also run automatically on pushes and pull requests through GitHub Actions.
 
 ## Financial model reference | مرجع النموذج المالي
 
-The implemented formulas, cash-flow conventions, IRR limitations, tax assumptions, numeric safety boundaries, and loan-model limitations are documented in [Financial Model Assumptions](docs/FINANCIAL_MODEL_ASSUMPTIONS.md).
+The implemented formulas, cash-flow conventions, IRR limitations, tax assumptions, numeric safety boundaries, and loan-model limitations are documented in [Financial Model Assumptions](docs/FINANCIAL_MODEL_ASSUMPTIONS.md). See the [Architecture Guide](docs/ARCHITECTURE.md) for module responsibilities, data flow, and security boundaries.
 
 ## Project structure | هيكل المشروع
 
@@ -74,6 +74,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   ├── scenarios.py
 │   └── sensitivity.py
 ├── docs/
+│   ├── ARCHITECTURE.md
 │   ├── CLAUDE_OSS_READINESS.md
 │   └── FINANCIAL_MODEL_ASSUMPTIONS.md
 ├── examples/
