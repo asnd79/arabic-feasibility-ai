@@ -89,7 +89,9 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 ├── .github/
 │   ├── dependabot.yml
 │   ├── ISSUE_TEMPLATE/
-│   │   └── bug_report.md
+│   │   ├── bug_report.md
+│   │   └── feature_request.md
+│   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/
 │       └── tests.yml
 ├── CHANGELOG.md
