@@ -72,6 +72,8 @@ def calculate_manufacturing_economics(
         if not isfinite(float(break_even_units)):
             raise ValueError("break-even units exceed the supported numeric range")
         break_even_utilization = break_even_units / installed_annual_capacity_units
+        if not isfinite(float(break_even_utilization)):
+            raise ValueError("break-even utilization exceeds the supported numeric range")
     else:
         break_even_units = None
         break_even_utilization = None
@@ -81,6 +83,8 @@ def calculate_manufacturing_economics(
         margin_of_safety = (
             (annual_production_units - break_even_units) / annual_production_units
         ) * 100
+        if not isfinite(float(margin_of_safety)):
+            raise ValueError("margin of safety exceeds the supported numeric range")
 
     results.update({
         "break_even_units": break_even_units,
