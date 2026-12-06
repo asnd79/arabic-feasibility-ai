@@ -1,4 +1,4 @@
-from math import isfinite
+from math import exp, isfinite, log1p
 from typing import Optional
 
 
@@ -54,36 +54,71 @@ def calculate_npv(cash_flows: list, discount_rate: float):
 
 
 def calculate_irr(cash_flows: list) -> Optional[float]:
+    """Return the unique IRR found over a broad search interval.
+
+    IRR can be undefined or non-unique for non-conventional cash flows. The
+    function searches discount factors from 1e-6 to 1e6, brackets sign
+    changes, and returns None when it finds no root or multiple roots. A
+    sampled sign-change scan cannot prove that no very closely spaced roots
+    exist, so non-conventional cash flows still require professional review.
+    """
     for year, cash_flow in enumerate(cash_flows):
         _require_finite(f"cash_flows[{year}]", cash_flow)
     if not any(value < 0 for value in cash_flows):
         return None
     if not any(value > 0 for value in cash_flows):
         return None
+    if len(cash_flows) < 2:
+        return None
 
-    def npv(rate):
+    def npv_at_log_factor(log_factor):
+        # NPV = sum(CF_t * exp(-t * ln(1 + r))). This avoids raising
+        # very large discount factors to powers during the search.
         return sum(
-            value / ((1 + rate) ** year)
+            value * exp(-year * log_factor)
             for year, value in enumerate(cash_flows)
         )
 
-    low, high = -0.99, 10.0
-    f_low, f_high = npv(low), npv(high)
-    if f_low * f_high > 0:
-        return None
+    steps = 4096
+    lower_log_factor = log1p(-0.999999)
+    upper_log_factor = log1p(999999.0)
+    step_size = (upper_log_factor - lower_log_factor) / steps
+    samples = []
+    for index in range(steps + 1):
+        log_factor = lower_log_factor + index * step_size
+        value = npv_at_log_factor(log_factor)
+        samples.append((log_factor, value))
 
-    for _ in range(250):
+    brackets = []
+    exact_roots = []
+    for index, (log_factor, value) in enumerate(samples):
+        if value == 0:
+            exact_roots.append(log_factor)
+        if index == 0:
+            continue
+        previous_log, previous_value = samples[index - 1]
+        if previous_value != 0 and value != 0 and ((previous_value < 0) != (value < 0)):
+            brackets.append((previous_log, log_factor, previous_value))
+
+    if len(brackets) + len(exact_roots) != 1:
+        return None
+    if exact_roots:
+        return exp(-exact_roots[0]) - 1
+
+    low, high, f_low = brackets[0]
+    for _ in range(200):
         mid = (low + high) / 2
-        f_mid = npv(mid)
-        if abs(f_mid) < 1e-7:
-            return mid
-        if f_low * f_mid <= 0:
+        f_mid = npv_at_log_factor(mid)
+        if f_mid == 0:
+            return exp(-mid) - 1
+        if (f_low < 0) != (f_mid < 0):
             high = mid
-            f_high = f_mid
         else:
             low = mid
             f_low = f_mid
-    return (low + high) / 2
+        if high - low < 1e-13:
+            break
+    return exp(-((low + high) / 2)) - 1
 
 
 def calculate_roi(annual_profit: float, initial_investment: float):
