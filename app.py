@@ -9,7 +9,6 @@ from core.project_io import export_project, import_project
 
 from core.advanced_model import (
     build_project_cash_flows,
-    calculate_loan_schedule,
     calculate_straight_line_depreciation,
 )
 from core.financial_engine import (
@@ -413,6 +412,17 @@ with tabs[4]:
                 if is_ar else
                 "DSCR uses project free cash flow after operating tax and working-capital movements divided by principal plus interest. Confirm that the supplied cash flows represent cash available for debt service."
             )
+            equity_signs = [1 if value > 0 else -1 for value in financing_result["equity_cash_flows"] if value != 0]
+            equity_sign_changes = sum(
+                equity_signs[index] != equity_signs[index - 1]
+                for index in range(1, len(equity_signs))
+            )
+            if financing_result["equity_irr"] is None and equity_sign_changes > 1:
+                st.caption(
+                    "لم يُعرض Equity IRR لاحتمال تعدد جذور التدفقات النقدية لحقوق المستثمر؛ راجع NPV وتدفقات المستثمر السنوية."
+                    if is_ar else
+                    "Equity IRR is withheld because investor cash flows have multiple sign changes; review NPV and the annual equity cash flows."
+                )
             st.markdown("**جدول سداد القرض**" if is_ar else "**Loan repayment schedule**")
             st.dataframe(loan_rows, use_container_width=True, hide_index=True)
             finance_rows = [
