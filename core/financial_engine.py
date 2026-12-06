@@ -103,14 +103,14 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
     if len(brackets) + len(exact_roots) != 1:
         return None
     if exact_roots:
-        return exp(-exact_roots[0]) - 1
+        return exp(exact_roots[0]) - 1
 
     low, high, f_low = brackets[0]
     for _ in range(200):
         mid = (low + high) / 2
         f_mid = npv_at_log_factor(mid)
         if f_mid == 0:
-            return exp(-mid) - 1
+            return exp(mid) - 1
         if (f_low < 0) != (f_mid < 0):
             high = mid
         else:
@@ -118,7 +118,7 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
             f_low = f_mid
         if high - low < 1e-13:
             break
-    return exp(-((low + high) / 2)) - 1
+    return exp((low + high) / 2) - 1
 
 
 def calculate_roi(annual_profit: float, initial_investment: float):
