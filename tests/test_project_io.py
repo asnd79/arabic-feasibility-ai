@@ -34,6 +34,28 @@ class TestProjectProfiles(unittest.TestCase):
         with self.assertRaises(ValueError):
             import_project(json.dumps(data).encode())
 
+    def test_boolean_schema_version_is_rejected(self):
+        data = json.loads(export_project({}))
+        data["schema_version"] = True
+        with self.assertRaises(ValueError):
+            import_project(json.dumps(data).encode())
+
+    def test_duplicate_top_level_json_keys_are_rejected(self):
+        raw = (
+            '{"format":"arabic-feasibility-ai-project",'
+            '"schema_version":1,"schema_version":1,"project":{}}'
+        )
+        with self.assertRaises(ValueError):
+            import_project(raw)
+
+    def test_duplicate_project_json_keys_are_rejected(self):
+        raw = (
+            '{"format":"arabic-feasibility-ai-project","schema_version":1,'
+            '"project":{"currency":"USD","currency":"EGP"}}'
+        )
+        with self.assertRaises(ValueError):
+            import_project(raw)
+
     def test_non_finite_and_out_of_range_numbers_are_rejected(self):
         for value in (float("nan"), float("inf"), -1):
             data = json.loads(export_project({}))
@@ -46,6 +68,14 @@ class TestProjectProfiles(unittest.TestCase):
         data["project"]["project_years"] = True
         with self.assertRaises(ValueError):
             import_project(json.dumps(data).encode())
+
+    def test_extremely_large_integer_is_rejected_cleanly(self):
+        raw = (
+            '{"format":"arabic-feasibility-ai-project","schema_version":1,'
+            '"project":{"initial_investment":' + ("9" * 400) + "}}"
+        )
+        with self.assertRaises(ValueError):
+            import_project(raw)
 
     def test_oversized_file_is_rejected(self):
         with self.assertRaises(ValueError):
