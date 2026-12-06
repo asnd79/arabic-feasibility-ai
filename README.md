@@ -41,7 +41,7 @@ streamlit run app.py
 
 ## Run tests | تشغيل الاختبارات
 
-The financial engine tests use Python's built-in unittest framework:
+The project uses Python's built-in unittest framework:
 
 ```bash
 python -m unittest discover -s tests -v
@@ -53,17 +53,31 @@ Tests also run automatically on pushes and pull requests through GitHub Actions.
 
 ```text
 .
-├── app.py                       # Streamlit user interface
+├── app.py
 ├── core/
-│   ├── financial_engine.py      # Financial formulas
-│   ├── scenarios.py             # Scenario calculations
-│   └── sensitivity.py           # Sensitivity analysis
+│   ├── advanced_model.py
+│   ├── financial_engine.py
+│   ├── project_io.py
+│   ├── reporting.py
+│   ├── scenarios.py
+│   └── sensitivity.py
 ├── tests/
-│   └── test_financial_engine.py # Automated tests
-├── .github/workflows/tests.yml # Continuous integration
+│   ├── test_advanced_model.py
+│   ├── test_financial_engine.py
+│   ├── test_project_io.py
+│   └── test_reporting.py
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   └── bug_report.md
+│   └── workflows/
+│       └── tests.yml
+├── CHANGELOG.md
+├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
 ├── LICENSE
-└── requirements.txt
+├── README.md
+├── requirements.txt
+└── SECURITY.md
 ```
 
 ## Important limitations | حدود الاستخدام
@@ -87,6 +101,7 @@ All outputs are estimates based on user-provided assumptions. Have the model and
 - [ ] More detailed monthly and annual financial model
 - [x] Contributor, security, and community-governance documentation
 - [x] Structured bug-report template
+- [x] Automated tests for the advanced financial model
 - [ ] Sector-specific templates and sample datasets
 
 ## Contributing | المساهمة
