@@ -21,7 +21,7 @@ from core.financial_engine import (
     calculate_roi,
 )
 from core.scenarios import compare_scenarios
-from core.sensitivity import calculate_sensitivity
+from core.sensitivity import calculate_project_npv_sensitivity, calculate_sensitivity
 
 st.set_page_config(
     page_title="Arabic Feasibility AI",
@@ -343,6 +343,44 @@ with tabs[4]:
         st.line_chart({
             ("التدفق النقدي الحر" if is_ar else "Free cash flow"): advanced_flows,
         })
+
+        st.markdown("**تحليل حساسية صافي القيمة الحالية NPV**" if is_ar else "**Project NPV sensitivity analysis**")
+        try:
+            npv_sensitivity = calculate_project_npv_sensitivity(
+                initial_investment=initial_investment,
+                annual_revenue=adv_revenue,
+                annual_operating_costs=adv_costs,
+                project_years=int(project_years),
+                tax_rate=adv_tax_pct / 100,
+                discount_rate=discount_rate,
+                annual_depreciation=annual_depreciation,
+                working_capital_pct_revenue=adv_wc_pct / 100,
+                annual_revenue_growth=adv_growth_pct / 100,
+                salvage_value=adv_salvage,
+                annual_operating_cost_growth=adv_cost_growth_pct / 100,
+            )
+            cost_labels = [f"{change:+.0%}" for change in npv_sensitivity["cost_changes"]]
+            npv_rows = []
+            for scenario in npv_sensitivity["scenarios"]:
+                row = {
+                    ("تغير الإيرادات" if is_ar else "Revenue change"):
+                        f"{scenario['revenue_change']:+.0%}"
+                }
+                for label, value in zip(cost_labels, scenario["npvs"]):
+                    row[f"{'تغير التكلفة' if is_ar else 'Cost change'} {label}"] = fmt_money(value, currency)
+                npv_rows.append(row)
+            st.dataframe(npv_rows, use_container_width=True, hide_index=True)
+            st.caption(
+                "كل خلية تعرض NPV عند تغيير إيرادات السنة الأولى وتكاليف التشغيل الأساسية؛ بقية الافتراضات ومعدلات النمو ثابتة. قيمة 0%/0% تطابق NPV الأساسي."
+                if is_ar else
+                "Each cell shows NPV after shocking year-one revenue and base operating costs; all other assumptions and growth rates are held constant. The 0%/0% cell matches base NPV."
+            )
+        except ValueError as sensitivity_error:
+            st.warning(
+                f"تعذر حساب مصفوفة الحساسية لهذه القيم: {sensitivity_error}"
+                if is_ar else
+                f"NPV sensitivity could not be calculated for these inputs: {sensitivity_error}"
+            )
 
         if loan_principal > 0:
             if loan_term > int(project_years):
