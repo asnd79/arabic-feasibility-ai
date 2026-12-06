@@ -6,7 +6,7 @@ from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_month
 class TestMonthlyCashFlow(unittest.TestCase):
     def test_parse_monthly_series_accepts_comma_semicolon_and_newline_separators(self):
         self.assertEqual(
-            parse_monthly_series("revenue", "100, 200;300\\n400", 4),
+            parse_monthly_series("revenue", "100, 200;300" + chr(10) + "400", 4),
             [100.0, 200.0, 300.0, 400.0],
         )
 
