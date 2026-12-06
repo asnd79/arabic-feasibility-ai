@@ -49,7 +49,7 @@ python -m unittest discover -s tests -v
 
 Tests also run automatically on pushes and pull requests through GitHub Actions.
 
-## Project structure | هيكل المشروع
+## Financial model reference | مرجع النموذج المالي\n\nThe implemented formulas, cash-flow conventions, IRR limitations, tax assumptions, and loan-model boundaries are documented in [Financial Model Assumptions](docs/FINANCIAL_MODEL_ASSUMPTIONS.md).\n\n## Project structure | هيكل المشروع
 
 ```text
 .
