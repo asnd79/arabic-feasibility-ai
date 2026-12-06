@@ -12,6 +12,13 @@ def _display(value, currency):
     return str(value)
 
 
+def _excel_safe(value):
+    """Prevent untrusted text from being interpreted as an Excel formula."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
 def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None):
     """Create a formatted workbook and return its bytes."""
     from openpyxl import Workbook
@@ -21,27 +28,27 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
     workbook = Workbook()
     overview = workbook.active
     overview.title = "الملخص المالي"
-    overview.append(["تقرير دراسة جدوى أولي", project_name])
-    overview.append(["تاريخ الإنشاء", datetime.now().strftime("%Y-%m-%d %H:%M")])
-    overview.append(["العملة", currency])
+    overview.append([_excel_safe("تقرير دراسة جدوى أولي"), _excel_safe(project_name)])
+    overview.append([_excel_safe("تاريخ الإنشاء"), _excel_safe(datetime.now().strftime("%Y-%m-%d %H:%M"))])
+    overview.append([_excel_safe("العملة"), _excel_safe(currency)])
     overview.append([])
     overview.append(["المؤشر", "القيمة"])
     for label, value in summary.items():
-        overview.append([label, value])
+        overview.append([_excel_safe(label), _excel_safe(value)])
 
     cash = workbook.create_sheet("التدفقات النقدية")
     if annual_rows:
         headers = list(annual_rows[0].keys())
-        cash.append(headers)
+        cash.append([_excel_safe(value) for value in headers])
         for row in annual_rows:
-            cash.append([row.get(key) for key in headers])
+            cash.append([_excel_safe(row.get(key)) for key in headers])
 
     if loan_rows:
         loan = workbook.create_sheet("جدول القرض")
         headers = list(loan_rows[0].keys())
-        loan.append(headers)
+        loan.append([_excel_safe(value) for value in headers])
         for row in loan_rows:
-            loan.append([row.get(key) for key in headers])
+            loan.append([_excel_safe(row.get(key)) for key in headers])
 
     for sheet in workbook.worksheets:
         sheet.sheet_view.rightToLeft = True

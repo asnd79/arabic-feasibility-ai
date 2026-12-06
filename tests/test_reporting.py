@@ -26,6 +26,22 @@ class TestReportExports(unittest.TestCase):
         self.assertTrue(overview["A5"].font.bold)
         self.assertEqual(workbook["التدفقات النقدية"].freeze_panes, "A2")
 
+    def test_excel_export_escapes_formula_like_untrusted_text(self):
+        data = build_excel_report(
+            "=HYPERLINK(\"https://example.com\")",
+            "=2+2",
+            {"=1+1": "=3+4"},
+            [{"year": 1, "notes": "=HYPERLINK(\"https://example.com\")"}],
+        )
+        workbook = load_workbook(BytesIO(data))
+        overview = workbook["الملخص المالي"]
+        self.assertEqual(overview["B1"].value, "'=HYPERLINK(\"https://example.com\")")
+        self.assertEqual(overview["B3"].value, "'=2+2")
+        self.assertEqual(overview["A6"].value, "'=1+1")
+        self.assertEqual(overview["B6"].value, "'=3+4")
+        self.assertEqual(workbook["التدفقات النقدية"]["B2"].value, "'=HYPERLINK(\"https://example.com\")")
+        self.assertNotEqual(overview["B1"].data_type, "f")
+
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
         self.assertTrue(data.startswith(b"%PDF"))
