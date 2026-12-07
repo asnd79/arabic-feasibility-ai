@@ -174,7 +174,13 @@ def freshness_status(record, as_of=None, max_age_days=365):
     elif not isinstance(as_of, date):
         raise ValueError("as_of must be a date or datetime.")
     retrieved = _iso_datetime(normalized["retrieved_at"], "retrieved_at").date()
-    age_days = (as_of - retrieved).days
-    if age_days < 0:
+    if retrieved > as_of:
         raise ValueError("retrieved_at cannot be in the future relative to as_of.")
-    return "stale" if age_days > max_age_days else "current"
+    published = _iso_date(normalized["publication_date"], "publication_date")
+    if published > as_of:
+        raise ValueError("publication_date cannot be in the future relative to as_of.")
+    # Retrieval is an audit timestamp, not evidence of dataset recency. A
+    # stale publication does not become current merely because it was
+    # downloaded again today.
+    publication_age_days = (as_of - published).days
+    return "stale" if publication_age_days > max_age_days else "current"
