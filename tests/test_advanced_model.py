@@ -250,6 +250,20 @@ class TestAdvancedFinancialModel(unittest.TestCase):
                         depreciation_years=years,
                     )
 
+    def test_npv_sensitivity_base_case_matches_replacement_capex_model(self):
+        from core.sensitivity import calculate_project_npv_sensitivity
+        from core.financial_engine import calculate_npv
+        result = calculate_project_npv_sensitivity(
+            initial_investment=1000, annual_revenue=1000,
+            annual_operating_costs=500, project_years=3,
+            tax_rate=0.0, discount_rate=0.1,
+            replacement_capex_by_year=[0, 200, 0],
+        )
+        direct = build_project_cash_flows(
+            1000, 1000, 500, 3, 0.0, replacement_capex_by_year=[0, 200, 0]
+        )
+        self.assertAlmostEqual(result["base_npv"], calculate_npv(direct["cash_flows"], 0.1))
+
     def test_npv_sensitivity_base_case_matches_asset_life_limited_model(self):
         result = calculate_project_npv_sensitivity(
             initial_investment=1000,
