@@ -544,24 +544,10 @@ with tabs[4]:
     if advanced_result is not None:
         report_summary = {
             ("أساس التدفقات" if is_ar else "Cash-flow basis"): "تدفقات المشروع قبل التمويل" if is_ar else "Unlevered project cash flows",
-            ("حالة التقرير" if is_ar else "Report status"): "تقديري مبني على مدخلات المستخدم" if is_ar else "Preliminary estimate based on user inputs",
-            ("مدة المشروع (سنوات)" if is_ar else "Project life (years)"): int(project_years),
-            ("الاستثمار المبدئي" if is_ar else "Initial investment"): initial_investment,
-            ("إيرادات السنة الأولى" if is_ar else "Year 1 revenue"): adv_revenue,
-            ("تكاليف التشغيل للسنة الأولى" if is_ar else "Year 1 operating costs"): adv_costs,
-            ("نمو الإيرادات السنوي" if is_ar else "Annual revenue growth"): f"{adv_growth_pct:.2f}%",
-            ("نمو تكاليف التشغيل السنوي" if is_ar else "Annual operating cost growth"): f"{adv_cost_growth_pct:.2f}%",
-            ("رأس المال العامل (% من الإيرادات)" if is_ar else "Working capital (% of revenue)"): f"{adv_wc_pct:.2f}%",
-            ("معدل الضريبة" if is_ar else "Tax rate"): f"{adv_tax_pct:.2f}%",
-            ("الإهلاك السنوي" if is_ar else "Annual depreciation"): annual_depreciation,
-            ("القيمة التخريدية" if is_ar else "Salvage proceeds"): adv_salvage,
-            ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
+            ("حالة التقرير" if is_ar else "Report status"): "تقييم مالي أولي — مدخلات المستخدم" if is_ar else "Preliminary financial assessment — user inputs",
             ("صافي القيمة الحالية NPV" if is_ar else "Net present value (NPV)"): round(adv_npv, 2),
             ("معدل العائد الداخلي IRR" if is_ar else "Internal rate of return (IRR)"): f"{adv_irr * 100:.2f}%" if adv_irr is not None else ("غير متاح" if is_ar else "N/A"),
             ("فترة الاسترداد البسيطة" if is_ar else "Simple payback period"): f"{adv_payback:.2f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
-            ("قيمة القرض" if is_ar else "Loan principal"): loan_principal,
-            ("فائدة القرض السنوية" if is_ar else "Annual loan interest"): f"{loan_rate_pct:.2f}%" if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
-            ("مدة القرض (سنوات)" if is_ar else "Loan term (years)"): int(loan_term) if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
         }
         if risk_result is not None:
             report_summary.update({
@@ -654,6 +640,7 @@ with tabs[4]:
             ("نمو تكاليف التشغيل السنوي" if is_ar else "Annual operating cost growth"): f"{adv_cost_growth_pct:.2f}%",
             ("رأس المال العامل كنسبة من الإيرادات" if is_ar else "Working capital as % of revenue"): f"{adv_wc_pct:.2f}%",
             ("معدل الضريبة المفترض" if is_ar else "Assumed tax rate"): f"{adv_tax_pct:.2f}%",
+            ("الإهلاك السنوي" if is_ar else "Annual depreciation"): fmt_money(annual_depreciation, currency),
             ("القيمة التخريدية" if is_ar else "Salvage value"): fmt_money(adv_salvage, currency),
             ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
         }
