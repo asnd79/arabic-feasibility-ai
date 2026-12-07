@@ -72,10 +72,12 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 ├── app.py
 ├── core/
 │   ├── advanced_model.py
+│   ├── agriculture_model.py
 │   ├── financing_model.py
-│   ├── manufacturing_model.py
-│   ├── multi_crop_agriculture.py
 │   ├── financial_engine.py
+│   ├── manufacturing_model.py
+│   ├── monthly_cash_flow.py
+│   ├── multi_crop_agriculture.py
 │   ├── project_io.py
 │   ├── reporting.py
 │   ├── scenarios.py
@@ -95,6 +97,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   ├── test_advanced_model.py
 │   ├── test_financing_model.py
 │   ├── test_manufacturing_model.py
+│   ├── test_monthly_cash_flow.py
 │   ├── test_multi_crop_agriculture.py
 │   ├── test_app_smoke.py
 │   ├── test_financial_engine.py
@@ -146,7 +149,8 @@ All outputs are estimates based on user-provided assumptions. Have the model and
 - [x] Automated tests for the advanced financial model and bilingual app startup
 - [x] Illustrative importable project profile
 - [ ] Persistent multi-user project storage
-- [ ] More detailed monthly and annual financial model
+- [x] Monthly project cash-flow model with explicit working-capital timing and operating-cycle assumptions
+- [ ] More detailed integrated monthly and annual financial model
 - [ ] Sector-specific templates and researched sample datasets
 - [ ] Visual QA of PDF rendering on the hosted deployment
 
