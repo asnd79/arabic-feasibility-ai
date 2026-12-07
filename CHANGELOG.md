@@ -1,4 +1,8 @@
 ## Unreleased
+- Include a model-scope and limitations register in advanced customer exports covering simplified tax treatment, undiscounted payback, user-assumed scenario probabilities, source verification/licensing boundaries, and non-certification.
+- Add bounded interpretations for NPV, IRR, simple payback, and DSCR, explicitly documenting the limits of each interpretation.
+- Add report metadata to Excel workbooks and make worksheet names, labels, and reading direction follow the selected Arabic/English report language.
+- Add a branded preliminary-report cover, document status/version metadata, confidentiality labeling, and consistent page headers/footers with page numbering to PDF exports.
 - Add a dedicated assumptions register to advanced customer reports, clearly classifying model inputs and scenario probabilities as user-entered assumptions rather than independently verified facts.
 - Detect and shape Arabic customer-provided text in English-language PDFs, including evidence-register cells; English-only PDFs retain the lightweight Helvetica path, with regression tests for both paths.
 - Add a validated, size-bounded evidence/source register to advanced customer PDF and Excel exports, preserving claim, value, geography, publisher, source URL, publication/retrieval dates, update frequency, confidence, and license-review status; explicitly disclose when the export cap omits additional records.
