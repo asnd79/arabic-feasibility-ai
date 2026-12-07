@@ -28,6 +28,8 @@ class TestMarketSizing(unittest.TestCase):
         self.assertEqual(result["SAM"], 200000)
         self.assertEqual(result["SOM"], 20000)
         self.assertEqual(result["sourced_input_coverage"], 0.25)
+        self.assertEqual(result["eligible_sourced_input_coverage"], 0.0)
+        self.assertIn("reuse_permission_unverified", result["evidence_review"]["total_market_value"][0]["flags"])
 
     def test_bottom_up_market_size(self):
         result = calculate_market_sizing(
