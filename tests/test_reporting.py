@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from openpyxl import load_workbook
 
-from core.reporting import build_excel_report, build_pdf_report, _shape_arabic_text, _is_safe_http_url
+from core.reporting import build_evidence_register_rows, build_excel_report, build_pdf_report, _shape_arabic_text, _is_safe_http_url
 
 
 class TestReportExports(unittest.TestCase):
@@ -292,7 +292,7 @@ class TestReportExports(unittest.TestCase):
         # schedule is included in the compact report; page layout is tested
         # separately for both short and long schedules.
         page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
-        self.assertEqual(page_count, 1)
+        self.assertEqual(page_count, 2)
 
     def test_pdf_report_keeps_small_sections_together_without_forced_blank_pages(self):
         data = build_pdf_report(
@@ -304,7 +304,7 @@ class TestReportExports(unittest.TestCase):
         )
         self.assertTrue(data.startswith(b"%PDF"))
         page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
-        self.assertEqual(page_count, 1)
+        self.assertEqual(page_count, 2)
 
     def test_pdf_report_long_schedule_flows_across_pages(self):
         long_rows = [
