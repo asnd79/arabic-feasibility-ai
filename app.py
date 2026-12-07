@@ -625,6 +625,7 @@ with tabs[4]:
         limitations_title = "نطاق النموذج والقيود" if is_ar else "Model scope and limitations"
         additional_report_tables[limitations_title] = (
             [
+                {"البند": "نطاق الدراسة", "التوضيح": "هذا التصدير يغطي التقييم المالي الأولي؛ لا يغني عن دراسة سوق وفحص فني وتشغيلي وقانوني وتنظيمي موثق."},
                 {"البند": "الضرائب", "التوضيح": "نموذج مبسط وليس تشريعاً ضريبياً لدولة بعينها؛ لا يرحّل الخسائر الضريبية."},
                 {"البند": "الاسترداد", "التوضيح": "فترة الاسترداد المعروضة بسيطة وغير مخصومة."},
                 {"البند": "احتمالات المخاطر", "التوضيح": "احتمالات السيناريوهات مدخلات المستخدم وليست توقعات إحصائية."},
@@ -633,6 +634,7 @@ with tabs[4]:
             ]
             if is_ar else
             [
+                {"Item": "Study scope", "Limitation": "This export covers preliminary financial assessment; it does not replace documented market, technical, operational, legal, or regulatory studies."},
                 {"Item": "Tax", "Limitation": "Simplified model, not jurisdiction-specific tax law; tax losses are not carried forward."},
                 {"Item": "Payback", "Limitation": "Displayed payback is simple and undiscounted."},
                 {"Item": "Risk probabilities", "Limitation": "Scenario probabilities are user inputs, not statistical forecasts."},
