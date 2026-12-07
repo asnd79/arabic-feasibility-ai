@@ -4,7 +4,7 @@ Arabic Feasibility AI must distinguish market evidence from user inputs, model a
 
 ## Evidence types
 
-- `verified_observation`: an observed value reported by a traceable source. Metadata validation does not independently verify the publisher or claim.
+- `verified_observation`: an observed value reported by a traceable source. In the user interface this is described as a source-reported observation, not an independently verified fact; metadata validation does not verify the publisher or claim.
 - `source_estimate`: a forecast or estimate published by a traceable source.
 - `user_input`: a value supplied by the project user.
 - `model_assumption`: an explicit analytical assumption.
