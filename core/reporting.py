@@ -150,9 +150,10 @@ def _shape_arabic_text(value):
 def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True, additional_tables=None):
     """Create a bilingual-friendly PDF report and return its bytes.
 
-    Arabic shaping is enabled when optional shaping packages and a system
-    DejaVu Sans font are available. Otherwise the report still generates,
-    with a clear fallback font.
+    Arabic export deliberately fails closed unless a Unicode Arabic-capable
+    font and both Arabic shaping dependencies are available. English export
+    can use ReportLab's built-in Helvetica font. This prevents silently
+    distributing a PDF whose Arabic text is disconnected or unreadable.
     """
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_LEFT, TA_RIGHT
