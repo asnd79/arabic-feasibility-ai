@@ -399,6 +399,10 @@ with tabs[4]:
                 annual_interest_rate=loan_rate_pct / 100,
                 loan_term_years=int(loan_term),
                 discount_rate=discount_rate,
+                cfads_cash_flows=[
+                    row["nopat"] + row["depreciation"] - row["change_in_working_capital"]
+                    for row in advanced_result["annual_rows"]
+                ],
             )
             loan_rows = financing_result["loan_schedule"]
             st.markdown("**تحليل التمويل وعائد المستثمر**" if is_ar else "**Financing and equity-return analysis**")
@@ -416,9 +420,9 @@ with tabs[4]:
                 f"{financing_result['average_dscr']:.2f}x" if financing_result["average_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
             )
             st.caption(
-                "تم حساب DSCR من التدفق النقدي الحر للمشروع بعد الضريبة ورأس المال العامل، مقسوماً على أصل الدين والفائدة. تأكد من أن التدفقات تمثل فعلياً النقد المتاح لخدمة الدين."
+                "يُحسب DSCR من التدفق التشغيلي المتاح لخدمة الدين بعد الضريبة وتغير رأس المال العامل، مع استبعاد حصيلة بيع الأصل والتحرير النهائي لرأس المال العامل؛ وقد تختلف المعالجة حسب شروط الممول."
                 if is_ar else
-                "DSCR uses project free cash flow after operating tax and working-capital movements divided by principal plus interest. Confirm that the supplied cash flows represent cash available for debt service."
+                "DSCR uses operating cash available for debt service after operating tax and working-capital movements, excluding salvage proceeds and terminal working-capital release; lender definitions may differ."
             )
             equity_signs = [1 if value > 0 else -1 for value in financing_result["equity_cash_flows"] if value != 0]
             equity_sign_changes = sum(
