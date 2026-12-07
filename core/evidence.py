@@ -157,8 +157,8 @@ def validate_evidence_record(record):
         }
         if license_status not in allowed_license_statuses:
             raise ValueError("license_status is unsupported.")
-        if license_status == "open_license_verified" and not record.get("license_terms_url"):
-            raise ValueError("license_terms_url is required when an open license is marked verified.")
+        if license_status in {"open_license_verified", "permission_granted"} and not record.get("license_terms_url"):
+            raise ValueError("license_terms_url is required when reuse permission is marked verified.")
         normalized["license_status"] = license_status
         if record.get("license_terms_url"):
             license_url = _required_text(record, "license_terms_url")
