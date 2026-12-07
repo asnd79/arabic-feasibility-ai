@@ -155,8 +155,11 @@ def evaluate_study_sections(sections, evidence_records, as_of=None, max_age_days
                 })
                 if freshness != "current":
                     stale_links.append(record_id)
+            current_links = [
+                record for record in linked_records if record["freshness"] == "current"
+            ]
             if response:
-                if linked_records:
+                if current_links:
                     sourced_fields += 1
                 else:
                     missing_fields.append(field_id + ":source")
