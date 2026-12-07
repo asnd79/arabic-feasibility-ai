@@ -441,6 +441,7 @@ with tabs[4]:
                 {
                     ("السنة" if is_ar else "Year"): row["year"],
                     ("تدفق المشروع" if is_ar else "Project cash flow"): fmt_money(row["project_cash_flow"], currency),
+                    ("النقد المتاح لخدمة الدين" if is_ar else "CFADS"): fmt_money(row["cfads"], currency),
                     ("أصل الدين" if is_ar else "Principal"): fmt_money(row["principal"], currency),
                     ("الفائدة" if is_ar else "Interest"): fmt_money(row["interest"], currency),
                     ("خدمة الدين" if is_ar else "Debt service"): fmt_money(row["debt_service"], currency),
