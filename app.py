@@ -231,6 +231,7 @@ with tabs[2]:
                 key=f"risk_probability_{key}",
             )
     probability_total = sum(probability_values.values())
+    risk_result = None
     if probability_total != 100:
         st.warning(
             f"مجموع الاحتمالات الحالي {probability_total}%. يجب أن يساوي 100% لإجراء التحليل."
@@ -559,6 +560,16 @@ with tabs[4]:
             ("فائدة القرض السنوية" if is_ar else "Annual loan interest"): f"{loan_rate_pct:.2f}%" if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
             ("مدة القرض (سنوات)" if is_ar else "Loan term (years)"): int(loan_term) if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
         }
+        if risk_result is not None:
+            report_summary.update({
+                ("صافي القيمة الحالية المتوقع" if is_ar else "Probability-weighted expected NPV"): round(risk_result["expected_npv"], 2),
+                ("احتمال صافي قيمة حالية سالب" if is_ar else "Probability of negative NPV"): f'{risk_result["probability_of_negative_npv"]:.1%}',
+                ("انحراف NPV المعياري" if is_ar else "NPV standard deviation"): round(risk_result["npv_standard_deviation"], 2),
+                ("تنبيه المخاطر" if is_ar else "Risk interpretation"): (
+                    "الاحتمالات مدخلات المستخدم وليست توقعات." if is_ar else
+                    "Probabilities are user inputs, not forecasts."
+                ),
+            })
         if financing_result is not None:
             report_summary.update({
                 ("معدل عائد حقوق المستثمر Equity IRR" if is_ar else "Equity IRR"): f"{financing_result['equity_irr'] * 100:.2f}%" if financing_result["equity_irr"] is not None else ("غير متاح" if is_ar else "N/A"),
@@ -595,6 +606,58 @@ with tabs[4]:
             ]
         ]
         additional_report_tables = {manufacturing_title: manufacturing_rows}
+        if risk_result is not None:
+            risk_title = "تحليل المخاطر المرجح" if is_ar else "Probability-weighted risk analysis"
+            additional_report_tables[risk_title] = [
+                {
+                    ("السيناريو" if is_ar else "Scenario"): row["name"],
+                    ("الاحتمال" if is_ar else "Probability"): f'{row["probability"]:.0%}',
+                    ("صافي القيمة الحالية" if is_ar else "Net present value"): row["npv"],
+                }
+                for row in risk_result["scenarios"]
+            ]
+
+        # Carry decision-readiness into exports without presenting it as approval.
+        report_review_checks = {
+            key: bool(st.session_state.get(f"decision_check_{key}", False))
+            for key in REQUIRED_REVIEW_CHECKS
+        }
+        try:
+            report_evidence = json.loads(
+                st.session_state.get("decision_evidence_json", "[]")
+            )
+            report_readiness = evaluate_decision_readiness(
+                report_review_checks, report_evidence
+            )
+            readiness_status = {
+                "insufficient_evidence": "أدلة غير كافية للمراجعة" if is_ar else "Insufficient evidence",
+                "conditional": "جاهز بشروط واستكمالات" if is_ar else "Conditional — follow-up required",
+                "ready_for_human_review": "جاهز للعرض على المراجعة البشرية فقط" if is_ar else "Ready for human review only",
+            }[report_readiness["status"]]
+            report_summary.update({
+                ("حالة جاهزية الملف" if is_ar else "Decision-file readiness"): readiness_status,
+                ("الأدلة المصدرية الحديثة" if is_ar else "Current sourced evidence"): report_readiness["evidence_coverage"]["current_sourced"],
+                ("الأدلة المصدرية القديمة" if is_ar else "Stale sourced evidence"): report_readiness["evidence_coverage"]["stale_sourced"],
+            })
+            readiness_title = "مراجعة جاهزية القرار" if is_ar else "Decision-readiness review"
+            additional_report_tables[readiness_title] = [
+                {
+                    ("بند المراجعة" if is_ar else "Review item"): (
+                        ("تمت المراجعة" if report_review_checks[key] else "لم تتم الإشارة للمراجعة")
+                        if is_ar else
+                        ("Reviewed" if report_review_checks[key] else "Not attested")
+                    ),
+                    ("المفتاح" if is_ar else "Check"): key,
+                }
+                for key in REQUIRED_REVIEW_CHECKS
+            ]
+        except (ValueError, TypeError, json.JSONDecodeError):
+            report_summary.update({
+                ("حالة جاهزية الملف" if is_ar else "Decision-file readiness"): (
+                    "تعذر التقييم: بيانات الأدلة غير صالحة" if is_ar else
+                    "Not evaluated: invalid evidence input"
+                ),
+            })
         if financing_result is not None:
             finance_report_title = "التدفقات النقدية للمستثمر وتغطية الدين" if is_ar else "Equity cash flows and debt coverage"
             additional_report_tables[finance_report_title] = [
