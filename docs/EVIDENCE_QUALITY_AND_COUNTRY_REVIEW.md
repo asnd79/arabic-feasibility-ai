@@ -43,3 +43,6 @@ The annual cash-flow model accepts one non-negative replacement-capex amount per
 ## Analyst-defined stress scenarios
 
 The core stress-analysis function recalculates project NPV, IRR, and simple payback after explicit revenue, operating-cost, and replacement-capex shocks. It deliberately assigns no probabilities. Scenario percentages are conditional what-if inputs, not forecasts or evidence of likelihood.
+
+
+Market sizing formulas are available through core/market_sizing.py and the Study quality tab. Every input is classified as sourced, client-provided, or analyst assumption; sourced values require linked evidence IDs. The result remains an analyst estimate and is not an independent market forecast.
