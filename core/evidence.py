@@ -90,6 +90,10 @@ def validate_evidence_record(record):
 
     if normalized["evidence_type"] not in EVIDENCE_TYPES:
         raise ValueError("Unsupported evidence_type.")
+    if "source_id" in record and record["source_id"] not in (None, ""):
+        if normalized["evidence_type"] not in SOURCED_TYPES:
+            raise ValueError("source_id can only be attached to sourced evidence types.")
+        normalized["source_id"] = _required_text(record, "source_id")
     if "value" not in record or record["value"] is None:
         raise ValueError("value is required and cannot be null.")
     if isinstance(record["value"], bool):
