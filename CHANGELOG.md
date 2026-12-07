@@ -1,4 +1,5 @@
 ## Unreleased
+- Add a validated, size-bounded evidence/source register to advanced customer PDF and Excel exports, preserving claim, value, geography, publisher, source URL, publication/retrieval dates, update frequency, confidence, and license-review status; explicitly disclose when the export cap omits additional records.
 - Correct evidence freshness classification to use the source publication date rather than the retrieval timestamp; re-downloading old information no longer makes it appear current. Reject future publication dates and add regression coverage.
 - Align decision-readiness and end-to-end customer fixtures with the stricter evidence schema by explicitly recording dataset update frequency and reuse-license review status; use `unknown` / `not_reviewed` rather than implying verified licensing.
 - Add independent high-precision Decimal reference checks, scale-invariance tests, discount-rate monotonicity checks, and IRR-to-NPV root verification for the financial engine.
