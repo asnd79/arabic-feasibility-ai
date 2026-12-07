@@ -18,6 +18,7 @@ EVIDENCE_TYPES = {
 SOURCED_TYPES = {"verified_observation", "source_estimate"}
 ALLOWED_FIELDS = {
     "record_id",
+    "source_id",
     "claim",
     "value",
     "unit",
