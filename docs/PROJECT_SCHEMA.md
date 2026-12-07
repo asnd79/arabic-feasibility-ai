@@ -34,7 +34,7 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 | `adv_salvage` | Asset residual value for straight-line depreciation and final-year salvage proceeds | 0 | 0–1e15 |
 | `adv_life` | Depreciation useful life, years | 5 | 1–50 |
 | `adv_wc` | Working capital as a percentage of revenue | 10 | 0–100 |
-| `adv_replacement_capex` | Comma-separated annual replacement-capex schedule text | `0,0,0,0,0` | 1–600 characters |
+| `adv_replacement_capex` | Comma-separated annual replacement-capex schedule text | Zero for each `project_years` year | 1–600 characters |
 | `adv_stress_scenarios_json` | Analyst-defined, probability-free stress scenario JSON | `[]` | 2–6,000 characters |
 | `adv_loan` | Loan principal | 0 | 0–1e15 |
 | `adv_rate` | Annual loan interest rate, percent | 10 | 0–100 |
