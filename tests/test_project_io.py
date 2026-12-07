@@ -87,17 +87,30 @@ class TestProjectProfiles(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "decision_evidence_json"):
             export_project({"decision_evidence_json": "{invalid"})
 
-    def test_study_section_cannot_reference_missing_evidence_in_project_file(self):
+    def test_project_profile_rejects_unsupported_country_code(self):
         sections = {
             "market": {
                 "responses": {"target_customers": "Test"},
                 "evidence_by_field": {"target_customers": ["MISSING"]},
             }
         }
-        # A missing record ID is retained as a visible unsupported link in the
-        # editor, but malformed JSON and non-sourced record shapes are rejected.
         with self.assertRaisesRegex(ValueError, "study_country_code"):
             export_project({"study_country_code": "US", "study_sections_json": json.dumps(sections)})
+
+    def test_missing_evidence_links_are_preserved_as_review_warnings(self):
+        sections = {
+            "market": {
+                "responses": {"target_customers": "Test market segment"},
+                "evidence_by_field": {"target_customers": ["MISSING"]},
+            }
+        }
+        restored = import_project(export_project({
+            "study_sections_json": json.dumps(sections),
+        }))
+        self.assertEqual(
+            json.loads(restored["study_sections_json"])["market"]["evidence_by_field"]["target_customers"],
+            ["MISSING"],
+        )
 
     def test_multi_crop_inputs_round_trip_and_validate(self):
         import json
