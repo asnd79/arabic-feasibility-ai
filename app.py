@@ -1798,7 +1798,7 @@ project_profile = {
         "mcf_schedule_mode", "mcf_revenue_series", "mcf_cost_series",
         "mcf_wc_method", "mcf_wc", "mcf_receivables_days",
         "mcf_inventory_days", "mcf_payable_days", "report_project_name",
-        "mc_crop_count", "mc_available_land", "mc_shared_fixed",
+        "mc_crop_count", "mc_available_land", "mc_shared_fixed",\n        "study_country_code", "study_sections_json", "decision_evidence_json",
     )
     if field in st.session_state
 }
