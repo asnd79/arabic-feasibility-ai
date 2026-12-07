@@ -35,6 +35,7 @@ Examples of official entry points:
 - Egypt investment incorporation and licensing: GAFI.
 - Egypt industrial licensing and legislation: Industrial Development Authority.
 - Egypt labor legislation: Ministry of Labour.
+- Egypt tax legislation and guidance: Egyptian Tax Authority (ETA).
 - Saudi statistics and economic indicators: GASTAT.
 - Saudi investment registration: Ministry of Investment / Invest Saudi.
 - Saudi labor legislation: HRSD.
