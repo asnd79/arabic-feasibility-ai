@@ -15,6 +15,23 @@ class TestReportExports(unittest.TestCase):
         self.rows = [{"year": 1, "revenue": 10000.0, "free_cash_flow": 2500.0}]
         self.loan = [{"year": 1, "payment": 1200.0, "closing_balance": 0.0}]
 
+    def test_assumption_register_explicitly_separates_user_inputs_from_verified_facts(self):
+        from core.reporting import build_assumption_register_rows
+
+        rows = build_assumption_register_rows(
+            {"Initial investment": "EGP 500,000", "Discount rate": "15%"},
+            is_ar=False,
+        )
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["Assumption"], "Initial investment")
+        self.assertEqual(rows[0]["Entered value"], "EGP 500,000")
+        self.assertIn("User input / model assumption", rows[0]["Classification"])
+        self.assertIn("not independently verified", rows[1]["Classification"])
+        arabic = build_assumption_register_rows({"الاستثمار المبدئي": "500000"}, is_ar=True)
+        self.assertIn("غير متحقق منه مستقلاً", arabic[0]["التصنيف"])
+        with self.assertRaises(ValueError):
+            build_assumption_register_rows(["not", "a", "mapping"])
+
     def test_evidence_register_exports_source_provenance_and_license_status(self):
         from core.reporting import build_evidence_register_rows
 
