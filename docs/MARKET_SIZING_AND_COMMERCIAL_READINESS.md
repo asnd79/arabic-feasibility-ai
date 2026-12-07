@@ -6,6 +6,10 @@ The market-sizing engine supports top-down and bottom-up TAM/SAM/SOM calculation
 
 The formulas are conditional arithmetic, not independent market research. The model does not infer target-segment shares, customer counts, attainable share, willingness to pay, competitor market share, or demand. The analyst must document units, geography, period, and methodology in the study narrative and substantiate material claims.
 
+## Live market data boundary
+
+No live market-data connector is currently shipped. The registry contains official discovery pages; a documented API indicator is not proof of a working endpoint, credentials, stable schema, or commercial reuse rights. Each future connector must pass endpoint, authentication, rate-limit, field/unit, freshness, licensing, and failure-mode tests before the app can label a value current. Until then, analysts must import or enter source-backed values and preserve their evidence records.
+
 ## What is implemented now
 
 - Local project JSON export/import with allow-listed fields and validation.
