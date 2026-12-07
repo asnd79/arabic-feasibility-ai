@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from openpyxl import load_workbook
 
-from core.reporting import build_excel_report, build_pdf_report, _shape_arabic_text
+from core.reporting import build_excel_report, build_pdf_report, _shape_arabic_text, _is_safe_http_url
 
 
 class TestReportExports(unittest.TestCase):
@@ -100,6 +100,33 @@ class TestReportExports(unittest.TestCase):
         self.assertEqual(workbook.sheetnames, ["Financial summary", "Cash flows", "Report metadata"])
         self.assertFalse(workbook["Financial summary"].sheet_view.rightToLeft)
         self.assertEqual(workbook["Financial summary"]["A5"].value, "Metric")
+
+    def test_evidence_source_urls_are_clickable_in_pdf_and_excel(self):
+        source_url = "https://example.com/research/market-data"
+        tables = {
+            "Evidence register": [
+                {"Record ID": "E-1", "Field": "Source URL", "Details": source_url}
+            ]
+        }
+        pdf_data = build_pdf_report(
+            "Factory project", "EGP", {"NPV": 1000}, [],
+            is_ar=False, additional_tables=tables,
+        )
+        self.assertIn(source_url.encode("ascii"), pdf_data)
+
+        workbook_data = build_excel_report(
+            "Factory project", "EGP", {"NPV": 1000}, [],
+            additional_tables=tables, is_ar=False,
+        )
+        workbook = load_workbook(BytesIO(workbook_data))
+        evidence_sheet = workbook["Evidence register"]
+        self.assertEqual(evidence_sheet["C2"].hyperlink.target, source_url)
+
+    def test_non_http_source_values_are_not_exported_as_clickable_links(self):
+        self.assertFalse(_is_safe_http_url("javascript:alert(1)"))
+        self.assertFalse(_is_safe_http_url("file:///etc/passwd"))
+        self.assertFalse(_is_safe_http_url("https://user:pass@example.com/data"))
+        self.assertFalse(_is_safe_http_url("https://example.com/path with spaces"))
 
     def test_excel_report_includes_document_metadata_sheet(self):
         workbook_bytes = build_excel_report(
