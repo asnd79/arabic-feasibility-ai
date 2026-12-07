@@ -1,71 +1,46 @@
 """Evidence provenance and study-readiness gates.
 
-This module does not fetch or certify external data. It validates the evidence
-metadata and human-review attestations supplied by the analyst. Passing a gate
-means ready for qualified review, never automatic approval of an investment.
+Evidence records use the canonical schema in core.evidence. This module adds
+freshness, analyst review, reuse-permission, and country-tax checks. It does
+not fetch sources or approve investment decisions.
 """
 from datetime import date
 from math import isfinite
-from urllib.parse import urlparse
 
-REQUIRED_EVIDENCE_FIELDS = (
-    "record_id", "title", "publisher", "url", "geography", "metric", "unit",
-    "reference_period", "published_date", "retrieved_date", "license",
-)
+from core.evidence import SOURCED_TYPES, freshness_status, validate_evidence_record
+
 SUPPORTED_JURISDICTIONS = {"EG", "SA"}
 REQUIRED_STUDY_SECTIONS = ("market", "technical", "operational", "legal", "financial")
 
 
-def _as_date(name, value, flags):
-    try:
-        parsed = date.fromisoformat(value)
-    except (TypeError, ValueError):
-        flags.append(f"invalid_{name}")
-        return None
-    return parsed
-
-
 def evaluate_evidence_record(record, reference_date=None, max_age_days=730):
-    """Validate provenance and freshness; never infer that a URL is truthful."""
-    if not isinstance(record, dict):
-        raise ValueError("evidence record must be a mapping")
+    """Validate one canonical evidence record and its analyst review controls."""
     if isinstance(max_age_days, bool) or not isinstance(max_age_days, int) or not 1 <= max_age_days <= 3650:
         raise ValueError("max_age_days must be an integer between 1 and 3650")
+    normalized = validate_evidence_record(record)
     today = date.today() if reference_date is None else date.fromisoformat(reference_date)
     flags = []
-    for field in REQUIRED_EVIDENCE_FIELDS:
-        if not isinstance(record.get(field), str) or not record[field].strip():
-            flags.append(f"missing_{field}")
-    raw_url = record.get("url", "")
-    parsed_url = urlparse(raw_url) if isinstance(raw_url, str) else None
-    if not parsed_url or parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
-        flags.append("invalid_url")
-    published = _as_date("published_date", record.get("published_date"), flags)
-    retrieved = _as_date("retrieved_date", record.get("retrieved_date"), flags)
-    if published and published > today:
-        flags.append("future_published_date")
-    if retrieved and retrieved > today:
-        flags.append("future_retrieved_date")
-    if published and (today - published).days > max_age_days:
-        flags.append("stale_evidence")
-    if retrieved and (today - retrieved).days > max_age_days:
-        flags.append("stale_retrieval")
-    for field, flag in (
-        ("source_access_checked", "source_access_not_checked"),
-        ("methodology_reviewed", "methodology_review_required"),
-        ("license_reviewed", "license_review_required"),
-    ):
-        if record.get(field) is not True:
-            flags.append(flag)
-    eligible = not flags
+    if normalized["evidence_type"] not in SOURCED_TYPES:
+        flags.append("not_sourced_evidence")
+    else:
+        freshness = freshness_status(normalized, as_of=today, max_age_days=max_age_days)
+        if freshness != "current":
+            flags.append("stale_evidence")
+        for field, flag in (
+            ("source_access_checked", "source_access_not_checked"),
+            ("methodology_reviewed", "methodology_review_required"),
+            ("license_reviewed", "license_review_required"),
+        ):
+            if normalized.get(field) is not True:
+                flags.append(flag)
+        if normalized.get("license_status") not in {"open_license_verified", "permission_granted"}:
+            flags.append("reuse_permission_unverified")
     return {
-        "record_id": record.get("record_id"),
-        "eligible": eligible,
-        "status": "eligible_for_human_review" if eligible else "review_required",
+        "record_id": normalized["record_id"],
+        "eligible": not flags,
+        "status": "eligible_for_human_review" if not flags else "review_required",
         "flags": flags,
-        "published_age_days": (today - published).days if published else None,
-        "retrieved_age_days": (today - retrieved).days if retrieved else None,
-        "note": "Eligibility indicates metadata/review completeness only; it does not prove source accuracy or investment suitability.",
+        "note": "Eligibility indicates provenance, freshness, and review completeness only; it does not prove that the source supports the claim or that the project is viable.",
     }
 
 
@@ -81,18 +56,31 @@ def validate_tax_profile(profile, reference_date=None):
     if jurisdiction not in SUPPORTED_JURISDICTIONS:
         flags.append("unsupported_or_missing_jurisdiction")
     rate = profile.get("tax_rate")
-    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not isfinite(float(rate)) or not 0 <= rate <= 1:
+    try:
+        numeric_rate = float(rate) if not isinstance(rate, bool) else float("nan")
+    except (TypeError, ValueError, OverflowError):
+        numeric_rate = float("nan")
+    if not isfinite(numeric_rate) or not 0 <= numeric_rate <= 1:
         flags.append("invalid_tax_rate")
     for field in ("tax_basis", "effective_from", "source_title", "source_publisher",
                   "source_url", "reviewed_by", "reviewed_on"):
         if not isinstance(profile.get(field), str) or not profile[field].strip():
             flags.append(f"missing_{field}")
+    from urllib.parse import urlparse
     url = profile.get("source_url", "")
     parsed = urlparse(url) if isinstance(url, str) else None
     if not parsed or parsed.scheme not in {"http", "https"} or not parsed.netloc:
         flags.append("invalid_tax_source_url")
-    effective = _as_date("tax_effective_from", profile.get("effective_from"), flags)
-    reviewed = _as_date("tax_reviewed_on", profile.get("reviewed_on"), flags)
+    try:
+        effective = date.fromisoformat(profile.get("effective_from", ""))
+    except (TypeError, ValueError):
+        effective = None
+        flags.append("invalid_tax_effective_from")
+    try:
+        reviewed = date.fromisoformat(profile.get("reviewed_on", ""))
+    except (TypeError, ValueError):
+        reviewed = None
+        flags.append("invalid_tax_reviewed_on")
     if effective and effective > today:
         flags.append("tax_profile_not_yet_effective")
     if reviewed and reviewed > today:
@@ -104,7 +92,7 @@ def validate_tax_profile(profile, reference_date=None):
 
 def assess_study_quality(evidence_records, tax_profile=None, section_statuses=None,
                          reference_date=None, max_evidence_age_days=730):
-    """Return transparent blockers for a client-facing study decision gate."""
+    """Return transparent blockers; a passed gate still requires human sign-off."""
     if not isinstance(evidence_records, (list, tuple)):
         raise ValueError("evidence_records must be a list or tuple")
     statuses = section_statuses or {}
@@ -122,7 +110,7 @@ def assess_study_quality(evidence_records, tax_profile=None, section_statuses=No
     if eligible_count == 0:
         blockers.append("no_eligible_evidence")
     for section in REQUIRED_STUDY_SECTIONS:
-        if statuses.get(section) != "evidence_linked":
+        if statuses.get(section) not in {"evidence_linked", "evidence_linked_review_required"}:
             blockers.append(f"{section}_section_not_reviewed")
     tax_result = validate_tax_profile(tax_profile, reference_date)
     if not tax_result["ready"]:
