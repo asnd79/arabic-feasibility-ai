@@ -82,13 +82,27 @@ def analyze_probability_weighted_scenarios(scenarios, discount_rate, tolerance=1
     if abs(probability_total - 1.0) > tol:
         raise ValueError("Scenario probabilities must sum to 1 within the configured tolerance")
 
-    expected_npv = fsum(expected_terms)
-    variance = fsum(
-        result["probability"] * (result["npv"] - expected_npv) ** 2
-        for result in scenario_results
-    )
-    if not isfinite(variance):
-        raise ValueError("Scenario NPV variance exceeds the supported numeric range")
+    try:
+        expected_npv = fsum(expected_terms)
+    except OverflowError as exc:
+        raise ValueError("Expected NPV exceeds the supported numeric range") from exc
+    if not isfinite(expected_npv):
+        raise ValueError("Expected NPV exceeds the supported numeric range")
+
+    deviations = [abs(result["npv"] - expected_npv) for result in scenario_results]
+    deviation_scale = max(deviations)
+    if deviation_scale == 0:
+        standard_deviation = 0.0
+    else:
+        # Normalize before squaring so valid large NPVs do not overflow just
+        # because the variance calculation squares their currency magnitudes.
+        scaled_variance = fsum(
+            result["probability"] * ((result["npv"] - expected_npv) / deviation_scale) ** 2
+            for result in scenario_results
+        )
+        standard_deviation = deviation_scale * sqrt(scaled_variance)
+        if not isfinite(standard_deviation):
+            raise ValueError("Scenario NPV standard deviation exceeds the supported numeric range")
     downside_probability = fsum(
         result["probability"] for result in scenario_results if result["npv"] < 0
     )
