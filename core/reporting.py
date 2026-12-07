@@ -1,6 +1,7 @@
 """PDF and Excel export helpers for feasibility model results."""
 
 from datetime import datetime
+import json
 from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -14,6 +15,8 @@ def _display(value, currency):
 
 def _excel_safe(value):
     """Prevent untrusted text from being interpreted as an Excel formula."""
+    if isinstance(value, (list, tuple, dict)):
+        value = json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
     if isinstance(value, str):
         first_non_whitespace = value.lstrip()[:1]
         if first_non_whitespace in ("=", "+", "-", "@"):
