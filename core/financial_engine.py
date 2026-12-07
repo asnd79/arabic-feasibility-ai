@@ -54,6 +54,8 @@ def _validated_cash_flows(cash_flows, name="cash_flows"):
 def calculate_npv(cash_flows: list, discount_rate: float):
     """Calculate NPV with log-scaled discounting to avoid power overflow."""
     cash_flows = _validated_cash_flows(cash_flows)
+    if not cash_flows:
+        raise ValueError("cash_flows must contain at least one period")
     _require_finite("discount_rate", discount_rate)
     if discount_rate <= -1:
         raise ValueError("Discount rate must be greater than -100%")
