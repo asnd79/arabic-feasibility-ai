@@ -53,7 +53,7 @@ Annual depreciation is applied only through the entered asset useful life. If th
 8. Annual free cash flow = NOPAT + depreciation − change in working capital.
 9. In the final year, add salvage proceeds and release the remaining working capital.
 
-Annual operating costs may now be escalated using a separate annual cost-growth assumption; the default is 0%, which preserves constant nominal costs. Revenue and cost growth are compounded independently. Tax losses are not carried forward and do not create tax refunds. Tax treatment of asset disposals, tax depreciation rules, jurisdiction-specific rules, inflation, price escalation beyond the entered growth assumptions, and replacement capex are not modeled. Salvage proceeds are added as cash proceeds without a tax adjustment.
+Annual operating costs may now be escalated using a separate annual cost-growth assumption; the default is 0%, which preserves constant nominal costs. Revenue and cost growth are compounded independently. Tax losses are not carried forward and do not create tax refunds. Tax treatment of asset disposals, tax depreciation rules, jurisdiction-specific rules, and inflation are not modeled. Optional replacement capex is deducted in the year entered; the model does not infer its depreciation tax shield. Salvage proceeds are added as cash proceeds without a tax adjustment.
 
 ## 6. Depreciation and loan schedule
 
@@ -76,7 +76,11 @@ Inputs are checked for type, range, and finite numeric values. JSON project file
 Before using outputs for financing or investment decisions, reconcile the model against independently prepared cash-flow schedules and have the assumptions reviewed by qualified finance, accounting, and tax professionals.
 
 
-## 8. Model review checklist
+## 8. Replacement capital expenditure
+
+The advanced model accepts an optional replacement_capex_by_year list/tuple with exactly one non-negative amount for each operating year. Each amount is deducted from that year's free cash flow. Omitted schedules default to zero for backward compatibility. Replacement assets are not automatically added to the depreciation basis, and their tax treatment must be reviewed locally.
+
+## 9. Model review checklist
 
 Before issuing a client-facing report:
 
