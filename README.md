@@ -28,7 +28,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Numeric range and overflow checks in financial calculations / التحقق من النطاقات العددية ومنع نتائج الفائض الحسابي
 - Evidence provenance and a curated Egypt/Saudi official-source registry with ingestion-readiness gates / توثيق الأدلة وسجل مصادر رسمية لمصر والسعودية وبوابات جاهزية استيراد البيانات
 - Explainable decision-readiness checklist with evidence freshness/coverage and explicit human-review boundaries / قائمة تحقق تفسيرية لجاهزية القرار مع تغطية الأدلة وحداثتها وحدود واضحة للمراجعة البشرية
-- Client PDF/Excel exports include probability-weighted scenario results and decision-readiness disclosures / تقارير PDF وExcel للعملاء تتضمن نتائج تحليل المخاطر المرجح وإفصاحات جاهزية القرار
+- Client PDF/Excel exports include probability-weighted scenario results, decision-readiness disclosures, and a bounded evidence/source register with provenance and reuse-license status / تقارير PDF وExcel للعملاء تتضمن نتائج تحليل المخاطر وإفصاحات الجاهزية وسجل أدلة ومصادر موثقاً ومحدود الحجم مع حالة إعادة الاستخدام
 - Published fictional customer-journey evaluation, calculated results, release caveats and current prototype score / توثيق تجربة عميل افتراضي ونتائج الحساب والتقييم الحالي وحدود جاهزية الإصدار
 
 ## Run locally | التشغيل محلياً
