@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "purpose": "Official-source discovery metadata only; not a live data feed, endorsement, or blanket reuse permission.",
+  "sources": [
+    {
+      "id": "EG-CAPMAS-NADA",
+      "country": "EG",
+      "publisher": "Central Agency for Public Mobilization and Statistics (CAPMAS)",
+      "name": "National Data Archive",
+      "url": "https://metadata.capmas.gov.eg/en/index.php/home",
+      "coverage": ["economic", "industry", "agriculture", "labor", "prices", "trade", "population"],
+      "access_mode": "catalog_and_dataset_level_access",
+      "license_status": "verify_each_dataset",
+      "live_api_verified": false,
+      "commercial_reuse_verified": false,
+      "analyst_action": "Inspect each dataset's access conditions, documentation, reference period, and reuse terms before inclusion."
+    },
+    {
+      "id": "SA-GASTAT-DB",
+      "country": "SA",
+      "publisher": "General Authority for Statistics (GASTAT)",
+      "name": "Statistical Database",
+      "url": "https://database.stats.gov.sa/home",
+      "coverage": ["economic", "labor", "population", "spatial", "resources"],
+      "access_mode": "open_data_portal_and_report_builder",
+      "license_status": "review_current_policy_and_indicator_specific_terms",
+      "live_api_verified": false,
+      "commercial_reuse_verified": false,
+      "analyst_action": "Review GASTAT use policy and any indicator-specific terms; preserve attribution and clearly mark modifications."
+    },
+    {
+      "id": "SA-OPEN-DATA-PORTAL",
+      "country": "SA",
+      "publisher": "Government of Saudi Arabia",
+      "name": "National Open Data Platform guidance",
+      "url": "https://my.gov.sa/en/content/open-Data",
+      "coverage": ["cross_sector"],
+      "access_mode": "portal_and_documented_api_guidance",
+      "license_status": "dataset_license_must_be_checked",
+      "live_api_verified": false,
+      "commercial_reuse_verified": false,
+      "analyst_action": "Use the API documentation and dataset metadata; verify each dataset's license and field definitions."
+    }
+  ]
+}
