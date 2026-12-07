@@ -173,7 +173,9 @@ def build_project_cash_flows(
         )
         tax = _require_finite_result("operating tax", max(0.0, ebit * tax_rate))
         nopat = ebit - tax
-        working_capital = revenue * working_capital_pct_revenue
+        working_capital = _require_finite_result(
+            "working capital", revenue * working_capital_pct_revenue
+        )
         change_in_working_capital = working_capital - previous_working_capital
         cash_flow = nopat + annual_depreciation - change_in_working_capital
         salvage_proceeds = salvage_value if year == project_years else 0.0
