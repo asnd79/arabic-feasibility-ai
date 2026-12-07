@@ -24,7 +24,7 @@ def _is_safe_http_url(value):
 
 
 def _display(value, currency):
-    if isinstance(value, (int, float)):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
         return f"{value:,.2f} {currency}"
     return str(value)
 
@@ -544,7 +544,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         para("القيمة" if is_ar else "Value"),
     ]]
     for label, value in summary.items():
-        summary_data.append([para(label), para(_display(value, currency) if isinstance(value, (int, float)) else value)])
+        summary_data.append([para(label), para(_display(value, currency) if isinstance(value, (int, float)) and not isinstance(value, bool) else value)])
     summary_table = Table(summary_data, colWidths=[85 * mm, 85 * mm], repeatRows=1)
     summary_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17365D")),
@@ -571,7 +571,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
                 if _is_safe_http_url(value):
                     cells.append(para_link(value))
                 else:
-                    cells.append(para(f"{value:,.2f}" if isinstance(value, (int, float)) else value))
+                    cells.append(para(f"{value:,.2f}" if isinstance(value, (int, float)) and not isinstance(value, bool) else value))
             data.append(cells)
         usable_width = A4[0] - 32 * mm
         col_width = usable_width / max(1, len(keys))
