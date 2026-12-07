@@ -64,9 +64,9 @@ SECTION_IDS = tuple(SECTION_DEFINITIONS)
 
 SECTION_SOURCE_TOPICS = {
     "market": ("demographics", "prices", "labor", "population", "business", "industry", "national_accounts"),
-    "technical": ("industrial_licensing", "industrial_laws", "factory_requirements", "industry"),
+    "technical": ("industrial_licensing", "industrial_laws", "factory_requirements", "industry", "environmental_impact_assessment", "environmental_permits", "environmental_guidelines", "environmental_licensing"),
     "operational": ("labor", "employment", "workforce", "industry", "business"),
-    "legal": ("investment_licensing", "investment_registration", "industrial_licensing", "labor_law", "taxation", "vat"),
+    "legal": ("investment_licensing", "investment_registration", "industrial_licensing", "labor_law", "taxation", "vat", "environmental_impact_assessment", "environmental_permits", "environmental_licensing"),
 }
 
 
