@@ -103,6 +103,15 @@ def _validated_values(values):
         cleaned[key] = value
     if "adv_replacement_capex" not in values:
         cleaned["adv_replacement_capex"] = ",".join(["0"] * cleaned["project_years"])
+    capex_tokens = [token.strip() for token in cleaned["adv_replacement_capex"].split(",")]
+    if len(capex_tokens) != cleaned["project_years"] or any(not token for token in capex_tokens):
+        raise ValueError("adv_replacement_capex must contain one amount per project year.")
+    try:
+        capex_values = [float(token) for token in capex_tokens]
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("adv_replacement_capex must contain finite numbers.") from exc
+    if any(not math.isfinite(value) or value < 0 for value in capex_values):
+        raise ValueError("adv_replacement_capex values must be finite and non-negative.")
     crop_payload = cleaned["mc_crop_plans_json"]
     try:
         crop_plans = json.loads(crop_payload, object_pairs_hook=_reject_duplicate_keys)
