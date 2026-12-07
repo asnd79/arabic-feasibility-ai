@@ -2,6 +2,7 @@ import json
 import streamlit as st
 
 from core.reporting import build_excel_report, build_pdf_report
+from core.source_catalog import find_sources, ingestion_readiness_report, load_source_registry
 from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
 from core.agriculture_model import calculate_agriculture_economics
 from core.multi_crop_agriculture import calculate_multi_crop_economics
@@ -145,9 +146,9 @@ if irr is None and irr_sign_changes > 1:
     )
 
 tabs = st.tabs(
-    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل"]
+    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل", "مصادر البيانات"]
     if is_ar else
-    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture"]
+    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture", "Data sources"]
 )
 
 with tabs[0]:
@@ -1047,6 +1048,105 @@ with tabs[8]:
         if is_ar else
         "This is an annual operating model. It does not infer crop rotation, planting calendars, water, soil, yield interactions, storage, post-harvest losses, price seasonality, taxes, financing, or capital expenditure."
     )
+
+with tabs[9]:
+    st.subheader("مصادر البيانات والأدلة" if is_ar else "Data sources and evidence")
+    st.caption(
+        "كتالوج أولي لمصادر مؤسسية رسمية. وجود المصدر لا يعني أن بياناته جرى استيرادها أو التحقق من صلاحية استخدامها التجاري."
+        if is_ar else
+        "An initial catalog of official institutional sources. Listing a source does not mean its datasets have been ingested or cleared for commercial reuse."
+    )
+    try:
+        source_registry = load_source_registry()
+        readiness = {
+            item["source_id"]: item
+            for item in ingestion_readiness_report(source_registry)
+        }
+        countries = ["الكل", "مصر", "السعودية"] if is_ar else ["All", "Egypt", "Saudi Arabia"]
+        country_choice = st.selectbox(
+            "الدولة" if is_ar else "Country",
+            countries,
+            key="source_country_filter",
+        )
+        country_code = (
+            None if country_choice in {"الكل", "All"}
+            else ("EG" if country_choice in {"مصر", "Egypt"} else "SA")
+        )
+        all_topics = sorted({
+            topic
+            for source in source_registry["sources"]
+            for topic in source["topics"]
+        })
+        topic_choice = st.selectbox(
+            "مجال البيانات" if is_ar else "Data topic",
+            (["كل المجالات"] if is_ar else ["All topics"]) + all_topics,
+            key="source_topic_filter",
+        )
+        topic_filter = None if topic_choice in {"كل المجالات", "All topics"} else topic_choice
+        visible_sources = find_sources(
+            source_registry,
+            country=country_code,
+            topic=topic_filter,
+        )
+        ready_count = sum(
+            1 for source in visible_sources
+            if readiness[source["source_id"]]["eligible"]
+        )
+        summary_cols = st.columns(3)
+        summary_cols[0].metric(
+            "المصادر المعروضة" if is_ar else "Sources shown",
+            len(visible_sources),
+        )
+        summary_cols[1].metric(
+            "جاهز للاستيراد" if is_ar else "Ingestion-ready",
+            ready_count,
+        )
+        summary_cols[2].metric(
+            "يحتاج تحققاً إضافياً" if is_ar else "Needs further verification",
+            len(visible_sources) - ready_count,
+        )
+        rows = []
+        for source in visible_sources:
+            status = readiness[source["source_id"]]
+            rows.append({
+                ("المؤسسة" if is_ar else "Institution"): source["institution"],
+                ("الدولة" if is_ar else "Country"): source["country"],
+                ("الموضوعات" if is_ar else "Topics"): ", ".join(source["topics"]),
+                ("حالة الوصول" if is_ar else "Access status"): source["endpoint_status"],
+                ("حالة الترخيص" if is_ar else "License status"): source["license_status"],
+                ("جاهزية الاستيراد" if is_ar else "Ingestion eligible"): (
+                    "نعم" if status["eligible"] else "لا"
+                ) if is_ar else ("Yes" if status["eligible"] else "No"),
+                ("رابط المصدر" if is_ar else "Source URL"): source["landing_page"],
+            })
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+        for source in visible_sources:
+            with st.expander(source["institution"]):
+                st.markdown(f"[{source['landing_page']}]({source['landing_page']})")
+                st.write(
+                    ("تاريخ آخر مراجعة للسجل: " if is_ar else "Registry last reviewed: ")
+                    + source["last_verified_on"]
+                )
+                st.write(source["verification_note"])
+                gate = readiness[source["source_id"]]
+                if gate["eligible"]:
+                    st.success("اجتاز بوابتي الوصول والترخيص." if is_ar else "Passed access and license gates.")
+                else:
+                    st.warning(
+                        "لم يُعتمد للاستيراد بعد: " + "، ".join(gate["reasons"])
+                        if is_ar else
+                        "Not approved for ingestion yet: " + ", ".join(gate["reasons"])
+                    )
+        st.info(
+            "لا توجد حتى الآن موصلات تجلب بيانات مباشرة من هذه الجهات. لا تستخدم أي رقم من هذا الكتالوج كمدخل سوقي؛ أدخل بيانات المشروع بعد التحقق من مصدرها وتاريخها ووحدتها."
+            if is_ar else
+            "No live data connectors are active yet. Do not use this catalog itself as market data; enter project figures only after verifying their source, date, and unit."
+        )
+    except (ValueError, OSError) as exc:
+        st.error(
+            f"تعذر تحميل سجل المصادر: {exc}" if is_ar else
+            f"Could not load the source registry: {exc}"
+        )
 
 with st.expander("الافتراضات والقيود" if is_ar else "Assumptions and limitations"):
     limitations = [
