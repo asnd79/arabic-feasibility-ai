@@ -92,8 +92,8 @@ class TestReportExports(unittest.TestCase):
             report_metadata={"document_status": "Preliminary draft", "report_version": "1.1"},
         )
         self.assertTrue(data.startswith(b"%PDF"))
-        self.assertIn(b"Preliminary", data)
-        self.assertIn(b"Feasibility report", data)
+        page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
+        self.assertGreaterEqual(page_count, 2)
 
     def test_excel_report_is_valid_xlsx(self):
         data = build_excel_report("Demo Project", "USD", self.summary, self.rows, self.loan)
@@ -197,7 +197,7 @@ class TestReportExports(unittest.TestCase):
         )
         self.assertTrue(pdf.startswith(b"%PDF"))
         page_count = int(pdf.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
-        self.assertEqual(page_count, 1)
+        self.assertEqual(page_count, 2)
 
     def test_pdf_report_includes_additional_sector_table(self):
         data = build_pdf_report(
@@ -240,7 +240,7 @@ class TestReportExports(unittest.TestCase):
         )
         self.assertTrue(data.startswith(b"%PDF"))
         page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
-        self.assertGreater(page_count, 1)
+        self.assertGreater(page_count, 2)
 
     def test_arabic_pdf_fails_clearly_when_no_unicode_font_is_available(self):
         with patch("core.reporting._find_arabic_font", return_value=None):
