@@ -15,7 +15,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - ROI, NPV, IRR and simple payback interpolated from cumulative cash flows / العائد على الاستثمار وصافي القيمة الحالية ومعدل العائد الداخلي وفترة الاسترداد البسيطة المحسوبة من التدفقات التراكمية
 - Annual cash-flow schedule and cumulative cash flow / جدول التدفقات النقدية والتدفق التراكمي
 - Break-even units using fixed cost, selling price and variable cost / نقطة التعادل بناءً على التكاليف الثابتة وسعر البيع والتكلفة المتغيرة
-- Optimistic, base and pessimistic scenarios plus probability-weighted expected NPV, downside probability, and NPV dispersion from user-defined cases / السيناريوهات المتفائلة والأساسية والمتحفظة، مع صافي القيمة الحالية المرجح بالاحتمالات واحتمال الخسارة وتشتت النتائج
+- Optimistic, base and pessimistic scenarios plus an interactive bilingual probability-weighted risk panel for expected NPV, downside probability, and NPV dispersion / السيناريوهات المتفائلة والأساسية والمتحفظة، مع لوحة تفاعلية ثنائية اللغة لتحليل NPV المرجح بالاحتمالات واحتمال الخسارة وتشتت النتائج
 - Monthly profit sensitivity and advanced project NPV sensitivity matrix for revenue and operating-cost shocks / تحليل حساسية الربح الشهري ومصفوفة حساسية NPV المتقدمة لتغير الإيرادات وتكاليف التشغيل
 - Arabic and English interface / واجهة عربية وإنجليزية
 - Advanced annual project cash flows with depreciation, operating tax, working capital, separate revenue and operating-cost growth assumptions, and a separate loan schedule / نموذج مالي متقدم للإهلاك والضرائب ورأس المال العامل وافتراضات مستقلة لنمو الإيرادات وتكاليف التشغيل وجدول قرض مستقل
