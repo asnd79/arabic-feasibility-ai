@@ -1,4 +1,5 @@
 ## Unreleased
+- Preserve the curated source registry ID on sourced evidence records and carry it into the claim-level PDF/Excel evidence trail.
 - Require current (not stale) source records to satisfy each study-topic evidence coverage check; stale citations remain visible but trigger a source gap.
 - Add an official-source picker to guided evidence entry; selecting a registered institution prefills its publisher, source page, update-frequency note, and conservative reuse-review status.
 - Persist structured study narratives, linked evidence IDs, and project country in validated versioned JSON project profiles, including import/restore support.
