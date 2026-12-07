@@ -8,6 +8,7 @@ assumption, with sourced inputs linked to canonical evidence records.
 from math import isfinite
 
 from core.evidence import SOURCED_TYPES, validate_evidence_record
+from core.evidence_quality import evaluate_evidence_record
 
 INPUT_TYPES = {"sourced", "client_input", "analyst_assumption"}
 
@@ -57,7 +58,9 @@ def calculate_market_sizing(method, inputs, currency, period, input_types,
 
     values = {key: _number(key, inputs[key]) for key in required}
     lineage = {}
+    evidence_review = {}
     sourced_count = 0
+    eligible_sourced_count = 0
     for metric in required:
         classification = input_types[metric]
         if classification not in INPUT_TYPES:
@@ -70,11 +73,16 @@ def calculate_market_sizing(method, inputs, currency, period, input_types,
         if classification == "sourced":
             if not record_ids:
                 raise ValueError(f"{metric} is labeled sourced but has no linked evidence")
+            metric_reviews = []
             for record_id in record_ids:
                 record = evidence_map.get(record_id)
                 if record is None or record["evidence_type"] not in SOURCED_TYPES:
                     raise ValueError(f"{metric} references missing or non-sourced evidence: {record_id}")
+                metric_reviews.append(evaluate_evidence_record(record))
+            evidence_review[metric] = metric_reviews
             sourced_count += 1
+            if all(item["eligible"] for item in metric_reviews):
+                eligible_sourced_count += 1
         elif record_ids:
             raise ValueError(f"{metric} has evidence links but is classified as {classification}")
         lineage[metric] = {"classification": classification, "evidence_ids": record_ids}
@@ -120,6 +128,8 @@ def calculate_market_sizing(method, inputs, currency, period, input_types,
         "formulas": formulas,
         "input_lineage": lineage,
         "sourced_input_coverage": sourced_count / len(required),
+        "eligible_sourced_input_coverage": eligible_sourced_count / len(required),
+        "evidence_review": evidence_review,
         "sourced_input_count": sourced_count,
         "input_count": len(required),
         "status": "analyst_estimate_human_review_required",
