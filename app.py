@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from core.evidence import EVIDENCE_TYPES, SOURCED_TYPES, validate_evidence_record
-from core.reporting import build_assumption_register_rows, build_excel_report, build_evidence_register_rows, build_pdf_report
+from core.reporting import build_assumption_register_rows, build_excel_report, build_evidence_register_rows, build_financial_interpretation_rows, build_pdf_report
 from core.source_catalog import find_sources, ingestion_readiness_report, load_source_registry
 from core.decision_readiness import REQUIRED_REVIEW_CHECKS, evaluate_decision_readiness
 from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
@@ -609,6 +609,37 @@ with tabs[4]:
             ]
         ]
         additional_report_tables = {manufacturing_title: manufacturing_rows}
+
+        interpretation_title = "قراءة المؤشرات وحدودها" if is_ar else "Indicator interpretation and boundaries"
+        additional_report_tables[interpretation_title] = build_financial_interpretation_rows(
+            adv_npv,
+            discount_rate_pct / 100,
+            irr=adv_irr,
+            payback_years=adv_payback,
+            minimum_dscr=(
+                financing_result["minimum_dscr"]
+                if financing_result is not None else None
+            ),
+            is_ar=is_ar,
+        )
+        limitations_title = "نطاق النموذج والقيود" if is_ar else "Model scope and limitations"
+        additional_report_tables[limitations_title] = (
+            [
+                {"البند": "الضرائب", "التوضيح": "نموذج مبسط وليس تشريعاً ضريبياً لدولة بعينها؛ لا يرحّل الخسائر الضريبية."},
+                {"البند": "الاسترداد", "التوضيح": "فترة الاسترداد المعروضة بسيطة وغير مخصومة."},
+                {"البند": "احتمالات المخاطر", "التوضيح": "احتمالات السيناريوهات مدخلات المستخدم وليست توقعات إحصائية."},
+                {"البند": "مصادر البيانات", "التوضيح": "تسجيل المصدر لا يعني التحقق المستقل من دقته أو ترخيص إعادة استخدامه."},
+                {"البند": "الاعتماد", "التوضيح": "النتائج لا تمثل موافقة تمويلية أو اعتماداً بنكياً أو رأياً قانونياً."},
+            ]
+            if is_ar else
+            [
+                {"Item": "Tax", "Limitation": "Simplified model, not jurisdiction-specific tax law; tax losses are not carried forward."},
+                {"Item": "Payback", "Limitation": "Displayed payback is simple and undiscounted."},
+                {"Item": "Risk probabilities", "Limitation": "Scenario probabilities are user inputs, not statistical forecasts."},
+                {"Item": "Data sources", "Limitation": "Registering a source does not independently verify accuracy or commercial reuse rights."},
+                {"Item": "Reliance", "Limitation": "Outputs are not financing approval, bank certification, or legal advice."},
+            ]
+        )
 
         # Keep user-entered assumptions separate from calculated outputs and
         # sourced evidence in the customer-facing report.
