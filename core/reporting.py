@@ -215,13 +215,25 @@ def _shape_arabic_text(value):
         ) from exc
 
 
+def _iter_text_values(value):
+    """Yield scalar text values from nested report data structures."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield from _iter_text_values(key)
+            yield from _iter_text_values(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _iter_text_values(item)
+    elif isinstance(value, str):
+        yield value
+
+
 def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True, additional_tables=None):
     """Create a bilingual-friendly PDF report and return its bytes.
 
-    Arabic export deliberately fails closed unless a Unicode Arabic-capable
-    font and both Arabic shaping dependencies are available. English export
-    can use ReportLab's built-in Helvetica font. This prevents silently
-    distributing a PDF whose Arabic text is disconnected or unreadable.
+    Any Arabic text, including customer evidence embedded in an English
+    report, requires a Unicode Arabic-capable font and both shaping
+    dependencies. English-only reports can use ReportLab's built-in Helvetica.
     """
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_LEFT, TA_RIGHT
@@ -234,19 +246,30 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     )
 
+    # Arabic can enter through customer-provided evidence even when the
+    # report interface is English. Detect it across all rendered content.
+    renderable_content = (
+        project_name, currency, summary, annual_rows, loan_rows,
+        additional_tables or {},
+    )
+    contains_arabic = any(
+        any("\\u0600" <= character <= "\\u06ff" for character in str(value))
+        for value in _iter_text_values(renderable_content)
+    )
+    needs_arabic = is_ar or contains_arabic
     font_name = "Helvetica"
-    font_path = _find_arabic_font() if is_ar else None
-    if is_ar and font_path is None:
+    font_path = _find_arabic_font() if needs_arabic else None
+    if needs_arabic and font_path is None:
         raise RuntimeError(
-            "No Arabic-capable Unicode font was found. Install DejaVu Sans "
-            "or configure an available Arabic font before exporting this PDF."
+            "Arabic text in this PDF requires an Arabic-capable Unicode font. "
+            "Install DejaVu Sans or configure an available Arabic font."
         )
     if font_path is not None:
         try:
             pdfmetrics.registerFont(TTFont("DejaVu", str(font_path)))
             font_name = "DejaVu"
         except Exception as exc:
-            if is_ar:
+            if needs_arabic:
                 raise RuntimeError(
                     f"Could not register the Arabic PDF font: {font_path}"
                 ) from exc
@@ -278,7 +301,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     )
 
     def para(value, style=body_style):
-        value = _shape_arabic_text(value) if is_ar else str(value)
+        value = _shape_arabic_text(value) if needs_arabic and any("\\u0600" <= character <= "\\u06ff" for character in str(value)) else str(value)
         return Paragraph(escape(value), style)
 
     story = [
