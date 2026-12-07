@@ -15,6 +15,27 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         app.run()
         self.assertFalse(app.exception, msg=str(app.exception))
 
+    def test_probability_weighted_risk_controls_render_in_english(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+
+        app.sidebar.selectbox[0].set_value("English")
+        app.run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertTrue(any(
+            "Probability-weighted risk analysis" in element.value
+            for element in app.subheader
+        ))
+        self.assertEqual(app.number_input(key="risk_probability_optimistic").value, 25)
+        self.assertEqual(app.number_input(key="risk_probability_base").value, 50)
+        self.assertEqual(app.number_input(key="risk_probability_pessimistic").value, 25)
+
+        app.number_input(key="risk_probability_base").set_value(40)
+        app.run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertTrue(any("must equal 100%" in element.value for element in app.warning))
+
     def test_multi_crop_tab_renders_and_calculates(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=15)
