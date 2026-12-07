@@ -14,7 +14,7 @@ class TestSourceRegistry(unittest.TestCase):
 
     def test_curated_registry_is_valid(self):
         result = validate_source_registry(self.registry)
-        self.assertEqual(len(result["sources"]), 10)
+        self.assertEqual(len(result["sources"]), 12)
 
     def test_validation_returns_a_defensive_copy(self):
         result = validate_source_registry(self.registry)
