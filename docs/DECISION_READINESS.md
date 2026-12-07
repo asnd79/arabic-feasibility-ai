@@ -31,3 +31,8 @@ A current record is not necessarily authoritative, representative, accurate, suf
 - No legal, regulatory, tax, engineering, or environmental compliance is confirmed.
 - No probability of success or investment return is inferred.
 - A `ready_for_human_review` result must never be displayed as investment approval or a recommendation to invest.
+
+
+## Client report inclusion
+
+The advanced PDF and Excel exports include the current decision-file readiness status, current/stale sourced-evidence counts, and the five review attestations held in the user session. Invalid evidence JSON is explicitly labelled as not evaluated. A ready status is exported as human-review-only and must not be presented as investment approval.
