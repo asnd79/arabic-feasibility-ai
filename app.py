@@ -1437,7 +1437,6 @@ with tabs[10]:
                     })
                     if evidence_license_url.strip():
                         new_record["license_terms_url"] = evidence_license_url.strip()
-                    })
                 normalized_record = validate_evidence_record(new_record)
                 existing_records.append(normalized_record)
                 st.session_state["decision_evidence_json"] = json.dumps(
