@@ -213,7 +213,7 @@ def build_assumption_register_rows(assumptions, is_ar=True):
     return rows
 
 
-def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None, additional_tables=None, report_metadata=None):
+def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None, additional_tables=None, report_metadata=None, is_ar=True):
     """Create a formatted workbook and return its bytes."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -221,16 +221,16 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
 
     workbook = Workbook()
     overview = workbook.active
-    overview.title = "الملخص المالي"
-    overview.append([_excel_safe("تقرير دراسة جدوى أولي"), _excel_safe(project_name)])
-    overview.append([_excel_safe("تاريخ الإنشاء"), _excel_safe(datetime.now().strftime("%Y-%m-%d %H:%M"))])
-    overview.append([_excel_safe("العملة"), _excel_safe(currency)])
+    overview.title = "الملخص المالي" if is_ar else "Financial summary"
+    overview.append([_excel_safe("تقرير دراسة جدوى أولي" if is_ar else "Preliminary feasibility report"), _excel_safe(project_name)])
+    overview.append([_excel_safe("تاريخ الإنشاء" if is_ar else "Generated at"), _excel_safe(datetime.now().strftime("%Y-%m-%d %H:%M"))])
+    overview.append([_excel_safe("العملة" if is_ar else "Currency"), _excel_safe(currency)])
     overview.append([])
-    overview.append(["المؤشر", "القيمة"])
+    overview.append(["المؤشر" if is_ar else "Metric", "القيمة" if is_ar else "Value"])
     for label, value in summary.items():
         overview.append([_excel_safe(label), _excel_safe(value)])
 
-    cash = workbook.create_sheet("التدفقات النقدية")
+    cash = workbook.create_sheet("التدفقات النقدية" if is_ar else "Cash flows")
     if annual_rows:
         headers = list(annual_rows[0].keys())
         cash.append([_excel_safe(value) for value in headers])
@@ -238,7 +238,7 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
             cash.append([_excel_safe(row.get(key)) for key in headers])
 
     if loan_rows:
-        loan = workbook.create_sheet("جدول القرض")
+        loan = workbook.create_sheet("جدول القرض" if is_ar else "Loan schedule")
         headers = list(loan_rows[0].keys())
         loan.append([_excel_safe(value) for value in headers])
         for row in loan_rows:
@@ -267,12 +267,12 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
     if report_metadata is not None and not isinstance(report_metadata, dict):
         raise ValueError("report_metadata must be a dictionary")
     if report_metadata:
-        metadata_sheet = workbook.create_sheet("بيانات التقرير")
-        metadata_sheet.sheet_view.rightToLeft = True
-        metadata_sheet.append(["بيانات الوثيقة", "القيمة"])
-        metadata_sheet.append(["اسم المشروع", _excel_safe(project_name)])
-        metadata_sheet.append(["العملة", _excel_safe(currency)])
-        metadata_sheet.append(["تاريخ الإنشاء", datetime.now().strftime("%Y-%m-%d %H:%M")])
+        metadata_sheet = workbook.create_sheet("بيانات التقرير" if is_ar else "Report metadata")
+        metadata_sheet.sheet_view.rightToLeft = is_ar
+        metadata_sheet.append(["بيانات الوثيقة" if is_ar else "Document metadata", "القيمة" if is_ar else "Value"])
+        metadata_sheet.append(["اسم المشروع" if is_ar else "Project", _excel_safe(project_name)])
+        metadata_sheet.append(["العملة" if is_ar else "Currency", _excel_safe(currency)])
+        metadata_sheet.append(["تاريخ الإنشاء" if is_ar else "Generated at", datetime.now().strftime("%Y-%m-%d %H:%M")])
         for key, value in report_metadata.items():
             metadata_sheet.append([_excel_safe(key), _excel_safe(value)])
         metadata_sheet.freeze_panes = "A2"
@@ -289,10 +289,10 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
 
     for sheet in workbook.worksheets:
         sheet.sheet_view.rightToLeft = True
-        header_row = 5 if sheet.title == "الملخص المالي" else 1
+        header_row = 5 if sheet.title in {"الملخص المالي", "Financial summary"} else 1
         sheet.freeze_panes = f"A{header_row + 1}"
 
-        if sheet.title == "الملخص المالي":
+        if sheet.title in {"الملخص المالي", "Financial summary"}:
             for cell in sheet[1]:
                 cell.font = Font(bold=True, size=14, color="17365D")
                 cell.alignment = Alignment(horizontal="right", vertical="center")
