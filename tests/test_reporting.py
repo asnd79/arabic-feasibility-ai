@@ -6,10 +6,15 @@ from unittest.mock import patch
 
 from openpyxl import load_workbook
 
-from core.reporting import build_evidence_register_rows, build_excel_report, build_pdf_report, _shape_arabic_text, _is_safe_http_url
+from core.reporting import _display, build_evidence_register_rows, build_excel_report, build_pdf_report, _shape_arabic_text, _is_safe_http_url
 
 
 class TestReportExports(unittest.TestCase):
+    def test_boolean_values_are_not_formatted_as_currency(self):
+        self.assertEqual(_display(True, "USD"), "True")
+        self.assertEqual(_display(False, "EGP"), "False")
+        self.assertEqual(_display(1250.5, "USD"), "1,250.50 USD")
+
     def setUp(self):
         self.summary = {"NPV": 1250.5, "IRR": "18.2%", "Project life": "3 years"}
         self.rows = [{"year": 1, "revenue": 10000.0, "free_cash_flow": 2500.0}]
