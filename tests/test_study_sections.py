@@ -83,6 +83,11 @@ class TestEvidenceLinkedStudySections(unittest.TestCase):
         old = dict(self.evidence[0], publication_date="2024-01-01", retrieved_at="2026-06-02T10:00:00Z")
         result = evaluate_study_sections(self.sections, [old], as_of=date(2026, 6, 10), max_age_days=365)
         self.assertTrue(all(item["stale_evidence_ids"] == ["SRC-1"] for item in result["sections"].values()))
+        self.assertTrue(all(item["sourced_fields"] == 0 for item in result["sections"].values()))
+        self.assertTrue(all(
+            len(item["missing_evidence_fields"]) == item["required_fields"]
+            for item in result["sections"].values()
+        ))
 
     def test_duplicate_record_ids_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "Duplicate evidence record_id"):
