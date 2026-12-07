@@ -463,9 +463,9 @@ with tabs[4]:
         )
 
     st.warning(
-        "تنبيه: نموذج الضريبة مبسط، ولا يرحّل الخسائر الضريبية بين السنوات، ولا يمثل تشريعاً ضريبياً لدولة بعينها. فترة الاسترداد البسيطة محسوبة من التدفقات النقدية التراكمية مع استيفاء الجزء من سنة الاسترداد، ولا تخصم التدفقات بمعدل الخصم."
+        "تنبيه: نموذج الضريبة مبسط، ولا يرحّل الخسائر الضريبية بين السنوات، ولا يحسب ضريبة التصرف في الأصل أو قواعد الإهلاك الضريبية المحلية، ولا يمثل تشريعاً ضريبياً لدولة بعينها. يتوقف الإهلاك بعد العمر الإنتاجي المدخل للأصل. فترة الاسترداد بسيطة وغير مخصومة."
         if is_ar else
-        "Note: taxation is simplified, tax losses are not carried forward, and this is not a country-specific tax model. Simple payback uses cumulative undiscounted cash flows and interpolates within the recovery year."
+        "Note: taxation is simplified; tax losses are not carried forward; disposal taxes and jurisdiction-specific tax depreciation are not modeled. Depreciation stops after the entered asset useful life. This is not a country-specific tax model. Payback is simple and undiscounted."
     )
 
     if advanced_result is not None:
