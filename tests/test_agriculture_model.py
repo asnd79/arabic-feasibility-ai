@@ -115,6 +115,7 @@ class TestAgricultureModel(unittest.TestCase):
             cultivated_area_hectares=1,
             yield_tonnes_per_hectare_per_cycle=1,
             selling_price_per_tonne=1e-308,
+            variable_costs_per_hectare_per_cycle={},
             annual_fixed_costs=1e308,
         )
         with self.assertRaises(ValueError):
