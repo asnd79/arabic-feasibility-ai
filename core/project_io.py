@@ -47,7 +47,10 @@ PROJECT_FIELDS = {
     "mc_crop_count": ("int", 2, 1, 12),
     "mc_available_land": ("float", 100.0, 0, 1e15),
     "mc_shared_fixed": ("float", 20000.0, 0, 1e15),
-    "mc_crop_plans_json": ("str", "[]", 2, 24000),\n    "study_country_code": ("str", "EG", 2, 2),\n    "study_sections_json": ("str", "{}", 2, 80000),\n    "decision_evidence_json": ("str", "[]", 2, 80000),
+    "mc_crop_plans_json": ("str", "[]", 2, 24000),
+    "study_country_code": ("str", "EG", 2, 2),
+    "study_sections_json": ("str", "{}", 2, 80000),
+    "decision_evidence_json": ("str", "[]", 2, 80000),
 }
 
 
