@@ -15,7 +15,7 @@ def _display(value, currency):
 def _excel_safe(value):
     """Prevent untrusted text from being interpreted as an Excel formula."""
     if isinstance(value, str):
-        first_non_whitespace = value.lstrip(" \t\r\n")[:1]
+        first_non_whitespace = value.lstrip()[:1]
         if first_non_whitespace in ("=", "+", "-", "@"):
             return "'" + value
     return value
