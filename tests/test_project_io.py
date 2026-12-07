@@ -40,6 +40,12 @@ class TestProjectProfiles(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     export_project({"adv_replacement_capex": schedule})
 
+    def test_invalid_stress_scenario_json_is_rejected(self):
+        for payload in ("{bad json", "{}", '[{"name":"x","name":"y"}]'):
+            with self.subTest(payload=payload):
+                with self.assertRaises(ValueError):
+                    export_project({"adv_stress_scenarios_json": payload})
+
     def test_multi_crop_inputs_round_trip_and_validate(self):
         import json
         plans = [
