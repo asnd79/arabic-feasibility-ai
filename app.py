@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from core.evidence import EVIDENCE_TYPES, SOURCED_TYPES, validate_evidence_record
-from core.reporting import build_excel_report, build_evidence_register_rows, build_pdf_report
+from core.reporting import build_assumption_register_rows, build_excel_report, build_evidence_register_rows, build_pdf_report
 from core.source_catalog import find_sources, ingestion_readiness_report, load_source_registry
 from core.decision_readiness import REQUIRED_REVIEW_CHECKS, evaluate_decision_readiness
 from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
@@ -609,6 +609,37 @@ with tabs[4]:
             ]
         ]
         additional_report_tables = {manufacturing_title: manufacturing_rows}
+
+        # Keep user-entered assumptions separate from calculated outputs and
+        # sourced evidence in the customer-facing report.
+        report_assumptions = {
+            ("مدة المشروع" if is_ar else "Project life"): f"{int(project_years)} " + ("سنوات" if is_ar else "years"),
+            ("الاستثمار المبدئي" if is_ar else "Initial investment"): fmt_money(initial_investment, currency),
+            ("إيرادات السنة الأولى" if is_ar else "Year 1 revenue"): fmt_money(adv_revenue, currency),
+            ("تكاليف التشغيل للسنة الأولى" if is_ar else "Year 1 operating costs"): fmt_money(adv_costs, currency),
+            ("نمو الإيرادات السنوي" if is_ar else "Annual revenue growth"): f"{adv_growth_pct:.2f}%",
+            ("نمو تكاليف التشغيل السنوي" if is_ar else "Annual operating cost growth"): f"{adv_cost_growth_pct:.2f}%",
+            ("رأس المال العامل كنسبة من الإيرادات" if is_ar else "Working capital as % of revenue"): f"{adv_wc_pct:.2f}%",
+            ("معدل الضريبة المفترض" if is_ar else "Assumed tax rate"): f"{adv_tax_pct:.2f}%",
+            ("القيمة التخريدية" if is_ar else "Salvage value"): fmt_money(adv_salvage, currency),
+            ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
+        }
+        if loan_principal > 0:
+            report_assumptions.update({
+                ("أصل القرض" if is_ar else "Loan principal"): fmt_money(loan_principal, currency),
+                ("معدل فائدة القرض السنوي" if is_ar else "Annual loan interest rate"): f"{loan_rate_pct:.2f}%",
+                ("مدة القرض" if is_ar else "Loan term"): f"{int(loan_term)} " + ("سنوات" if is_ar else "years"),
+            })
+        if risk_result is not None:
+            for scenario_key in ("optimistic", "base", "pessimistic"):
+                report_assumptions[
+                    (f"احتمال السيناريو {scenario_names[scenario_key]}" if is_ar
+                     else f"{scenario_names[scenario_key]} scenario probability")
+                ] = f"{probability_values[scenario_key]:.0f}%"
+        assumptions_title = "سجل الافتراضات والمدخلات" if is_ar else "Assumptions and user inputs"
+        additional_report_tables[assumptions_title] = build_assumption_register_rows(
+            report_assumptions, is_ar=is_ar
+        )
         if risk_result is not None:
             risk_title = "تحليل المخاطر المرجح" if is_ar else "Probability-weighted risk analysis"
             additional_report_tables[risk_title] = [
