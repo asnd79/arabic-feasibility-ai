@@ -101,6 +101,29 @@ class TestReportExports(unittest.TestCase):
         self.assertFalse(workbook["Financial summary"].sheet_view.rightToLeft)
         self.assertEqual(workbook["Financial summary"]["A5"].value, "Metric")
 
+    def test_evidence_register_includes_official_source_registry_id(self):
+        record = {
+            "record_id": "E-1",
+            "source_id": "eg_gafi",
+            "claim": "Investment licensing guidance",
+            "value": "Official entry page",
+            "unit": "reference",
+            "geography": "Egypt",
+            "evidence_type": "verified_observation",
+            "confidence": 0.8,
+            "source_url": "https://www.gafi.gov.eg/",
+            "publisher": "GAFI",
+            "publication_date": "2026-06-01",
+            "retrieved_at": "2026-06-02T10:00:00Z",
+            "update_frequency": "As amended",
+            "license_status": "terms_review_required",
+        }
+        rows = build_evidence_register_rows([record], is_ar=False)
+        self.assertTrue(any(
+            row["Field"] == "Source registry ID" and row["Details"] == "eg_gafi"
+            for row in rows
+        ))
+
     def test_evidence_source_urls_are_clickable_in_pdf_and_excel(self):
         source_url = "https://example.com/research/market-data"
         tables = {
