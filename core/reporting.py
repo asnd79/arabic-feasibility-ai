@@ -56,7 +56,8 @@ def build_evidence_register_rows(records, is_ar=True, max_records=25):
         raise ValueError("max_records must be an integer between 1 and 500.")
 
     field_labels = {
-        "record_id": ("معرّف السجل", "Record ID"),\n        "source_id": ("معرّف الجهة في دليل المصادر", "Source registry ID"),
+        "record_id": ("معرّف السجل", "Record ID"),
+        "source_id": ("معرّف الجهة في دليل المصادر", "Source registry ID"),
         "evidence_type": ("نوع الدليل", "Evidence type"),
         "claim": ("الادعاء أو المعلومة", "Claim"),
         "value": ("القيمة", "Value"),
