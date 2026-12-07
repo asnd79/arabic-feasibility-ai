@@ -74,7 +74,7 @@ def _text(value, field):
     if not isinstance(value, str):
         raise ValueError(f"{field} must be text.")
     value = value.strip()
-    if any(ord(char) < 32 and char not in "\\n\\t" for char in value):
+    if any(ord(char) < 32 and char not in "\n\t" for char in value):
         raise ValueError(f"{field} contains control characters.")
     return value
 
