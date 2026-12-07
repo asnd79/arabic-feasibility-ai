@@ -29,6 +29,11 @@ from core.financial_engine import (
 )
 from core.scenarios import compare_scenarios
 from core.evidence_quality import assess_study_quality
+from core.study_sections import (
+    evaluate_study_sections,
+    build_study_section_summary_rows,
+    build_study_section_detail_rows,
+)
 from core.sensitivity import calculate_project_npv_sensitivity, calculate_sensitivity
 
 st.set_page_config(
@@ -1084,7 +1089,12 @@ with tabs[9]:
     evidence_json = st.text_area(
         "سجل الأدلة بصيغة JSON (قائمة سجلات)" if is_ar else "Evidence register JSON (list of records)",
         value="[]", height=180, key="quality_evidence_json",
-        help='Required per record: record_id, title, publisher, url, geography, metric, unit, reference_period, published_date, retrieved_date, license, source_access_checked, methodology_reviewed, license_reviewed.',
+        help='Use the canonical evidence schema: record_id, claim, value, unit, geography, evidence_type, confidence, source_url, publisher, publication_date, retrieved_at, update_frequency, license_status; optionally source_id, license_terms_url, source_access_checked, methodology_reviewed, license_reviewed.',
+    )
+    sections_json = st.text_area(
+        "محتوى أقسام الدراسة وروابط الأدلة بصيغة JSON" if is_ar else "Study section narratives and evidence links JSON",
+        value="{}", height=220, key="quality_sections_json",
+        help='Each section (market, technical, operational, legal) contains responses and evidence_by_field. See docs/FEASIBILITY_STUDY_SECTIONS.md for required field IDs.',
     )
     tax_profile_json = st.text_area(
         "ملف الضريبة المحلي بصيغة JSON" if is_ar else "Country tax profile JSON",
@@ -1092,33 +1102,22 @@ with tabs[9]:
         help='Required: jurisdiction (EG or SA), tax_rate, tax_basis, effective_from, source_title, source_publisher, source_url, reviewed_by, reviewed_on. Do not enter an unverified rate.',
     )
     st.markdown("**حالة أقسام الدراسة**" if is_ar else "**Study section review status**")
-    section_statuses = {}
-    section_labels = {
-        "market": "السوق" if is_ar else "Market",
-        "technical": "الفنية" if is_ar else "Technical",
-        "operational": "التشغيلية" if is_ar else "Operational",
-        "legal": "القانونية والتنظيمية" if is_ar else "Legal and regulatory",
-        "financial": "المالية" if is_ar else "Financial",
-    }
-    status_options = ["not_started", "draft", "evidence_linked"]
-    status_names = {
-        "not_started": "لم يبدأ" if is_ar else "Not started",
-        "draft": "مسودة / غير موثق" if is_ar else "Draft / unsubstantiated",
-        "evidence_linked": "مرتبط بأدلة (يتطلب مراجعة)" if is_ar else "Evidence-linked (review required)",
-    }
-    status_cols = st.columns(2)
-    for index, (section, label) in enumerate(section_labels.items()):
-        with status_cols[index % 2]:
-            selected = st.selectbox(
-                label, status_options,
-                format_func=lambda value: status_names[value],
-                key=f"quality_status_{section}",
-            )
-            section_statuses[section] = selected
+    financial_reviewed = st.checkbox(
+        "تمت مراجعة النموذج المالي وربط الافتراضات الجوهرية بمستندات" if is_ar else
+        "Financial model reviewed and material assumptions reconciled to supporting evidence",
+        key="quality_financial_reviewed",
+    )
     if st.button("تقييم جودة ملف الدراسة" if is_ar else "Assess study quality", key="run_quality_assessment"):
         try:
             evidence_records = json.loads(evidence_json)
             tax_profile = json.loads(tax_profile_json)
+            study_sections = json.loads(sections_json)
+            section_evaluation = evaluate_study_sections(study_sections, evidence_records)
+            section_statuses = {
+                section: item["status"]
+                for section, item in section_evaluation["sections"].items()
+            }
+            section_statuses["financial"] = "evidence_linked" if financial_reviewed else "draft"
             assessment = assess_study_quality(
                 evidence_records,
                 tax_profile=tax_profile if tax_profile else None,
@@ -1135,6 +1134,10 @@ with tabs[9]:
             st.write("**الملاحظات المانعة**" if is_ar else "**Blocking issues**")
             st.write(assessment["blocking_issues"] or ["لا توجد موانع آلية؛ ما زالت المراجعة البشرية إلزامية." if is_ar else "No automated blockers; human review remains mandatory."])
             st.dataframe(assessment["evidence_results"], use_container_width=True, hide_index=True)
+            st.markdown("**ملخص أقسام الدراسة**" if is_ar else "**Study section summary**")
+            section_summary_rows = build_study_section_summary_rows(section_evaluation, is_ar=is_ar)
+            section_detail_rows = build_study_section_detail_rows(section_evaluation, is_ar=is_ar)
+            st.dataframe(section_summary_rows, use_container_width=True, hide_index=True)
             qa_summary = {
                 ("حالة البوابة" if is_ar else "Gate status"): assessment["decision"],
                 ("عدد الأدلة" if is_ar else "Evidence records"): assessment["evidence_count"],
@@ -1146,7 +1149,11 @@ with tabs[9]:
             qa_pdf = build_pdf_report(
                 st.session_state.get("report_project_name", "مشروعي" if is_ar else "My project"),
                 currency, qa_summary, [], is_ar=is_ar,
-                additional_tables={("سجل الأدلة" if is_ar else "Evidence register"): assessment["evidence_results"]},
+                additional_tables={
+                    ("سجل الأدلة" if is_ar else "Evidence register"): assessment["evidence_results"],
+                    ("ملخص الأقسام" if is_ar else "Section summary"): section_summary_rows,
+                    ("تفاصيل الأقسام والأدلة" if is_ar else "Section narratives and evidence"): section_detail_rows,
+                },
             )
             qa_excel = build_excel_report(
                 st.session_state.get("report_project_name", "مشروعي" if is_ar else "My project"),
