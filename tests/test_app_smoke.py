@@ -69,6 +69,14 @@ class TestStreamlitAppSmoke(unittest.TestCase):
             for element in app.error
         ))
 
+    def test_advanced_client_pdf_and_excel_exports_are_available(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=20)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        labels = [button.label for button in app.get("download_button")]
+        self.assertIn("تنزيل تقرير PDF", labels)
+        self.assertIn("تنزيل ملف Excel", labels)
+
     def test_multi_crop_tab_renders_and_calculates(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=15)
