@@ -176,3 +176,6 @@ Multi-crop assumptions are included in version 2 project JSON exports and restor
 ## Evidence quality and country review gates
 
 The project includes a provenance validation layer (core/evidence_quality.py) and official-source discovery metadata (data/source_registry.json). These tools do not fetch or certify data. Dataset-level access, methodology, freshness, and reuse terms must be checked by an analyst. Egypt and Saudi tax profiles are deliberately not pre-populated with statutory rates; they require a dated, sourced, human-reviewed profile. See docs/EVIDENCE_QUALITY_AND_COUNTRY_REVIEW.md.
+
+
+Additional reliability modules: core/evidence.py, core/evidence_quality.py, core/study_sections.py, core/market_sizing.py, and core/risk_analysis.py. See docs/EVIDENCE_QUALITY_AND_COUNTRY_REVIEW.md and docs/MARKET_SIZING_AND_COMMERCIAL_READINESS.md for limits and review gates.
