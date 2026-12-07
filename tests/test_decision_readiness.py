@@ -19,6 +19,8 @@ class TestDecisionReadiness(unittest.TestCase):
             "publisher": "Example Statistics Agency",
             "publication_date": "2026-01-01",
             "retrieved_at": "2026-02-01T10:00:00Z",
+            "update_frequency": "unknown",
+            "license_status": "not_reviewed",
         }
 
     def test_all_checks_and_current_source_are_ready_for_human_review(self):
