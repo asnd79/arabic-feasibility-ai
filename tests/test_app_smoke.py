@@ -85,6 +85,37 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         self.assertIn("What claim does this evidence support?", english_labels)
         self.assertIn("Value", english_labels)
 
+    def test_full_study_sections_tab_renders_in_arabic_and_english(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=25)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertTrue(any(
+            "أقسام دراسة الجدوى وربط الادعاءات بالأدلة" in element.value
+            for element in app.subheader
+        ))
+        self.assertTrue(any(
+            "مصادر رسمية مقترحة للاستكشاف" in element.value
+            for element in app.markdown
+        ))
+
+        app.text_area(key="study_market_target_customers_response").set_value(
+            "تحليل تجريبي لشريحة العملاء المستهدفة"
+        )
+        app.run(timeout=25)
+        self.assertFalse(app.exception, msg=str(app.exception))
+
+        app.sidebar.selectbox[0].set_value("English")
+        app.run(timeout=25)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertTrue(any(
+            "Feasibility study sections and claim-level evidence" in element.value
+            for element in app.subheader
+        ))
+        self.assertTrue(any(
+            "Suggested official sources to explore" in element.value
+            for element in app.markdown
+        ))
+
     def test_advanced_client_pdf_and_excel_exports_are_available(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=20)
