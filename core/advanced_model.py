@@ -110,6 +110,7 @@ def build_project_cash_flows(
     annual_revenue_growth: float = 0.0,
     salvage_value: float = 0.0,
     annual_operating_cost_growth: float = 0.0,
+    depreciation_years: int = None,
 ) -> Dict[str, list]:
     """Build annual unlevered project cash flows after operating tax.
 
@@ -131,6 +132,11 @@ def build_project_cash_flows(
     for name, value in inputs.items():
         _require_finite(name, value)
     _require_positive_years("project_years", project_years)
+    if depreciation_years is not None:
+        _require_positive_years("depreciation_years", depreciation_years)
+    effective_depreciation_years = (
+        project_years if depreciation_years is None else depreciation_years
+    )
     if initial_investment < 0 or annual_revenue < 0 or annual_operating_costs < 0:
         raise ValueError("Investment, revenue, and operating costs cannot be negative")
     if annual_depreciation < 0 or salvage_value < 0:
@@ -167,9 +173,12 @@ def build_project_cash_flows(
         except OverflowError as exc:
             raise ValueError("project operating costs exceed the supported numeric range") from exc
         _require_finite_result("project operating costs", operating_costs)
+        year_depreciation = (
+            annual_depreciation if year <= effective_depreciation_years else 0.0
+        )
         ebit = _require_finite_result(
             "earnings before interest and taxes",
-            revenue - operating_costs - annual_depreciation,
+            revenue - operating_costs - year_depreciation,
         )
         tax = _require_finite_result("operating tax", max(0.0, ebit * tax_rate))
         nopat = ebit - tax
@@ -177,7 +186,7 @@ def build_project_cash_flows(
             "working capital", revenue * working_capital_pct_revenue
         )
         change_in_working_capital = working_capital - previous_working_capital
-        cash_flow = nopat + annual_depreciation - change_in_working_capital
+        cash_flow = nopat + year_depreciation - change_in_working_capital
         salvage_proceeds = salvage_value if year == project_years else 0.0
         working_capital_release = working_capital if year == project_years else 0.0
         cash_flow = _require_finite_result(
@@ -188,7 +197,7 @@ def build_project_cash_flows(
             "year": year,
             "revenue": revenue,
             "operating_costs": operating_costs,
-            "depreciation": annual_depreciation,
+            "depreciation": year_depreciation,
             "ebit": ebit,
             "tax": tax,
             "nopat": nopat,
