@@ -302,6 +302,15 @@ class TestReportExports(unittest.TestCase):
         self.assertTrue(data.startswith(b"%PDF"))
         self.assertTrue(any(arabic_cell in str(call.args[0]) for call in shape_text.call_args_list))
 
+    def test_english_pdf_detects_arabic_document_metadata(self):
+        with patch("core.reporting._find_arabic_font", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "Arabic-capable Unicode font"):
+                build_pdf_report(
+                    "Factory project", "EGP", {"NPV": 1000}, [],
+                    is_ar=False,
+                    report_metadata={"اسم العميل": "شركة تجريبية"},
+                )
+
     def test_english_pdf_without_arabic_uses_helvetica_path(self):
         with patch("core.reporting._find_arabic_font", side_effect=AssertionError("font lookup not needed")):
             data = build_pdf_report("English study", "USD", {"NPV": 1000}, [], is_ar=False)
