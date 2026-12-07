@@ -27,6 +27,26 @@ class TestEvidenceProvenance(unittest.TestCase):
         self.assertEqual(record["confidence"], 0.95)
         self.assertEqual(record["geography"], "Egypt")
 
+    def test_source_registry_id_is_preserved_for_sourced_records(self):
+        record = self.sourced_record()
+        record["source_id"] = "eg_gafi"
+        normalized = validate_evidence_record(record)
+        self.assertEqual(normalized["source_id"], "eg_gafi")
+
+    def test_source_registry_id_is_rejected_for_user_inputs(self):
+        record = {
+            "record_id": "INPUT-1",
+            "source_id": "eg_gafi",
+            "claim": "Client estimate",
+            "value": 10,
+            "unit": "units",
+            "geography": "Egypt",
+            "evidence_type": "user_input",
+            "confidence": 0.5,
+        }
+        with self.assertRaisesRegex(ValueError, "source_id"):
+            validate_evidence_record(record)
+
     def test_sourced_record_requires_traceable_metadata(self):
         for field in ("source_url", "publisher", "publication_date", "retrieved_at", "update_frequency", "license_status"):
             with self.subTest(field=field):
