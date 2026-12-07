@@ -7,7 +7,7 @@ from xml.sax.saxutils import escape
 
 
 def _display(value, currency):
-    if isinstance(value, (int, float)):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
         return f"{value:,.2f} {currency}"
     return str(value)
 
@@ -185,7 +185,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         para("القيمة" if is_ar else "Value"),
     ]]
     for label, value in summary.items():
-        summary_data.append([para(label), para(_display(value, currency) if isinstance(value, (int, float)) else value)])
+        summary_data.append([para(label), para(_display(value, currency) if isinstance(value, (int, float)) and not isinstance(value, bool) else value)])
     summary_table = Table(summary_data, colWidths=[85 * mm, 85 * mm], repeatRows=1)
     summary_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17365D")),
@@ -206,7 +206,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         keys = list(rows[0].keys())
         data = [[para(key) for key in keys]]
         for row in rows:
-            data.append([para(f"{row.get(key, ''):,.2f}" if isinstance(row.get(key), (int, float)) else row.get(key, "")) for key in keys])
+            data.append([para(f"{row.get(key, ''):,.2f}" if isinstance(row.get(key), (int, float)) and not isinstance(row.get(key), bool) else row.get(key, "")) for key in keys])
         usable_width = A4[0] - 32 * mm
         col_width = usable_width / max(1, len(keys))
         table = Table(data, colWidths=[col_width] * len(keys), repeatRows=1)
