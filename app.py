@@ -1735,8 +1735,9 @@ with tabs[11]:
                 }
                 if suggested:
                     for source in suggested.values():
+                        source_entry_url = source.get("data_page") or source["landing_page"]
                         st.markdown(
-                            f'- [{source["institution"]}]({source["landing_page"]}) · '
+                            f'- [{source["institution"]}]({source_entry_url}) · '
                             f'{source["endpoint_status"]} · {source["license_status"]}'
                         )
                 else:
