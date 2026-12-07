@@ -44,6 +44,16 @@ class TestProbabilityWeightedRiskAnalysis(unittest.TestCase):
         self.assertEqual(result["expected_npv"], 0.0)
         self.assertTrue(math.isclose(result["npv_standard_deviation"], 1e308, rel_tol=1e-12))
 
+    def test_extreme_opposite_sign_npvs_keep_finite_weighted_dispersion(self):
+        scenarios = [
+            {"name": "positive", "probability": 0.1, "cash_flows": [1e308, 0]},
+            {"name": "negative", "probability": 0.9, "cash_flows": [-1e308, 0]},
+        ]
+        result = analyze_probability_weighted_scenarios(scenarios, 0.0)
+        self.assertTrue(math.isfinite(result["npv_standard_deviation"]))
+        self.assertTrue(math.isclose(result["expected_npv"], -8e307, rel_tol=1e-12))
+        self.assertTrue(math.isclose(result["npv_standard_deviation"], 6e307, rel_tol=1e-12))
+
     def test_rejects_probabilities_that_do_not_sum_to_one(self):
         invalid = [
             {"name": "a", "probability": 0.4, "cash_flows": [-100, 80]},
