@@ -11,9 +11,9 @@ Every market or technical data point should record:
 - Stable record ID, title, publisher, URL, geography, metric, unit, and reference period.
 - Publication date and retrieval date.
 - Dataset-specific license / reuse terms.
-- Explicit analyst attestations that source access, methodology, and licensing were checked.
+- Explicit analyst attestations that source access, methodology, and licensing were checked. The canonical record uses source_access_checked, methodology_reviewed, and license_reviewed booleans; all three must be true for the quality gate. Reuse eligibility also requires license_status to be open_license_verified or permission_granted. A 'terms_review_required' label is not sufficient.
 
-The default freshness window is 730 days and is configurable per assessment. This is a screening threshold, not a universal rule: structural datasets and legal texts may require different review cycles. Do not silently refresh dates or count a catalog page as the dataset itself.
+The quality gate uses a default 730-day publication-age screening window; claim-linked study sections use a more conservative 365-day default. Both are configurable in the underlying functions and are screening thresholds, not universal rules. This is a screening threshold, not a universal rule: structural datasets and legal texts may require different review cycles. Do not silently refresh dates or count a catalog page as the dataset itself.
 
 ## Egypt and Saudi source discovery
 
