@@ -62,6 +62,13 @@ SECTION_DEFINITIONS = {
 
 SECTION_IDS = tuple(SECTION_DEFINITIONS)
 
+SECTION_SOURCE_TOPICS = {
+    "market": ("demographics", "prices", "labor", "population", "business", "industry", "national_accounts"),
+    "technical": ("industrial_licensing", "industrial_laws", "factory_requirements", "industry"),
+    "operational": ("labor", "employment", "workforce", "industry", "business"),
+    "legal": ("investment_licensing", "investment_registration", "industrial_licensing", "labor_law", "taxation", "vat"),
+}
+
 
 def _text(value, field):
     if not isinstance(value, str):
