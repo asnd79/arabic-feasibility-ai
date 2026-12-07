@@ -28,6 +28,7 @@ from core.financial_engine import (
     calculate_roi,
 )
 from core.scenarios import compare_scenarios
+from core.risk_analysis import calculate_project_stress_scenarios
 from core.evidence_quality import assess_study_quality
 from core.study_sections import (
     evaluate_study_sections,
@@ -417,6 +418,61 @@ with tabs[4]:
                 f"تعذر حساب مصفوفة الحساسية لهذه القيم: {sensitivity_error}"
                 if is_ar else
                 f"NPV sensitivity could not be calculated for these inputs: {sensitivity_error}"
+            )
+
+
+        st.markdown("**اختبارات الضغط على المشروع**" if is_ar else "**Project stress tests**")
+        st.caption(
+            "غيّر الصدمات الافتراضية أو استبدلها. هذه اختبارات افتراضية وليست توقعات أو احتمالات."
+            if is_ar else
+            "Edit or replace these shocks. They are hypothetical stress cases, not forecasts or probabilities."
+        )
+        stress_json = st.text_area(
+            "سيناريوهات الضغط بصيغة JSON" if is_ar else "Stress scenarios JSON",
+            value=st.session_state.get(
+                "adv_stress_scenarios_json",
+                '[{"name":"ضغط متوسط","revenue_change":-0.15,"operating_cost_change":0.10,"replacement_capex_change":0.25},{"name":"ضغط شديد","revenue_change":-0.30,"operating_cost_change":0.20,"replacement_capex_change":0.50},{"name":"تحسن","revenue_change":0.10,"operating_cost_change":-0.05,"replacement_capex_change":0.0}]'
+            ),
+            key="adv_stress_scenarios_json",
+            height=130,
+        )
+        try:
+            stress_cases = json.loads(stress_json)
+            stress_result = calculate_project_stress_scenarios(
+                {
+                    "initial_investment": initial_investment,
+                    "annual_revenue": adv_revenue,
+                    "annual_operating_costs": adv_costs,
+                    "project_years": int(project_years),
+                    "tax_rate": adv_tax_pct / 100,
+                    "annual_depreciation": annual_depreciation,
+                    "working_capital_pct_revenue": adv_wc_pct / 100,
+                    "annual_revenue_growth": adv_growth_pct / 100,
+                    "salvage_value": adv_salvage,
+                    "annual_operating_cost_growth": adv_cost_growth_pct / 100,
+                    "depreciation_years": int(adv_useful_life),
+                    "replacement_capex_by_year": replacement_capex_by_year,
+                },
+                stress_cases,
+                discount_rate,
+            )
+            stress_rows = [{
+                ("السيناريو" if is_ar else "Scenario"): item["name"],
+                ("تغير الإيرادات" if is_ar else "Revenue shock"): f"{item['revenue_change']:+.0%}",
+                ("تغير التكاليف" if is_ar else "Operating-cost shock"): f"{item['operating_cost_change']:+.0%}",
+                ("تغير الإحلال" if is_ar else "Replacement-capex shock"): f"{item['replacement_capex_change']:+.0%}",
+                ("NPV" if is_ar else "NPV"): fmt_money(item["npv"], currency),
+                ("فرق NPV عن الأساس" if is_ar else "NPV change vs base"): fmt_money(item["npv_change_vs_base"], currency),
+                ("IRR" if is_ar else "IRR"): f"{item['irr']:.2%}" if item["irr"] is not None else "N/A",
+                ("استرداد بسيط (سنة)" if is_ar else "Simple payback (years)"): item["simple_payback_years"],
+                ("NPV سالب" if is_ar else "Negative NPV"): item["negative_npv"],
+            } for item in stress_result["scenarios"]]
+            st.dataframe(stress_rows, use_container_width=True, hide_index=True)
+            st.caption(stress_result["interpretation"])
+        except (ValueError, TypeError, json.JSONDecodeError) as stress_error:
+            st.warning(
+                f"تعذر حساب اختبارات الضغط: {stress_error}" if is_ar else
+                f"Stress tests could not be calculated: {stress_error}"
             )
 
         if loan_principal > 0:
@@ -1204,7 +1260,7 @@ project_profile = {
         "project_years", "discount_rate_pct", "fixed_costs", "selling_price",
         "variable_cost", "adv_revenue", "adv_costs", "adv_tax", "adv_growth",
         "adv_cost_growth",
-        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_replacement_capex", "adv_loan",
+        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_replacement_capex", "adv_stress_scenarios_json", "adv_loan",
         "adv_rate", "adv_term",
         "mfg_capacity", "mfg_utilization", "mfg_price", "mfg_variable_cost",
         "mfg_fixed_costs", "mcf_months", "mcf_revenue", "mcf_costs",
