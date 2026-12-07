@@ -34,7 +34,7 @@ from core.financial_engine import (
 )
 from core.scenarios import compare_scenarios
 from core.risk_analysis import analyze_probability_weighted_scenarios
-from core.sensitivity import calculate_project_npv_sensitivity, calculate_sensitivity
+from core.sensitivity import calculate_project_npv_sensitivity, calculate_sensitivity\nfrom core.study_sections import (\n    SECTION_DEFINITIONS, SECTION_SOURCE_TOPICS,\n    build_study_section_detail_rows, build_study_section_summary_rows,\n    evaluate_study_sections,\n)
 
 st.set_page_config(
     page_title="Arabic Feasibility AI",
@@ -151,9 +151,9 @@ if irr is None and irr_sign_changes > 1:
     )
 
 tabs = st.tabs(
-    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل", "مصادر البيانات", "جاهزية القرار"]
+    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل", "مصادر البيانات", "جاهزية القرار", "أقسام دراسة الجدوى"]
     if is_ar else
-    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture", "Data sources", "Decision readiness"]
+    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture", "Data sources", "Decision readiness", "Feasibility study sections"]
 )
 
 with tabs[0]:
@@ -596,6 +596,45 @@ with tabs[4]:
             ]
         ]
         additional_report_tables = {manufacturing_title: manufacturing_rows}
+
+        # Attach structured market/technical/operational/legal sections to both
+        # exports. Invalid evidence input is disclosed rather than guessed.
+        try:
+            stored_study_sections = json.loads(st.session_state.get("study_sections_json", "{}"))
+            stored_study_evidence = json.loads(st.session_state.get("decision_evidence_json", "[]"))
+            study_evaluation = evaluate_study_sections(
+                stored_study_sections, stored_study_evidence
+            )
+            study_summary_title = "ملخص أقسام دراسة الجدوى" if is_ar else "Feasibility study section status"
+            study_detail_title = "تفاصيل الدراسة وربط الأدلة" if is_ar else "Study narratives and evidence links"
+            additional_report_tables[study_summary_title] = build_study_section_summary_rows(
+                study_evaluation, is_ar=is_ar
+            )
+            additional_report_tables[study_detail_title] = build_study_section_detail_rows(
+                study_evaluation, is_ar=is_ar
+            )
+            report_summary.update({
+                ("حالة أقسام الدراسة" if is_ar else "Study-section status"): (
+                    "جميع الأقسام مرتبطة بأدلة وتنتظر مراجعة بشرية"
+                    if study_evaluation["overall_status"] == "evidence_linked_review_required" and is_ar else
+                    "كل الأقسام مرتبطة بأدلة؛ تتطلب مراجعة بشرية"
+                    if study_evaluation["overall_status"] == "evidence_linked_review_required" else
+                    "توجد أقسام أو محاور تحتاج استكمالاً أو أدلة"
+                    if is_ar else "Sections/topics still need content or evidence"
+                ),
+            })
+        except (ValueError, TypeError, json.JSONDecodeError) as study_error:
+            report_summary.update({
+                ("حالة أقسام الدراسة" if is_ar else "Study-section status"): (
+                    "لم يتم التقييم: راجع محتوى الأقسام والأدلة" if is_ar else
+                    "Not evaluated: review section/evidence input"
+                ),
+            })
+            additional_report_tables[
+                "تنبيه أقسام الدراسة" if is_ar else "Study section notice"
+            ] = [{
+                ("التفاصيل" if is_ar else "Details"): str(study_error)
+            }]
 
         interpretation_title = "قراءة المؤشرات وحدودها" if is_ar else "Indicator interpretation and boundaries"
         additional_report_tables[interpretation_title] = build_financial_interpretation_rows(
@@ -1604,6 +1643,126 @@ with tabs[10]:
         st.error(
             f"تعذر تقييم الجاهزية: {exc}" if is_ar else
             f"Readiness could not be evaluated: {exc}"
+        )
+
+with tabs[11]:
+    st.subheader("أقسام دراسة الجدوى وربط الادعاءات بالأدلة" if is_ar else "Feasibility study sections and claim-level evidence")
+    st.caption(
+        "أدخل محتوى خاصاً بمشروعك لكل محور، ثم اربط كل ادعاء بمعرّف دليل مصدري أُضيف في تبويب جاهزية القرار. لا تُحتسب مدخلات العميل أو افتراضات النموذج كأدلة سوق/قانونية."
+        if is_ar else
+        "Enter project-specific analysis for each topic and link each claim to a sourced evidence-record ID added in Decision readiness. Client inputs and model assumptions do not count as market/legal evidence."
+    )
+    country_code = st.selectbox(
+        "دولة المشروع" if is_ar else "Project country",
+        options=["EG", "SA"],
+        format_func=lambda value: ("مصر" if value == "EG" else "السعودية") if is_ar else ("Egypt" if value == "EG" else "Saudi Arabia"),
+        key="study_country_code",
+    )
+    try:
+        stored_sections = json.loads(st.session_state.get("study_sections_json", "{}"))
+        if not isinstance(stored_sections, dict):
+            stored_sections = {}
+    except (ValueError, TypeError, json.JSONDecodeError):
+        stored_sections = {}
+    for section_id, definition in SECTION_DEFINITIONS.items():
+        saved_section = stored_sections.get(section_id, {})
+        saved_responses = saved_section.get("responses", {}) if isinstance(saved_section, dict) else {}
+        saved_links = saved_section.get("evidence_by_field", {}) if isinstance(saved_section, dict) else {}
+        with st.expander(
+            definition["title_ar"] if is_ar else definition["title_en"],
+            expanded=(section_id == "market"),
+        ):
+            st.markdown(
+                "**مصادر رسمية مقترحة للاستكشاف**" if is_ar else "**Suggested official sources to explore**"
+            )
+            try:
+                registry = load_source_registry()
+                suggested = {}
+                for topic in SECTION_SOURCE_TOPICS[section_id]:
+                    for source in find_sources(registry, country=country_code, topic=topic):
+                        suggested[source["source_id"]] = source
+                if suggested:
+                    for source in suggested.values():
+                        st.markdown(
+                            f'- [{source["institution"]}]({source["landing_page"]}) · '
+                            f'{source["endpoint_status"]} · {source["license_status"]}'
+                        )
+                else:
+                    st.caption("لا توجد جهة مسجلة لهذا الموضوع في الدولة المختارة؛ يلزم بحث مصدر رسمي مناسب." if is_ar else "No registered source is mapped to this topic for the selected country; identify an appropriate official source.")
+            except (ValueError, OSError):
+                st.warning("تعذر تحميل دليل المصادر الرسمي." if is_ar else "The official source directory could not be loaded.")
+            for field_id, label_ar, label_en in definition["fields"]:
+                response_key = f"study_{section_id}_{field_id}_response"
+                evidence_key = f"study_{section_id}_{field_id}_evidence"
+                if response_key not in st.session_state:
+                    st.session_state[response_key] = saved_responses.get(field_id, "")
+                if evidence_key not in st.session_state:
+                    saved_ids = saved_links.get(field_id, [])
+                    st.session_state[evidence_key] = ", ".join(saved_ids) if isinstance(saved_ids, list) else ""
+                st.text_area(
+                    label_ar if is_ar else label_en,
+                    key=response_key,
+                    height=85,
+                    placeholder="أدخل نتائج التحليل، مع تحديد النطاق والفترة والوحدات عند الحاجة." if is_ar else "Enter project-specific findings, including geography, period, and units where relevant.",
+                )
+                st.text_input(
+                    "معرّفات الأدلة المصدرية المرتبطة (افصل بينها بفواصل)" if is_ar else "Linked sourced evidence IDs (comma-separated)",
+                    key=evidence_key,
+                    placeholder="EVID-001, EVID-002",
+                )
+
+    sections_payload = {}
+    for section_id, definition in SECTION_DEFINITIONS.items():
+        responses = {}
+        evidence_by_field = {}
+        for field_id, _, _ in definition["fields"]:
+            responses[field_id] = st.session_state.get(f"study_{section_id}_{field_id}_response", "")
+            raw_ids = st.session_state.get(f"study_{section_id}_{field_id}_evidence", "")
+            evidence_by_field[field_id] = [item.strip() for item in raw_ids.split(",") if item.strip()]
+        sections_payload[section_id] = {
+            "responses": responses,
+            "evidence_by_field": evidence_by_field,
+        }
+    st.session_state["study_sections_json"] = json.dumps(sections_payload, ensure_ascii=False)
+    try:
+        current_evidence = json.loads(st.session_state.get("decision_evidence_json", "[]"))
+        study_evaluation = evaluate_study_sections(sections_payload, current_evidence)
+        summary_rows = build_study_section_summary_rows(study_evaluation, is_ar=is_ar)
+        st.dataframe(summary_rows, use_container_width=True, hide_index=True)
+        linked_fields = sum(item["sourced_fields"] for item in study_evaluation["sections"].values())
+        completed_fields = sum(item["completed_fields"] for item in study_evaluation["sections"].values())
+        st.metric(
+            "المحاور المكتملة والمربوطة بمصدر" if is_ar else "Completed topics linked to a source",
+            f"{linked_fields}/24",
+            help="الربط لا يثبت أن المصدر يدعم الادعاء؛ يلزم فحص المحتوى والمنهجية والترخيص." if is_ar else "A link does not prove the source supports the claim; content, methodology, and reuse rights still require review.",
+        )
+        st.caption(
+            f"تم إدخال محتوى في {completed_fields}/24 محوراً. كل الأقسام تظل بحاجة إلى مراجعة بشرية متخصصة."
+            if is_ar else
+            f"Content entered for {completed_fields}/24 topics. Every section still requires qualified human review."
+        )
+        for section_id, item in study_evaluation["sections"].items():
+            if item["unsupported_evidence_ids"]:
+                st.warning(
+                    f'{item["title_ar"] if is_ar else item["title_en"]}: '
+                    + (("معرّفات غير صالحة أو ليست أدلة مصدرية: " if is_ar else "Invalid or non-sourced evidence IDs: "))
+                    + ", ".join(item["unsupported_evidence_ids"])
+                )
+            if item["stale_evidence_ids"]:
+                st.warning(
+                    f'{item["title_ar"] if is_ar else item["title_en"]}: '
+                    + (("أدلة قديمة: " if is_ar else "Stale evidence: "))
+                    + ", ".join(item["stale_evidence_ids"])
+                )
+        st.info(
+            "دليل المصادر المقترح فهرس استكشافي فقط؛ لم يتم جلب البيانات آلياً أو التحقق من كل رابط/ترخيص. استخدم سجلاً موثقاً لكل رقم أو ادعاء."
+            if is_ar else
+            "The suggested-source directory is for discovery only; data has not been ingested automatically and every URL/license is not verified. Create a traceable evidence record for each material claim."
+        )
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        st.error(
+            f"تعذر تقييم أقسام الدراسة: {exc}" if is_ar else
+            f"Study sections could not be evaluated: {exc}"
         )
 
 with st.expander("الافتراضات والقيود" if is_ar else "Assumptions and limitations"):
