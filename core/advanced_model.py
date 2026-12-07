@@ -6,7 +6,7 @@ loan repayment schedule to avoid mixing project returns with financing returns.
 """
 
 from math import expm1, isfinite, log1p
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 
 def _require_finite(name: str, value: float) -> None:
@@ -110,7 +110,7 @@ def build_project_cash_flows(
     annual_revenue_growth: float = 0.0,
     salvage_value: float = 0.0,
     annual_operating_cost_growth: float = 0.0,
-    depreciation_years: int = None,
+    depreciation_years: Optional[int] = None,
 ) -> Dict[str, list]:
     """Build annual unlevered project cash flows after operating tax.
 
