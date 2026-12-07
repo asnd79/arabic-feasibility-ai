@@ -69,6 +69,21 @@ class TestStreamlitAppSmoke(unittest.TestCase):
             for element in app.error
         ))
 
+    def test_guided_evidence_entry_is_available_in_arabic_and_english(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=20)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        arabic_labels = [element.label for element in app.get("text_input")]
+        self.assertIn("ما المعلومة التي يدعمها الدليل؟", arabic_labels)
+        self.assertIn("القيمة", arabic_labels)
+
+        app.sidebar.selectbox[0].set_value("English")
+        app.run(timeout=20)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        english_labels = [element.label for element in app.get("text_input")]
+        self.assertIn("What claim does this evidence support?", english_labels)
+        self.assertIn("Value", english_labels)
+
     def test_advanced_client_pdf_and_excel_exports_are_available(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=20)
