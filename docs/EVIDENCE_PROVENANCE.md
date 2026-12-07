@@ -12,7 +12,7 @@ Arabic Feasibility AI must distinguish market evidence from user inputs, model a
 
 ## Required record fields
 
-Every record includes `record_id`, `claim`, `value`, `unit`, `geography`, `evidence_type`, and `confidence` (0 to 1).
+Every record includes `record_id`, `claim`, `value`, `unit`, `geography`, `evidence_type`, and `confidence` (0 to 1). Sourced records may also include `source_id` to retain the identifier of a curated institution in the official-source registry.
 
 Sourced observations and source estimates additionally require an absolute HTTP(S) `source_url`, `publisher`, ISO publication date (`YYYY-MM-DD`), and timezone-aware retrieval timestamp. Optional `methodology` and `notes` should explain definitions, limitations, and context.
 
