@@ -140,6 +140,9 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         self.assertIn("sa_misa", sa_source_options)
         self.assertNotIn("eg_gafi", sa_source_options)
         self.assertEqual(app.selectbox(key="evidence_source_choice").value, "manual")
+        self.assertEqual(app.text_input(key="evidence_publisher").value, "")
+        self.assertEqual(app.text_input(key="evidence_source_url").value, "")
+        self.assertEqual(app.selectbox(key="evidence_license_status").value, "not_reviewed")
 
     def test_advanced_client_pdf_and_excel_exports_are_available(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
