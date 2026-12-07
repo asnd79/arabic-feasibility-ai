@@ -76,7 +76,7 @@ This automated validation does not replace visual inspection of Arabic shaping, 
 
 ## 6. Automated quality gate
 
-The latest recorded GitHub Actions run for this build completed successfully:
+The latest completed full test-matrix run recorded in this evaluation was for commit `4034deed3db4d79093f48833448cf1cd2e747b06` (before the subsequent publication-freshness and evidence-register changes):
 
 - 241 tests passed on Python 3.11.
 - 241 tests passed on Python 3.12.
@@ -84,7 +84,7 @@ The latest recorded GitHub Actions run for this build completed successfully:
 - Core branch coverage was 87% on all three Python versions (above the 85% gate).
 - CodeQL analysis passed on the earlier source-code head; a new scan is required after the publication-freshness logic change.
 
-The tests include an end-to-end fictional customer journey and a downside case. This verifies the tested code paths, not the correctness of real-world market assumptions or every possible user journey.
+The tests include an end-to-end fictional customer journey and a downside case. This verifies the tested code paths, not the correctness of real-world market assumptions or every possible user journey. The current branch head has additional freshness and evidence-register changes and additional regression tests that still require a new full CI run.
 
 ## 7. Product evaluation
 
