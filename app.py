@@ -313,6 +313,7 @@ with tabs[4]:
     advanced_result = None
     financing_result = None
     loan_rows = []
+    stress_rows = []
     try:
         replacement_tokens = [token.strip() for token in replacement_schedule_text.split(",")]
         if len(replacement_tokens) != int(project_years) or any(not token for token in replacement_tokens):
@@ -609,6 +610,8 @@ with tabs[4]:
             ]
         ]
         additional_report_tables = {manufacturing_title: manufacturing_rows}
+        if stress_rows:
+            additional_report_tables["اختبارات الضغط" if is_ar else "Stress tests"] = stress_rows
         if financing_result is not None:
             finance_report_title = "التدفقات النقدية للمستثمر وتغطية الدين" if is_ar else "Equity cash flows and debt coverage"
             additional_report_tables[finance_report_title] = [
