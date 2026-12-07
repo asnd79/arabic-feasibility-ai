@@ -34,7 +34,11 @@ def calculate_project_stress_scenarios(base_assumptions, scenarios, discount_rat
         raise ValueError("scenarios must contain between 1 and 12 cases")
     if isinstance(discount_rate, bool) or not isinstance(discount_rate, (int, float)):
         raise ValueError("discount_rate must be a finite number")
-    if not isfinite(float(discount_rate)) or discount_rate <= -1:
+    try:
+        numeric_discount_rate = float(discount_rate)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("discount_rate must be finite and greater than -100%") from exc
+    if not isfinite(numeric_discount_rate) or numeric_discount_rate <= -1:
         raise ValueError("discount_rate must be finite and greater than -100%")
 
     base = build_project_cash_flows(**base_assumptions)
