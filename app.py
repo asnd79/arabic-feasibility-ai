@@ -1577,7 +1577,7 @@ with tabs[10]:
                 )
         except (ValueError, OSError):
             st.warning("تعذر تحميل دليل المصادر الرسمية." if is_ar else "Official source directory could not be loaded.")
-        with st.form("guided_evidence_entry", clear_on_submit=True):
+        with st.form("guided_evidence_entry", clear_on_submit=False):
             evidence_type = st.selectbox(
                 "نوع الدليل" if is_ar else "Evidence type",
                 options=list(EVIDENCE_TYPES),
