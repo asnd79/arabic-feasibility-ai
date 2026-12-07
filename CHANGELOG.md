@@ -1,4 +1,5 @@
 ## Unreleased
+- Add an official-source picker to guided evidence entry; selecting a registered institution prefills its publisher, source page, update-frequency note, and conservative reuse-review status.
 - Persist structured study narratives, linked evidence IDs, and project country in validated versioned JSON project profiles, including import/restore support.
 - Label the manufacturing economics worksheet as a standalone illustrative module, list its own inputs, and disclose that it is not automatically reconciled into core project NPV.
 - Separate the report's executive financial outputs from the user-input register, and classify calculated depreciation as an output rather than an assumption.
