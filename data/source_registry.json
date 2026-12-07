@@ -1,45 +1,294 @@
 {
-  "schema_version": 1,
-  "purpose": "Official-source discovery metadata only; not a live data feed, endorsement, or blanket reuse permission.",
+  "schema_version": "1.0",
+  "registry_updated_on": "2026-12-08",
   "sources": [
     {
-      "id": "EG-CAPMAS-NADA",
+      "source_id": "eg_capmas",
+      "institution": "Central Agency for Public Mobilization and Statistics (CAPMAS)",
       "country": "EG",
-      "publisher": "Central Agency for Public Mobilization and Statistics (CAPMAS)",
-      "name": "National Data Archive",
-      "url": "https://metadata.capmas.gov.eg/en/index.php/home",
-      "coverage": ["economic", "industry", "agriculture", "labor", "prices", "trade", "population"],
-      "access_mode": "catalog_and_dataset_level_access",
-      "license_status": "verify_each_dataset",
-      "live_api_verified": false,
-      "commercial_reuse_verified": false,
-      "analyst_action": "Inspect each dataset's access conditions, documentation, reference period, and reuse terms before inclusion."
+      "official_domain": "capmas.gov.eg",
+      "landing_page": "https://www.capmas.gov.eg/",
+      "data_page": "https://metadata.capmas.gov.eg/en/index.php/home",
+      "policy_page": "https://www.capmas.gov.eg/Admin/Pages%20Files/2022117122150%D8%B3%D9%8A%D8%A7%D8%B3%D8%A9%20%D8%A7%D9%84%D9%86%D8%B4%D8%B1%20%D9%85%D9%88%D9%82%D8%B9%20-%202022.pdf",
+      "topics": [
+        "demographics",
+        "prices",
+        "labor",
+        "national_statistics",
+        "industry"
+      ],
+      "access_methods": [
+        "official_website",
+        "publications",
+        "metadata_catalog"
+      ],
+      "update_frequency": "Varies by publication; verify each dataset's release schedule.",
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-07",
+      "verification_note": "Official CAPMAS domain and Central Data Catalog entry point located; the catalog exposes dataset collections including CPI, prices, trade, labor, and national accounts. Individual dataset access, publication dates, methodology, and commercial reuse terms must be checked before using a specific series."
     },
     {
-      "id": "SA-GASTAT-DB",
-      "country": "SA",
-      "publisher": "General Authority for Statistics (GASTAT)",
-      "name": "Statistical Database",
-      "url": "https://database.stats.gov.sa/home",
-      "coverage": ["economic", "labor", "population", "spatial", "resources"],
-      "access_mode": "open_data_portal_and_report_builder",
-      "license_status": "review_current_policy_and_indicator_specific_terms",
-      "live_api_verified": false,
-      "commercial_reuse_verified": false,
-      "analyst_action": "Review GASTAT use policy and any indicator-specific terms; preserve attribution and clearly mark modifications."
+      "source_id": "eg_mped",
+      "institution": "Ministry of Planning, Economic Development and International Cooperation",
+      "country": "EG",
+      "official_domain": "mped.gov.eg",
+      "landing_page": "https://mped.gov.eg/",
+      "data_page": "https://mped.gov.eg/?lang=en",
+      "policy_page": null,
+      "topics": [
+        "national_accounts",
+        "economic_development",
+        "investment_plans",
+        "publications"
+      ],
+      "access_methods": [
+        "official_website",
+        "publications"
+      ],
+      "update_frequency": null,
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-07",
+      "verification_note": "Official ministry website exposes national accounts data and publications. Dataset-level access and reuse terms require review."
     },
     {
-      "id": "SA-OPEN-DATA-PORTAL",
+      "source_id": "sa_gastat",
+      "institution": "General Authority for Statistics (GASTAT)",
       "country": "SA",
-      "publisher": "Government of Saudi Arabia",
-      "name": "National Open Data Platform guidance",
-      "url": "https://my.gov.sa/en/content/open-Data",
-      "coverage": ["cross_sector"],
-      "access_mode": "portal_and_documented_api_guidance",
-      "license_status": "dataset_license_must_be_checked",
-      "live_api_verified": false,
-      "commercial_reuse_verified": false,
-      "analyst_action": "Use the API documentation and dataset metadata; verify each dataset's license and field definitions."
+      "official_domain": "stats.gov.sa",
+      "landing_page": "https://www.stats.gov.sa/en/",
+      "data_page": "https://www.stats.gov.sa/statistics",
+      "policy_page": "https://stats.gov.sa/en/w/policies-of-saudi-arabia-s-statistics-dissemination-1",
+      "topics": [
+        "national_accounts",
+        "prices",
+        "labor",
+        "population",
+        "business",
+        "industry"
+      ],
+      "access_methods": [
+        "official_website",
+        "statistical_database",
+        "publications",
+        "methodology_reports"
+      ],
+      "update_frequency": "Dataset-specific; consult the statistical calendar and methodology report.",
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-07",
+      "verification_note": "Official statistics portal, statistical database entry point, and dissemination policy located. Dataset-level automated access and reuse terms have not been tested."
+    },
+    {
+      "source_id": "sa_sama",
+      "institution": "Saudi Central Bank (SAMA)",
+      "country": "SA",
+      "official_domain": "sama.gov.sa",
+      "landing_page": "https://www.sama.gov.sa/en-US/Statistics/Pages/Summary.aspx",
+      "data_page": null,
+      "policy_page": null,
+      "topics": [
+        "monetary",
+        "banking",
+        "credit",
+        "payments",
+        "financial_statistics"
+      ],
+      "access_methods": [
+        "official_website",
+        "open_data_portal",
+        "api_documentation_reference"
+      ],
+      "update_frequency": "Periodic; confirm frequency for each series.",
+      "endpoint_status": "api_documented_not_tested",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-07",
+      "verification_note": "SAMA states that its open-data portal provides reusable formats and an API for periodically published data. The API endpoint, authentication requirements, rate limits, and terms have not been tested."
+    },
+    {
+      "source_id": "eg_gafi",
+      "institution": "General Authority for Investment and Free Zones (GAFI)",
+      "country": "EG",
+      "official_domain": "gafi.gov.eg",
+      "landing_page": "https://www.gafi.gov.eg/",
+      "data_page": "https://gafi.gov.eg/en/contenttemplate/ca1b9d8b-76d1-46dc-a677-eb4ba5ccaae3",
+      "topics": [
+        "investment_licensing",
+        "company_incorporation",
+        "investment_services",
+        "investment_zones"
+      ],
+      "access_methods": [
+        "official_website",
+        "electronic_services",
+        "investor_service_centres"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official investment authority pages located for investor services and electronic incorporation. Individual activity requirements, fees, and service timelines must be checked for the project's activity and current version."
+    },
+    {
+      "source_id": "eg_ida",
+      "institution": "Industrial Development Authority (IDA)",
+      "country": "EG",
+      "official_domain": "ida.gov.eg",
+      "landing_page": "https://ida.gov.eg/en/laws",
+      "data_page": "https://ida.gov.eg/en/laws",
+      "topics": [
+        "industrial_licensing",
+        "industrial_laws",
+        "factory_requirements",
+        "industrial_land"
+      ],
+      "access_methods": [
+        "official_website",
+        "laws_and_regulations",
+        "guidance_publications"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official industrial laws index and IDA guidance located. Project-specific activity risk classification, permits, technical requirements, and amendments require competent-authority review."
+    },
+    {
+      "source_id": "eg_labour",
+      "institution": "Egyptian Ministry of Labour",
+      "country": "EG",
+      "official_domain": "labour.gov.eg",
+      "landing_page": "https://www.labour.gov.eg/en/laws-and-legislations",
+      "data_page": "https://www.labour.gov.eg/en/laws-and-legislations",
+      "topics": [
+        "labor_law",
+        "employment",
+        "occupational_safety",
+        "social_insurance"
+      ],
+      "access_methods": [
+        "official_website",
+        "laws_and_legislations"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official legislation index lists Labour Law No. 14 of 2025 and related laws. Applicability, commencement, executive rules, and project-specific obligations require legal review."
+    },
+    {
+      "source_id": "sa_misa",
+      "institution": "Ministry of Investment of Saudi Arabia (MISA) / Invest Saudi",
+      "country": "SA",
+      "official_domain": "investsaudi.sa",
+      "landing_page": "https://investsaudi.sa/e-services/registering_investment",
+      "data_page": "https://investsaudi.sa/e-services/registering_investment",
+      "topics": [
+        "investment_registration",
+        "foreign_investment",
+        "investment_licensing",
+        "investor_services"
+      ],
+      "access_methods": [
+        "official_website",
+        "electronic_investor_services",
+        "investor_guide"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official investor registration service page located. Eligibility, restricted activities, required documents, fees, and processing times must be reconfirmed for the investor profile and activity."
+    },
+    {
+      "source_id": "sa_hrsd",
+      "institution": "Ministry of Human Resources and Social Development (HRSD)",
+      "country": "SA",
+      "official_domain": "hrsd.gov.sa",
+      "landing_page": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/%D9%86%D8%B8%D8%A7%D9%85-%D8%A7%D9%84%D8%B9%D9%85%D9%84",
+      "data_page": "https://www.hrsd.gov.sa/en/ministry/about-ministry/policies-strategies/regulation-and-procedures",
+      "topics": [
+        "labor_law",
+        "employment",
+        "localization",
+        "occupational_safety",
+        "workforce"
+      ],
+      "access_methods": [
+        "official_website",
+        "laws_and_regulations",
+        "procedural_guides"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official Labor Law and regulatory/procedural guidance pages located. Current amendments, sector-specific localization, and workforce requirements must be checked at report date."
+    },
+    {
+      "source_id": "sa_zatca",
+      "institution": "Zakat, Tax and Customs Authority (ZATCA)",
+      "country": "SA",
+      "official_domain": "zatca.gov.sa",
+      "landing_page": "https://zatca.gov.sa/en/RulesRegulations/VAT/Pages/About-Vat.aspx",
+      "data_page": "https://zatca.gov.sa/en/RulesRegulations/VAT/Pages/About-Vat.aspx",
+      "topics": [
+        "taxation",
+        "vat",
+        "customs",
+        "tax_regulations"
+      ],
+      "access_methods": [
+        "official_website",
+        "laws_and_regulations",
+        "tax_guides"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official VAT information page located. VAT treatment, exemptions, registration thresholds, customs classification, and current tax rules require project-specific tax review."
+    },
+    {
+      "source_id": "eg_eeaa",
+      "institution": "Egyptian Environmental Affairs Agency (EEAA)",
+      "country": "EG",
+      "official_domain": "eeaa.gov.eg",
+      "landing_page": "https://www.eeaa.gov.eg/Service/67/171/index",
+      "data_page": "https://www.eeaa.gov.eg/Service/67/178/index",
+      "topics": [
+        "environmental_impact_assessment",
+        "environmental_permits",
+        "environmental_guidelines",
+        "industrial_environment"
+      ],
+      "access_methods": [
+        "official_website",
+        "environmental_guidelines",
+        "digital_assessment_portal"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official environmental impact assessment and sector-guideline pages located. Project screening category and applicable environmental requirements depend on activity, location, scale, and competent-authority review."
+    },
+    {
+      "source_id": "sa_ncec",
+      "institution": "National Center for Environmental Compliance (NCEC)",
+      "country": "SA",
+      "official_domain": "ncec.gov.sa",
+      "landing_page": "https://ncec.gov.sa/en/OurDomains/Pages/EnvironmentalPermitFacilities.aspx",
+      "data_page": "https://ncec.gov.sa/en/OurDomains/Pages/EnvironmentalPermitFacilities.aspx",
+      "topics": [
+        "environmental_permits",
+        "environmental_compliance",
+        "industrial_environment",
+        "environmental_licensing"
+      ],
+      "access_methods": [
+        "official_website",
+        "permit_guidance",
+        "regulatory_guidance"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official environmental facility-permit page located. Permit classification, documents, conditions, validity, and renewals must be checked against the current project-specific requirements."
     }
   ]
 }
