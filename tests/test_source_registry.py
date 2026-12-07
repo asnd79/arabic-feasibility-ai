@@ -33,6 +33,12 @@ class TestSourceRegistry(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HTTPS"):
             validate_source_registry(registry)
 
+    def test_rejects_url_outside_official_domain(self):
+        registry = json.loads(json.dumps(self.registry))
+        registry["sources"][0]["landing_page"] = "https://lookalike-capmas.example/"
+        with self.assertRaisesRegex(ValueError, "official_domain"):
+            validate_source_registry(registry)
+
     def test_rejects_unknown_endpoint_status(self):
         registry = json.loads(json.dumps(self.registry))
         registry["sources"][0]["endpoint_status"] = "fully_verified"
