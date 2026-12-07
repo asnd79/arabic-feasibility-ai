@@ -97,6 +97,13 @@ class TestEvidenceProvenance(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_evidence_record(record)
 
+
+    def test_permission_granted_requires_a_permission_reference(self):
+        record = self.sourced_record()
+        record["license_status"] = "permission_granted"
+        with self.assertRaisesRegex(ValueError, "license_terms_url is required"):
+            validate_evidence_record(record)
+
     def test_current_and_stale_records(self):
         record = self.sourced_record()
         self.assertEqual(
