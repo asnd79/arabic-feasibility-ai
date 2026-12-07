@@ -149,7 +149,7 @@ def validate_evidence_record(record):
         license_status = _required_text(record, "license_status")
         allowed_license_statuses = {
             "not_reviewed", "terms_review_required", "permission_required",
-            "open_license_verified", "restricted",
+            "open_license_verified", "permission_granted", "restricted",
         }
         if license_status not in allowed_license_statuses:
             raise ValueError("license_status is unsupported.")
