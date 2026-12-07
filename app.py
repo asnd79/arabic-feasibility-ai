@@ -63,6 +63,17 @@ if st.sidebar.button("استعادة المشروع" if is_ar else "Restore proj
             if field != "mc_crop_plans_json":
                 st.session_state[field] = value
         apply_multi_crop_session_state(st.session_state, restored_values, is_ar=is_ar)
+        restored_study_sections = json.loads(restored_values.get("study_sections_json", "{}"))
+        for section_id, definition in SECTION_DEFINITIONS.items():
+            section_data = restored_study_sections.get(section_id, {})
+            responses = section_data.get("responses", {}) if isinstance(section_data, dict) else {}
+            evidence_by_field = section_data.get("evidence_by_field", {}) if isinstance(section_data, dict) else {}
+            for field_id, _, _ in definition["fields"]:
+                response_key = f"study_{section_id}_{field_id}_response"
+                evidence_key = f"study_{section_id}_{field_id}_evidence"
+                st.session_state[response_key] = responses.get(field_id, "")
+                linked_ids = evidence_by_field.get(field_id, [])
+                st.session_state[evidence_key] = ", ".join(linked_ids) if isinstance(linked_ids, list) else ""
         st.sidebar.success("تمت استعادة بيانات المشروع." if is_ar else "Project inputs restored.")
         st.rerun()
     except ValueError as exc:
