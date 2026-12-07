@@ -34,6 +34,12 @@ class TestProjectProfiles(unittest.TestCase):
         restored = import_project(export_project({"project_years": 7}))
         self.assertEqual(restored["adv_replacement_capex"], "0,0,0,0,0,0,0")
 
+    def test_replacement_capex_schedule_is_validated_on_project_export(self):
+        for schedule in ("0,100", "0,-1,0,0,0", "0,nan,0,0,0", "0,1e400,0,0,0"):
+            with self.subTest(schedule=schedule):
+                with self.assertRaises(ValueError):
+                    export_project({"adv_replacement_capex": schedule})
+
     def test_multi_crop_inputs_round_trip_and_validate(self):
         import json
         plans = [
