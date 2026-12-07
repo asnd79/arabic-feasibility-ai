@@ -49,7 +49,8 @@ class TestDecisionReadiness(unittest.TestCase):
 
     def test_stale_source_does_not_count_as_current(self):
         old = dict(self.current_record)
-        old["retrieved_at"] = "2024-01-01T00:00:00Z"
+        old["publication_date"] = "2024-01-01"
+        old["retrieved_at"] = "2026-02-01T00:00:00Z"
         result = evaluate_decision_readiness(
             self.checks, [old], as_of=date(2026, 2, 10), max_age_days=365
         )
