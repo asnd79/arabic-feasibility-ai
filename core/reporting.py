@@ -119,7 +119,7 @@ def build_assumption_register_rows(assumptions, is_ar=True):
     return rows
 
 
-def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None, additional_tables=None):
+def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None, additional_tables=None, report_metadata=None):
     """Create a formatted workbook and return its bytes."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -169,6 +169,27 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
         sheet.append([_excel_safe(value) for value in headers])
         for row in rows:
             sheet.append([_excel_safe(row.get(key)) for key in headers])
+
+    if report_metadata:
+        metadata_sheet = workbook.create_sheet("بيانات التقرير")
+        metadata_sheet.sheet_view.rightToLeft = True
+        metadata_sheet.append(["بيانات الوثيقة", "القيمة"])
+        metadata_sheet.append(["اسم المشروع", _excel_safe(project_name)])
+        metadata_sheet.append(["العملة", _excel_safe(currency)])
+        metadata_sheet.append(["تاريخ الإنشاء", datetime.now().strftime("%Y-%m-%d %H:%M")])
+        for key, value in report_metadata.items():
+            metadata_sheet.append([_excel_safe(key), _excel_safe(value)])
+        metadata_sheet.freeze_panes = "A2"
+        metadata_sheet.auto_filter.ref = f"A1:B{metadata_sheet.max_row}"
+        metadata_sheet.column_dimensions["A"].width = 30
+        metadata_sheet.column_dimensions["B"].width = 55
+        for cell in metadata_sheet[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="17365D")
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        for row in metadata_sheet.iter_rows(min_row=2):
+            for cell in row:
+                cell.alignment = Alignment(vertical="center", wrap_text=True)
 
     for sheet in workbook.worksheets:
         sheet.sheet_view.rightToLeft = True
@@ -258,7 +279,7 @@ def _iter_text_values(value):
         yield value
 
 
-def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True, additional_tables=None):
+def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True, additional_tables=None, report_metadata=None):
     """Create a bilingual-friendly PDF report and return its bytes.
 
     Any Arabic text, including customer evidence embedded in an English
@@ -273,7 +294,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.platypus import (
-        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
     )
 
     # Arabic can enter through customer-provided evidence even when the
@@ -307,7 +328,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     buffer = BytesIO()
     doc = SimpleDocTemplate(
         buffer, pagesize=A4, rightMargin=16 * mm, leftMargin=16 * mm,
-        topMargin=17 * mm, bottomMargin=17 * mm,
+        topMargin=20 * mm, bottomMargin=20 * mm,
         title=f"Feasibility report - {project_name}",
         author="Arabic Feasibility AI",
         subject="Preliminary feasibility and financial analysis",
@@ -334,10 +355,51 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         value = _shape_arabic_text(value) if needs_arabic and any(0x0600 <= ord(character) <= 0x06FF for character in str(value)) else str(value)
         return Paragraph(escape(value), style)
 
+    generated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+    metadata = report_metadata if isinstance(report_metadata, dict) else {}
+    cover_title = "دراسة الجدوى والتقييم الاستثماري الأولي" if is_ar else "Feasibility and Preliminary Investment Assessment"
+    cover_subtitle = "وثيقة تحليلية مبنية على المدخلات والأدلة المتاحة" if is_ar else "An analytical document based on available inputs and evidence"
+    cover_style = ParagraphStyle(
+        "ReportCoverTitle", parent=title_style, fontSize=23, leading=31,
+        alignment=TA_RIGHT if is_ar else TA_LEFT, spaceAfter=14,
+    )
+    cover_subtitle_style = ParagraphStyle(
+        "ReportCoverSubtitle", parent=body_style, fontSize=11, leading=18,
+        textColor=colors.HexColor("#526579"), spaceAfter=18,
+    )
+    cover_rows = [
+        [para("اسم المشروع" if is_ar else "Project", body_style), para(project_name, body_style)],
+        [para("العملة" if is_ar else "Currency", body_style), para(currency, body_style)],
+        [para("تاريخ الإصدار" if is_ar else "Issue date", body_style), para(generated_at, body_style)],
+        [para("حالة الوثيقة" if is_ar else "Document status", body_style), para(metadata.get("document_status", "مسودة أولية" if is_ar else "Preliminary draft"), body_style)],
+        [para("إصدار التقرير" if is_ar else "Report version", body_style), para(metadata.get("report_version", "1.0"), body_style)],
+    ]
+    for key, value in metadata.items():
+        if key not in {"document_status", "report_version"}:
+            cover_rows.append([para(key, body_style), para(value, body_style)])
+    cover_table = Table(cover_rows, colWidths=[48 * mm, 122 * mm], hAlign="RIGHT" if is_ar else "LEFT")
+    cover_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EAF0F6")),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#C7D3DF")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 9),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+        ("TOPPADDING", (0, 0), (-1, -1), 9),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+    ]))
     story = [
+        Spacer(1, 35 * mm),
+        para("ARABIC FEASIBILITY AI", cover_subtitle_style),
+        para(cover_title, cover_style),
+        para(cover_subtitle, cover_subtitle_style),
+        Spacer(1, 8 * mm),
+        cover_table,
+        Spacer(1, 18 * mm),
+        para("سري — للاستخدام من قبل العميل والمراجعين المعنيين" if is_ar else "Confidential — for the client and designated reviewers", cover_subtitle_style),
+        PageBreak(),
         para("تقرير التقييم المالي الأولي" if is_ar else "Preliminary Financial Feasibility Report", title_style),
         para(project_name),
-        para(("تاريخ إعداد التقرير: " if is_ar else "Report date: ") + datetime.now().strftime("%Y-%m-%d %H:%M")),
+        para(("تاريخ إعداد التقرير: " if is_ar else "Report date: ") + generated_at),
         para(("العملة: " if is_ar else "Currency: ") + currency),
         Spacer(1, 8),
         para("ملخص المؤشرات المالية" if is_ar else "Financial indicators", heading_style),
@@ -401,5 +463,26 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         if is_ar else
         "Disclaimer: This report is an estimate based on user inputs, not investment, accounting, or tax advice. Inputs and outputs should be reviewed by a qualified professional."
     ))
-    doc.build(story)
+    def draw_page_chrome(canvas, document):
+        canvas.saveState()
+        width, height = A4
+        canvas.setStrokeColor(colors.HexColor("#D6E0E8"))
+        canvas.setLineWidth(0.5)
+        canvas.line(16 * mm, height - 13 * mm, width - 16 * mm, height - 13 * mm)
+        canvas.setFont(font_name, 7)
+        header = "Arabic Feasibility AI | Preliminary assessment"
+        footer = (
+            "سري — تقرير أولي يخضع للمراجعة" if is_ar else
+            "Confidential | Preliminary report subject to review"
+        )
+        if needs_arabic:
+            header = _shape_arabic_text(header) if any(0x0600 <= ord(ch) <= 0x06FF for ch in header) else header
+            footer = _shape_arabic_text(footer) if any(0x0600 <= ord(ch) <= 0x06FF for ch in footer) else footer
+        canvas.drawString(16 * mm, height - 10 * mm, header)
+        canvas.line(16 * mm, 14 * mm, width - 16 * mm, 14 * mm)
+        canvas.drawString(16 * mm, 9 * mm, footer)
+        canvas.drawRightString(width - 16 * mm, 9 * mm, f"{document.page}")
+        canvas.restoreState()
+
+    doc.build(story, onFirstPage=draw_page_chrome, onLaterPages=draw_page_chrome)
     return buffer.getvalue()
