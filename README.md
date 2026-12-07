@@ -158,7 +158,7 @@ Advanced PDF reports include a branded preliminary cover, issue timestamp, docum
 
 Excel workbooks include a document metadata sheet, financial summary, cash-flow and loan schedules, and any additional evidence, assumption, risk, readiness, financing, and sector tables used in the report. Arabic and English exports use localized worksheet labels and reading direction.
 
-The cover and document status identify the output as preliminary; they do not certify market research, regulatory compliance, bankability, or investment suitability. Source registration is not a substitute for verifying the source's accuracy or commercial reuse rights. PDF visual QA on the hosted deployment remains outstanding.
+The cover and document status identify the output as preliminary; they do not certify market research, regulatory compliance, bankability, or investment suitability. The standard advanced export separates calculated financial indicators from user-entered assumptions. Its manufacturing economics worksheet is explicitly standalone and is not automatically reconciled into the core project NPV. Source registration is not a substitute for verifying the source's accuracy or commercial reuse rights. PDF visual QA on the hosted deployment remains outstanding.
 
 ## Roadmap
 
