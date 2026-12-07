@@ -1,0 +1,87 @@
+"""Explicit, probability-free stress testing for annual project cash flows.
+
+Scenario shocks are analyst inputs, not forecasts or probabilities. The module
+reports the impact on project NPV, IRR, and simple payback using the same annual
+cash-flow engine as the base case.
+"""
+from math import isfinite
+
+from core.advanced_model import build_project_cash_flows
+from core.financial_engine import (
+    calculate_irr,
+    calculate_npv,
+    calculate_payback_from_cash_flows,
+)
+
+
+def _shock(name, value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number")
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{name} must be a finite number") from exc
+    if not isfinite(result) or result <= -1:
+        raise ValueError(f"{name} must be finite and greater than -100%")
+    return result
+
+
+def calculate_project_stress_scenarios(base_assumptions, scenarios, discount_rate):
+    """Calculate analyst-defined stress cases without assigning probabilities."""
+    if not isinstance(base_assumptions, dict):
+        raise ValueError("base_assumptions must be a mapping")
+    if not isinstance(scenarios, (list, tuple)) or not 1 <= len(scenarios) <= 12:
+        raise ValueError("scenarios must contain between 1 and 12 cases")
+    if isinstance(discount_rate, bool) or not isinstance(discount_rate, (int, float)):
+        raise ValueError("discount_rate must be a finite number")
+    if not isfinite(float(discount_rate)) or discount_rate <= -1:
+        raise ValueError("discount_rate must be finite and greater than -100%")
+
+    base = build_project_cash_flows(**base_assumptions)
+    base_npv = calculate_npv(base["cash_flows"], discount_rate)
+    base_capex = base_assumptions.get("replacement_capex_by_year")
+    if base_capex is None:
+        base_capex = [0.0] * (len(base["annual_rows"]))
+    results = []
+    seen_names = set()
+    for index, scenario in enumerate(scenarios, start=1):
+        if not isinstance(scenario, dict):
+            raise ValueError(f"scenarios[{index}] must be a mapping")
+        name = scenario.get("name")
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
+            raise ValueError(f"scenarios[{index}].name must contain 1 to 80 characters")
+        name = name.strip()
+        if name in seen_names:
+            raise ValueError("scenario names must be unique")
+        seen_names.add(name)
+        revenue_change = _shock(f"{name}.revenue_change", scenario.get("revenue_change", 0.0))
+        cost_change = _shock(f"{name}.operating_cost_change", scenario.get("operating_cost_change", 0.0))
+        capex_change = _shock(f"{name}.replacement_capex_change", scenario.get("replacement_capex_change", 0.0))
+
+        adjusted = dict(base_assumptions)
+        adjusted["annual_revenue"] = base_assumptions["annual_revenue"] * (1 + revenue_change)
+        adjusted["annual_operating_costs"] = base_assumptions["annual_operating_costs"] * (1 + cost_change)
+        adjusted["replacement_capex_by_year"] = [
+            amount * (1 + capex_change) for amount in base_capex
+        ]
+        project = build_project_cash_flows(**adjusted)
+        flows = project["cash_flows"]
+        npv = calculate_npv(flows, discount_rate)
+        results.append({
+            "name": name,
+            "revenue_change": revenue_change,
+            "operating_cost_change": cost_change,
+            "replacement_capex_change": capex_change,
+            "npv": npv,
+            "npv_change_vs_base": npv - base_npv,
+            "irr": calculate_irr(flows),
+            "simple_payback_years": calculate_payback_from_cash_flows(flows),
+            "negative_npv": npv < 0,
+            "cash_flows": flows,
+        })
+    return {
+        "base_npv": base_npv,
+        "scenarios": results,
+        "probabilities_assigned": False,
+        "interpretation": "Stress cases are conditional what-if calculations, not forecasts, likelihood estimates, or investment recommendations.",
+    }
