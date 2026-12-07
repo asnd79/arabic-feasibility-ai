@@ -82,6 +82,41 @@ if st.sidebar.button("استعادة المشروع" if is_ar else "Restore proj
 def fmt_money(value, currency):
     return f"{value:,.2f} {currency}"
 
+
+def collect_study_sections_from_state():
+    """Collect the latest widget values, falling back to saved JSON on restore."""
+    try:
+        stored = json.loads(st.session_state.get("study_sections_json", "{}"))
+        if not isinstance(stored, dict):
+            stored = {}
+    except (ValueError, TypeError, json.JSONDecodeError):
+        stored = {}
+    sections = {}
+    for section_id, definition in SECTION_DEFINITIONS.items():
+        saved = stored.get(section_id, {})
+        saved_responses = saved.get("responses", {}) if isinstance(saved, dict) else {}
+        saved_links = saved.get("evidence_by_field", {}) if isinstance(saved, dict) else {}
+        responses = {}
+        evidence_by_field = {}
+        for field_id, _, _ in definition["fields"]:
+            response_key = f"study_{section_id}_{field_id}_response"
+            evidence_key = f"study_{section_id}_{field_id}_evidence"
+            responses[field_id] = st.session_state.get(
+                response_key, saved_responses.get(field_id, "")
+            )
+            saved_ids = saved_links.get(field_id, [])
+            saved_text = ", ".join(saved_ids) if isinstance(saved_ids, list) else ""
+            raw_ids = st.session_state.get(evidence_key, saved_text)
+            evidence_by_field[field_id] = [
+                item.strip() for item in raw_ids.split(",") if item.strip()
+            ] if isinstance(raw_ids, str) else []
+        sections[section_id] = {
+            "responses": responses,
+            "evidence_by_field": evidence_by_field,
+        }
+    return sections
+
+
 st.sidebar.header("مدخلات المشروع" if is_ar else "Project inputs")
 currency = st.sidebar.text_input("العملة / Currency", value="USD", key="currency")
 initial_investment = st.sidebar.number_input(
@@ -611,7 +646,7 @@ with tabs[4]:
         # Attach structured market/technical/operational/legal sections to both
         # exports. Invalid evidence input is disclosed rather than guessed.
         try:
-            stored_study_sections = json.loads(st.session_state.get("study_sections_json", "{}"))
+            stored_study_sections = collect_study_sections_from_state()
             stored_study_evidence = json.loads(st.session_state.get("decision_evidence_json", "[]"))
             study_evaluation = evaluate_study_sections(
                 stored_study_sections, stored_study_evidence
