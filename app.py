@@ -1224,19 +1224,32 @@ with tabs[9]:
                 **({("TAM" if is_ar else "TAM"): market_sizing_result["TAM"], ("SAM" if is_ar else "SAM"): market_sizing_result["SAM"], ("SOM" if is_ar else "SOM"): market_sizing_result["SOM"]} if market_sizing_result is not None else {}),
                 ("اعتماد الاستثمار" if is_ar else "Investment approval"): "غير متاح آلياً — مراجعة بشرية إلزامية" if is_ar else "Never automated — human review required",
             }
+            quality_additional_tables = {
+                ("سجل الأدلة" if is_ar else "Evidence register"): assessment["evidence_results"],
+                ("ملخص الأقسام" if is_ar else "Section summary"): section_summary_rows,
+                ("تفاصيل الأقسام والأدلة" if is_ar else "Section narratives and evidence"): section_detail_rows,
+            }
+            if market_sizing_result is not None:
+                quality_additional_tables["مدخلات حجم السوق ومصادرها" if is_ar else "Market sizing inputs and lineage"] = [
+                    {
+                        ("المؤشر" if is_ar else "Metric"): metric,
+                        ("نوع المدخل" if is_ar else "Input classification"): item["classification"],
+                        ("معرفات الأدلة" if is_ar else "Evidence IDs"): ", ".join(item["evidence_ids"]),
+                        ("تغطية المصدر مؤهلة" if is_ar else "Eligible source review"): (
+                            "راجع" if is_ar else "See evidence review"
+                        ),
+                    }
+                    for metric, item in market_sizing_result["input_lineage"].items()
+                ]
             qa_pdf = build_pdf_report(
                 st.session_state.get("report_project_name", "مشروعي" if is_ar else "My project"),
                 currency, qa_summary, [], is_ar=is_ar,
-                additional_tables={
-                    ("سجل الأدلة" if is_ar else "Evidence register"): assessment["evidence_results"],
-                    ("ملخص الأقسام" if is_ar else "Section summary"): section_summary_rows,
-                    ("تفاصيل الأقسام والأدلة" if is_ar else "Section narratives and evidence"): section_detail_rows,
-                },
+                additional_tables=quality_additional_tables,
             )
             qa_excel = build_excel_report(
                 st.session_state.get("report_project_name", "مشروعي" if is_ar else "My project"),
                 currency, qa_summary, [], is_ar=is_ar,
-                additional_tables={("سجل الأدلة" if is_ar else "Evidence register"): assessment["evidence_results"]},
+                additional_tables=quality_additional_tables,
             )
             qa_pdf_col, qa_excel_col = st.columns(2)
             with qa_pdf_col:
