@@ -828,7 +828,6 @@ with tabs[4]:
                         ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
                         ("إصدار التقرير" if is_ar else "Report version"): "1.1",
                     },
-                    is_ar=is_ar,
                 )
                 st.download_button(
                     "تنزيل تقرير PDF" if is_ar else "Download PDF report",
@@ -852,6 +851,7 @@ with tabs[4]:
                         ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
                         ("إصدار التقرير" if is_ar else "Report version"): "1.1",
                     },
+                    is_ar=is_ar,
                 )
                 st.download_button(
                     "تنزيل ملف Excel" if is_ar else "Download Excel workbook",
@@ -1271,6 +1271,7 @@ with tabs[8]:
                         ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
                         ("إصدار التقرير" if is_ar else "Report version"): "1.1",
                     },
+                    is_ar=is_ar,
                 )
                 st.download_button(
                     "تنزيل تقرير Excel" if is_ar else "Download Excel report",
