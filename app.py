@@ -1557,6 +1557,8 @@ with tabs[10]:
     evidence_type_labels = {
         "verified_observation": "ملاحظة من مصدر — غير متحقق منها مستقلاً" if is_ar else "Source-reported observation — not independently verified",
         "source_estimate": "تقدير منشور من مصدر" if is_ar else "Published source estimate",
+        "technical_reference": "مرجع فني/مواصفة أو مستند هندسي" if is_ar else "Technical reference / specification",
+        "official_regulatory_reference": "مرجع قانوني/تنظيمي رسمي" if is_ar else "Official legal/regulatory reference",
         "user_input": "مدخل من العميل" if is_ar else "Client-provided input",
         "model_assumption": "افتراض في النموذج" if is_ar else "Model assumption",
         "ai_interpretation": "تفسير مولّد بالذكاء الاصطناعي" if is_ar else "AI interpretation",
