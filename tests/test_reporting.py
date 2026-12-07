@@ -15,6 +15,48 @@ class TestReportExports(unittest.TestCase):
         self.rows = [{"year": 1, "revenue": 10000.0, "free_cash_flow": 2500.0}]
         self.loan = [{"year": 1, "payment": 1200.0, "closing_balance": 0.0}]
 
+    def test_evidence_register_exports_source_provenance_and_license_status(self):
+        from core.reporting import build_evidence_register_rows
+
+        records = [{
+            "record_id": "source-001",
+            "claim": "Published wholesale benchmark",
+            "value": 125.5,
+            "unit": "EGP/kg",
+            "geography": "Egypt",
+            "evidence_type": "source_estimate",
+            "confidence": 0.75,
+            "source_url": "https://example.gov.eg/data",
+            "publisher": "Example Statistics Agency",
+            "publication_date": "2026-10-01",
+            "retrieved_at": "2026-12-01T10:00:00Z",
+            "update_frequency": "Monthly",
+            "license_status": "terms_review_required",
+        }]
+        arabic_rows = build_evidence_register_rows(records, is_ar=True)
+        english_rows = build_evidence_register_rows(records, is_ar=False)
+        self.assertTrue(any(row["الحقل"] == "رابط المصدر" for row in arabic_rows))
+        self.assertTrue(any(row["الحقل"] == "حالة الترخيص" and row["التفاصيل"] == "terms_review_required" for row in arabic_rows))
+        self.assertTrue(any(row["Field"] == "Publication date" for row in english_rows))
+        self.assertTrue(any(row["Field"] == "User-entered confidence" and row["Details"] == "75%" for row in english_rows))
+
+    def test_evidence_register_caps_report_size_and_revalidates_records(self):
+        from core.reporting import build_evidence_register_rows
+
+        record = {
+            "record_id": "user-001",
+            "claim": "Customer-provided expected selling price",
+            "value": 100,
+            "unit": "EGP/unit",
+            "geography": "Egypt",
+            "evidence_type": "user_input",
+            "confidence": 0.5,
+        }
+        rows = build_evidence_register_rows([record, {**record, "record_id": "user-002"}], is_ar=False, max_records=1)
+        self.assertTrue(any(row["Field"] == "Export limit notice" for row in rows))
+        with self.assertRaises(ValueError):
+            build_evidence_register_rows([{"invalid": True}], is_ar=False)
+
     def test_excel_report_is_valid_xlsx(self):
         data = build_excel_report("Demo Project", "USD", self.summary, self.rows, self.loan)
         self.assertTrue(data.startswith(b"PK"))
