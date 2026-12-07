@@ -78,6 +78,21 @@ class TestEvidenceProvenance(unittest.TestCase):
             "stale",
         )
 
+    def test_recent_retrieval_does_not_make_old_publication_current(self):
+        record = self.sourced_record()
+        record["publication_date"] = "2024-01-01"
+        record["retrieved_at"] = "2026-02-09T23:00:00Z"
+        self.assertEqual(
+            freshness_status(record, as_of=date(2026, 2, 10), max_age_days=30),
+            "stale",
+        )
+
+    def test_future_publication_date_is_rejected(self):
+        record = self.sourced_record()
+        record["publication_date"] = "2026-02-11"
+        with self.assertRaisesRegex(ValueError, "publication_date cannot be in the future"):
+            freshness_status(record, as_of=date(2026, 2, 10))
+
     def test_future_retrieval_date_is_rejected(self):
         record = self.sourced_record()
         record["retrieved_at"] = "2026-03-01T00:00:00Z"
