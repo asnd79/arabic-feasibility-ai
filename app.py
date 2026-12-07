@@ -29,6 +29,7 @@ from core.financial_engine import (
     calculate_roi,
 )
 from core.scenarios import compare_scenarios
+from core.risk_analysis import analyze_probability_weighted_scenarios
 from core.sensitivity import calculate_project_npv_sensitivity, calculate_sensitivity
 
 st.set_page_config(
@@ -210,6 +211,76 @@ with tabs[2]:
             ("العائد السنوي ROI %" if is_ar else "Annual ROI %"): round(value["roi"], 2) if value["roi"] is not None else None,
         })
     st.dataframe(scenario_rows, use_container_width=True, hide_index=True)
+
+    st.divider()
+    st.subheader("تحليل المخاطر المرجح بالاحتمالات" if is_ar else "Probability-weighted risk analysis")
+    st.caption(
+        "أدخل تقديرك لاحتمال كل سيناريو. هذه الاحتمالات افتراضات منك وليست توقعات يولدها النظام. يجب أن يكون مجموعها 100%."
+        if is_ar else
+        "Enter your estimated probability for each scenario. These are your assumptions, not model-generated forecasts. The total must equal 100%."
+    )
+    probability_cols = st.columns(3)
+    probability_values = {}
+    probability_defaults = {"optimistic": 25, "base": 50, "pessimistic": 25}
+    for col, key in zip(probability_cols, ("optimistic", "base", "pessimistic")):
+        with col:
+            probability_values[key] = st.number_input(
+                f"احتمال {scenario_names[key]} (%)" if is_ar else f"{scenario_names[key]} probability (%)",
+                min_value=0, max_value=100, value=probability_defaults[key], step=5,
+                key=f"risk_probability_{key}",
+            )
+    probability_total = sum(probability_values.values())
+    if probability_total != 100:
+        st.warning(
+            f"مجموع الاحتمالات الحالي {probability_total}%. يجب أن يساوي 100% لإجراء التحليل."
+            if is_ar else
+            f"Current probability total is {probability_total}%. It must equal 100% to run the analysis."
+        )
+    else:
+        risk_scenarios = []
+        for key in ("optimistic", "base", "pessimistic"):
+            scenario = scenarios[key]
+            annual_scenario_profit = scenario["annual_profit"]
+            scenario_cash_flows = calculate_cash_flows(
+                initial_investment, annual_scenario_profit, int(project_years)
+            )
+            risk_scenarios.append({
+                "name": key,
+                "probability": probability_values[key] / 100,
+                "cash_flows": scenario_cash_flows,
+            })
+        try:
+            risk_result = analyze_probability_weighted_scenarios(
+                risk_scenarios, discount_rate
+            )
+            risk_metrics = st.columns(3)
+            risk_metrics[0].metric(
+                "NPV المتوقع" if is_ar else "Expected NPV",
+                fmt_money(risk_result["expected_npv"], currency),
+            )
+            risk_metrics[1].metric(
+                "احتمال NPV سالب" if is_ar else "Probability of negative NPV",
+                f"{risk_result['probability_of_negative_npv']:.1%}",
+            )
+            risk_metrics[2].metric(
+                "الانحراف المعياري لـ NPV" if is_ar else "NPV standard deviation",
+                fmt_money(risk_result["npv_standard_deviation"], currency),
+            )
+            risk_rows = []
+            for result in risk_result["scenarios"]:
+                risk_rows.append({
+                    ("السيناريو" if is_ar else "Scenario"): scenario_names[result["name"]],
+                    ("الاحتمال" if is_ar else "Probability"): f"{result['probability']:.0%}",
+                    ("صافي القيمة الحالية" if is_ar else "Net present value"): round(result["npv"], 2),
+                })
+            st.dataframe(risk_rows, use_container_width=True, hide_index=True)
+            st.caption(
+                "النتائج مشروطة بالتدفقات النقدية ومعدل الخصم والاحتمالات التي أدخلتها؛ لا تمثل ضماناً أو تنبؤاً إحصائياً."
+                if is_ar else
+                "Results are conditional on the supplied cash flows, discount rate, and probabilities; they are not a guarantee or statistical forecast."
+            )
+        except ValueError as exc:
+            st.error(f"تعذر حساب تحليل المخاطر: {exc}" if is_ar else f"Risk analysis could not be calculated: {exc}")
 
 with tabs[3]:
     st.subheader("مصفوفة حساسية الربح الشهري" if is_ar else "Monthly profit sensitivity matrix")
