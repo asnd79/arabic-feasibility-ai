@@ -312,6 +312,7 @@ with tabs[4]:
             annual_revenue_growth=adv_growth_pct / 100,
             salvage_value=adv_salvage,
             annual_operating_cost_growth=adv_cost_growth_pct / 100,
+            depreciation_years=int(adv_useful_life),
         )
         advanced_flows = advanced_result["cash_flows"]
         adv_npv = calculate_npv(advanced_flows, discount_rate)
@@ -368,6 +369,7 @@ with tabs[4]:
                 annual_revenue_growth=adv_growth_pct / 100,
                 salvage_value=adv_salvage,
                 annual_operating_cost_growth=adv_cost_growth_pct / 100,
+                depreciation_years=int(adv_useful_life),
             )
             cost_labels = [f"{change:+.0%}" for change in npv_sensitivity["cost_changes"]]
             npv_rows = []
