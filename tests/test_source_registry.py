@@ -45,6 +45,12 @@ class TestSourceRegistry(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "endpoint_status"):
             validate_source_registry(registry)
 
+    def test_rejects_non_text_endpoint_status(self):
+        registry = json.loads(json.dumps(self.registry))
+        registry["sources"][0]["endpoint_status"] = []
+        with self.assertRaisesRegex(ValueError, "endpoint_status must be non-empty text"):
+            validate_source_registry(registry)
+
     def test_rejects_missing_required_field(self):
         registry = json.loads(json.dumps(self.registry))
         del registry["sources"][0]["license_status"]
