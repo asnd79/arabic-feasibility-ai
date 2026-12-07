@@ -1367,9 +1367,9 @@ with tabs[10]:
                     "المنهجية (اختياري)" if is_ar else "Methodology (optional)",
                 )
             st.caption(
-                "للدليل المنشور، أضف بيانات المصدر وتاريخ النشر والرابط. لا يعني إدخال الرابط أن محتواه أو حقوق استخدامه قد تم التحقق منها."
+                "للدليل المنشور، أضف الناشر والرابط وتاريخ النشر ودورية التحديث وحالة الترخيص. لا يعني إدخال الرابط أن محتواه أو حقوق استخدامه قد تم التحقق منها."
                 if is_ar else
-                "For published evidence, provide publisher, publication date, and URL. Entering a URL does not verify its contents or reuse rights."
+                "For published evidence, provide publisher, URL, publication date, update frequency, and reuse-terms status. Entering a URL does not verify its contents or reuse rights."
             )
             source_cols = st.columns(2)
             with source_cols[0]:
@@ -1379,6 +1379,24 @@ with tabs[10]:
                 evidence_publication_date = st.text_input(
                     "تاريخ النشر (YYYY-MM-DD)" if is_ar else "Publication date (YYYY-MM-DD)",
                     value=datetime.now(timezone.utc).date().isoformat(),
+                )
+                evidence_update_frequency = st.text_input(
+                    "دورية تحديث البيانات (أو غير محددة)" if is_ar else "Dataset update frequency (or unknown)",
+                    value="غير محددة" if is_ar else "Unknown",
+                )
+                evidence_license_status = st.selectbox(
+                    "حالة الترخيص/شروط الاستخدام" if is_ar else "License / reuse terms status",
+                    options=["not_reviewed", "terms_review_required", "permission_required", "open_license_verified", "restricted"],
+                    format_func=lambda value: {
+                        "not_reviewed": "لم تراجع" if is_ar else "Not reviewed",
+                        "terms_review_required": "تتطلب مراجعة الشروط" if is_ar else "Terms review required",
+                        "permission_required": "يتطلب إذناً" if is_ar else "Permission required",
+                        "open_license_verified": "ترخيص مفتوح تم التحقق منه" if is_ar else "Open license verified",
+                        "restricted": "مقيد" if is_ar else "Restricted",
+                    }[value],
+                )
+                evidence_license_url = st.text_input(
+                    "رابط شروط الاستخدام/الترخيص (اختياري)" if is_ar else "License / terms URL (optional)",
                 )
                 evidence_notes = st.text_input("ملاحظات (اختياري)" if is_ar else "Notes (optional)")
             evidence_submitted = st.form_submit_button(
@@ -1414,6 +1432,11 @@ with tabs[10]:
                         "source_url": evidence_source_url.strip(),
                         "publication_date": evidence_publication_date.strip(),
                         "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                        "update_frequency": evidence_update_frequency.strip(),
+                        "license_status": evidence_license_status,
+                    })
+                    if evidence_license_url.strip():
+                        new_record["license_terms_url"] = evidence_license_url.strip()
                     })
                 normalized_record = validate_evidence_record(new_record)
                 existing_records.append(normalized_record)
