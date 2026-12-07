@@ -55,13 +55,19 @@ def calculate_financing_metrics(
     annual_interest_rate: float,
     loan_term_years: int,
     discount_rate: float = 0.0,
+    cfads_cash_flows: Optional[Sequence[float]] = None,
 ) -> Dict[str, object]:
     """Return unlevered project metrics and levered equity/debt metrics.
 
-    The supplied project cash flows must be unlevered, after-tax CFADS-like
-    cash flows before financing, with the initial project investment at index
-    zero. This function does not estimate taxes, fees, balloon payments,
-    grace periods, or refinancing. Debt is level-payment amortizing.
+    The supplied project cash flows must be unlevered, after-tax project cash
+    flows before financing, with the initial project investment at index zero.
+    Optional cfads_cash_flows supplies operating cash available for debt service
+    for each operating year. It must exclude non-operating terminal proceeds
+    such as salvage value and working-capital release unless a lender explicitly
+    permits their inclusion. For backward compatibility, omitted CFADS defaults
+    to project operating cash flows. This function does not estimate taxes,
+    fees, balloon payments, grace periods, or refinancing. Debt is level-payment
+    amortizing.
     """
     flows = _cash_flow_series(project_cash_flows)
     for name, value in (
@@ -89,12 +95,26 @@ def calculate_financing_metrics(
     dscr_values = []
 
     project_years = len(flows) - 1
+    if cfads_cash_flows is None:
+        cfads = flows[1:]
+        dscr_basis = "project_cash_flows_legacy"
+    else:
+        if isinstance(cfads_cash_flows, (str, bytes)) or not isinstance(cfads_cash_flows, (list, tuple)):
+            raise ValueError("cfads_cash_flows must be a list or tuple")
+        if len(cfads_cash_flows) != project_years:
+            raise ValueError("cfads_cash_flows must contain one value per project operating year")
+        cfads = []
+        for index, value in enumerate(cfads_cash_flows, start=1):
+            _finite(f"cfads_cash_flows[{index}]", value)
+            cfads.append(float(value))
+        dscr_basis = "explicit_operating_cfads"
     financing_horizon = max(project_years, loan_term_years)
     for year in range(1, financing_horizon + 1):
         # A loan that outlives the operating project still creates real
         # post-project debt service. Model those years with zero project CFADS
         # rather than silently omitting the remaining liability.
         project_cf = flows[year] if year <= project_years else 0.0
+        cfads_value = cfads[year - 1] if year <= project_years else 0.0
         if year <= loan_term_years:
             debt = loan_schedule[year - 1]
             principal = debt["principal"]
@@ -110,7 +130,7 @@ def calculate_financing_metrics(
             raise ValueError("Equity cash flow exceeds the supported numeric range")
         equity_cash_flows.append(equity_cf)
 
-        dscr = project_cf / debt_service if debt_service > 0 else None
+        dscr = cfads_value / debt_service if debt_service > 0 else None
         if dscr is not None:
             if not isfinite(dscr):
                 raise ValueError("DSCR exceeds the supported numeric range")
@@ -119,6 +139,7 @@ def calculate_financing_metrics(
         annual_rows.append({
             "year": year,
             "project_cash_flow": project_cf,
+            "cfads": cfads_value,
             "principal": principal,
             "interest": interest,
             "debt_service": debt_service,
@@ -151,4 +172,5 @@ def calculate_financing_metrics(
         "debt_service_years": len(dscr_values),
         "total_debt_service": total_debt_service,
         "total_interest": total_interest,
+        "dscr_basis": dscr_basis,
     }
