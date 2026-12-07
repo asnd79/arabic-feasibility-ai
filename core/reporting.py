@@ -89,6 +89,36 @@ def build_evidence_register_rows(records, is_ar=True, max_records=25):
     return rows
 
 
+def build_assumption_register_rows(assumptions, is_ar=True):
+    """Build an explicit register of user-entered model assumptions.
+
+    These entries are not independently verified facts or sourced market data.
+    """
+    if not isinstance(assumptions, dict):
+        raise ValueError("assumptions must be a dictionary")
+    labels = (
+        ("الافتراض", "Assumption"),
+        ("القيمة المدخلة", "Entered value"),
+        ("التصنيف", "Classification"),
+    )
+    first, second, third = labels
+    classification = (
+        "مدخل مستخدم / افتراض نموذج — غير متحقق منه مستقلاً"
+        if is_ar else
+        "User input / model assumption — not independently verified"
+    )
+    rows = []
+    for name, value in assumptions.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("assumption names must be non-empty text")
+        rows.append({
+            first[0] if is_ar else first[1]: name.strip(),
+            second[0] if is_ar else second[1]: str(value),
+            third[0] if is_ar else third[1]: classification,
+        })
+    return rows
+
+
 def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None, additional_tables=None):
     """Create a formatted workbook and return its bytes."""
     from openpyxl import Workbook
