@@ -98,6 +98,10 @@ class TestFinancialEngine(unittest.TestCase):
         result = calculate_npv([-1000, 600, 600], 0.10)
         self.assertAlmostEqual(result, 41.3223, places=3)
 
+    def test_npv_rejects_empty_cash_flow_series(self):
+        with self.assertRaisesRegex(ValueError, "at least one period"):
+            calculate_npv([], 0.10)
+
     def test_npv_rejects_discount_rate_at_or_below_minus_100_percent(self):
         with self.assertRaises(ValueError):
             calculate_npv([-1000, 500], -1)
