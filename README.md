@@ -179,3 +179,6 @@ The project includes a provenance validation layer (core/evidence_quality.py) an
 
 
 Additional reliability modules: core/evidence.py, core/evidence_quality.py, core/study_sections.py, core/market_sizing.py, and core/risk_analysis.py. See docs/EVIDENCE_QUALITY_AND_COUNTRY_REVIEW.md and docs/MARKET_SIZING_AND_COMMERCIAL_READINESS.md for limits and review gates.
+
+
+Validation and release acceptance criteria are documented in docs/VALIDATION_AND_LAUNCH_PLAN.md. Passing unit tests alone is not a production release gate.
