@@ -1146,7 +1146,7 @@ with tabs[9]:
     evidence_json = st.text_area(
         "سجل الأدلة بصيغة JSON (قائمة سجلات)" if is_ar else "Evidence register JSON (list of records)",
         value="[]", height=180, key="quality_evidence_json",
-        help='Use the canonical evidence schema: record_id, claim, value, unit, geography, evidence_type, confidence, source_url, publisher, publication_date, retrieved_at, update_frequency, license_status; optionally source_id, license_terms_url, source_access_checked, methodology_reviewed, license_reviewed.',
+        help='Use the canonical evidence schema: record_id, claim, value, unit, geography, evidence_type, confidence, source_url, publisher, publication_date, retrieved_at, update_frequency, license_status; optionally source_id and license_terms_url. For an evidence record to pass the quality gate, source_access_checked, methodology_reviewed, and license_reviewed must each be true after actual human checks; license_status must be open_license_verified or permission_granted.',
     )
     market_sizing_json = st.text_area(
         "حساب حجم السوق TAM/SAM/SOM بصيغة JSON (اختياري)" if is_ar else "TAM/SAM/SOM market sizing JSON (optional)",
