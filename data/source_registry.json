@@ -243,6 +243,52 @@
       "license_status": "terms_review_required",
       "last_verified_on": "2026-12-08",
       "verification_note": "Official VAT information page located. VAT treatment, exemptions, registration thresholds, customs classification, and current tax rules require project-specific tax review."
+    },
+    {
+      "source_id": "eg_eeaa",
+      "institution": "Egyptian Environmental Affairs Agency (EEAA)",
+      "country": "EG",
+      "official_domain": "eeaa.gov.eg",
+      "landing_page": "https://www.eeaa.gov.eg/Service/67/171/index",
+      "data_page": "https://www.eeaa.gov.eg/Service/67/178/index",
+      "topics": [
+        "environmental_impact_assessment",
+        "environmental_permits",
+        "environmental_guidelines",
+        "industrial_environment"
+      ],
+      "access_methods": [
+        "official_website",
+        "environmental_guidelines",
+        "digital_assessment_portal"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official environmental impact assessment and sector-guideline pages located. Project screening category and applicable environmental requirements depend on activity, location, scale, and competent-authority review."
+    },
+    {
+      "source_id": "sa_ncec",
+      "institution": "National Center for Environmental Compliance (NCEC)",
+      "country": "SA",
+      "official_domain": "ncec.gov.sa",
+      "landing_page": "https://ncec.gov.sa/en/OurDomains/Pages/EnvironmentalPermitFacilities.aspx",
+      "data_page": "https://ncec.gov.sa/en/OurDomains/Pages/EnvironmentalPermitFacilities.aspx",
+      "topics": [
+        "environmental_permits",
+        "environmental_compliance",
+        "industrial_environment",
+        "environmental_licensing"
+      ],
+      "access_methods": [
+        "official_website",
+        "permit_guidance",
+        "regulatory_guidance"
+      ],
+      "endpoint_status": "landing_page_verified",
+      "license_status": "terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official environmental facility-permit page located. Permit classification, documents, conditions, validity, and renewals must be checked against the current project-specific requirements."
     }
   ]
 }
