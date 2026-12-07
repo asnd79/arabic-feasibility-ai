@@ -1576,6 +1576,12 @@ with tabs[10]:
             if st.session_state.get("evidence_source_choice", "manual") not in evidence_source_options:
                 st.session_state["evidence_source_choice"] = "manual"
                 st.session_state["evidence_source_id"] = ""
+                st.session_state["evidence_publisher"] = ""
+                st.session_state["evidence_source_url"] = ""
+                st.session_state["evidence_update_frequency"] = (
+                    "غير محددة" if is_ar else "Unknown"
+                )
+                st.session_state["evidence_license_status"] = "not_reviewed"
             st.selectbox(
                 "اختيار مصدر رسمي مسجل (اختياري)" if is_ar else "Choose a registered official source (optional)",
                 options=evidence_source_options,
