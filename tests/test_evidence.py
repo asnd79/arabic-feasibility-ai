@@ -1,0 +1,100 @@
+import unittest
+from datetime import date
+
+from core.evidence import freshness_status, validate_evidence_record
+
+
+class TestEvidenceProvenance(unittest.TestCase):
+    def sourced_record(self):
+        return {
+            "record_id": "egypt-cpi-2026-01",
+            "claim": "Annual consumer price inflation",
+            "value": 12.5,
+            "unit": "percent",
+            "geography": "Egypt",
+            "evidence_type": "verified_observation",
+            "confidence": 0.95,
+            "source_url": "https://example.gov.eg/statistics",
+            "publisher": "Example Statistics Agency",
+            "publication_date": "2026-02-01",
+            "retrieved_at": "2026-02-02T10:30:00Z",
+        }
+
+    def test_valid_sourced_record_is_normalized(self):
+        record = validate_evidence_record(self.sourced_record())
+        self.assertEqual(record["confidence"], 0.95)
+        self.assertEqual(record["geography"], "Egypt")
+
+    def test_sourced_record_requires_traceable_metadata(self):
+        for field in ("source_url", "publisher", "publication_date", "retrieved_at"):
+            with self.subTest(field=field):
+                record = self.sourced_record()
+                record.pop(field)
+                with self.assertRaises(ValueError):
+                    validate_evidence_record(record)
+
+    def test_rejects_non_http_source_url(self):
+        record = self.sourced_record()
+        record["source_url"] = "javascript:alert(1)"
+        with self.assertRaises(ValueError):
+            validate_evidence_record(record)
+
+    def test_rejects_invalid_confidence_and_boolean(self):
+        for confidence in (-0.1, 1.1, float("nan"), True):
+            with self.subTest(confidence=confidence):
+                record = self.sourced_record()
+                record["confidence"] = confidence
+                with self.assertRaises(ValueError):
+                    validate_evidence_record(record)
+
+    def test_rejects_non_finite_evidence_value(self):
+        record = self.sourced_record()
+        record["value"] = float("inf")
+        with self.assertRaises(ValueError):
+            validate_evidence_record(record)
+
+    def test_rejects_unknown_fields(self):
+        record = self.sourced_record()
+        record["verified_by_ai"] = True
+        with self.assertRaises(ValueError):
+            validate_evidence_record(record)
+
+    def test_rejects_timezone_naive_retrieval_timestamp(self):
+        record = self.sourced_record()
+        record["retrieved_at"] = "2026-02-02T10:30:00"
+        with self.assertRaises(ValueError):
+            validate_evidence_record(record)
+
+    def test_current_and_stale_records(self):
+        record = self.sourced_record()
+        self.assertEqual(
+            freshness_status(record, as_of=date(2026, 2, 10), max_age_days=30),
+            "current",
+        )
+        self.assertEqual(
+            freshness_status(record, as_of=date(2026, 4, 1), max_age_days=30),
+            "stale",
+        )
+
+    def test_future_retrieval_date_is_rejected(self):
+        record = self.sourced_record()
+        record["retrieved_at"] = "2026-03-01T00:00:00Z"
+        with self.assertRaises(ValueError):
+            freshness_status(record, as_of=date(2026, 2, 10))
+
+    def test_user_input_is_not_misrepresented_as_sourced(self):
+        record = {
+            "record_id": "user-price-1",
+            "claim": "Expected selling price",
+            "value": 125,
+            "unit": "EGP/unit",
+            "geography": "Egypt",
+            "evidence_type": "user_input",
+            "confidence": 0.5,
+        }
+        self.assertEqual(validate_evidence_record(record)["evidence_type"], "user_input")
+        self.assertEqual(freshness_status(record), "not_source_dated")
+
+
+if __name__ == "__main__":
+    unittest.main()
