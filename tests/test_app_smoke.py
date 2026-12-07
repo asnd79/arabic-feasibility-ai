@@ -133,6 +133,14 @@ class TestStreamlitAppSmoke(unittest.TestCase):
             "terms_review_required",
         )
 
+        app.selectbox(key="study_country_code").set_value("SA")
+        app.run(timeout=25)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        sa_source_options = app.selectbox(key="evidence_source_choice").options
+        self.assertIn("sa_misa", sa_source_options)
+        self.assertNotIn("eg_gafi", sa_source_options)
+        self.assertEqual(app.selectbox(key="evidence_source_choice").value, "manual")
+
     def test_advanced_client_pdf_and_excel_exports_are_available(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=20)
