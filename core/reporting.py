@@ -125,7 +125,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.platypus import (
-        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     )
 
     def shape_arabic(text):
@@ -134,7 +134,9 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
             import arabic_reshaper
             from bidi.algorithm import get_display
             return get_display(arabic_reshaper.reshape(value))
-        except ImportError:
+        except Exception:
+            # A malformed optional shaping environment must not make report
+            # generation fail. The caller still receives readable source text.
             return value
 
     font_name = "Helvetica"
@@ -151,6 +153,9 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         buffer, pagesize=A4, rightMargin=16 * mm, leftMargin=16 * mm,
         topMargin=17 * mm, bottomMargin=17 * mm,
         title=f"Feasibility report - {project_name}",
+        author="Arabic Feasibility AI",
+        subject="Preliminary feasibility and financial analysis",
+        pageCompression=1,
     )
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
@@ -166,6 +171,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         "ReportHeading", parent=styles["Heading2"], fontName=font_name,
         fontSize=12, leading=17, textColor=colors.HexColor("#17365D"),
         alignment=TA_RIGHT if is_ar else TA_LEFT, spaceBefore=10, spaceAfter=6,
+        keepWithNext=True,
     )
 
     def para(value, style=body_style):
@@ -222,15 +228,15 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         story.append(table)
 
     if annual_rows:
-        story.append(PageBreak())
+        story.append(Spacer(1, 8))
         add_data_table("التدفقات النقدية السنوية" if is_ar else "Annual project cash flows", annual_rows)
     if loan_rows:
-        story.append(PageBreak())
+        story.append(Spacer(1, 8))
         add_data_table("جدول سداد القرض" if is_ar else "Loan repayment schedule", loan_rows)
 
     for title, rows in (additional_tables or {}).items():
         if rows:
-            story.append(PageBreak())
+            story.append(Spacer(1, 8))
             add_data_table(title, rows)
 
     story.append(Spacer(1, 12))
