@@ -116,6 +116,23 @@ class TestStreamlitAppSmoke(unittest.TestCase):
             for element in app.markdown
         ))
 
+    def test_official_source_picker_prefills_evidence_provenance(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=25)
+        self.assertFalse(app.exception, msg=str(app.exception))
+
+        app.selectbox(key="evidence_source_choice").set_value("eg_gafi")
+        app.run(timeout=25)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertIn("General Authority for Investment", app.text_input(key="evidence_publisher").value)
+        self.assertTrue(
+            app.text_input(key="evidence_source_url").value.startswith("https://gafi.gov.eg/")
+        )
+        self.assertEqual(
+            app.selectbox(key="evidence_license_status").value,
+            "terms_review_required",
+        )
+
     def test_advanced_client_pdf_and_excel_exports_are_available(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=20)
