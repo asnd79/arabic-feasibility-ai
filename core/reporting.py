@@ -110,6 +110,43 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
     return output.getvalue()
 
 
+def _find_arabic_font():
+    """Return a usable Unicode font path for Arabic PDF output, if installed."""
+    candidates = (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+        "/usr/local/share/fonts/DejaVuSans.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/Arial.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/Library/Fonts/Arial.ttf",
+    )
+    for candidate in candidates:
+        path = Path(candidate)
+        if path.is_file():
+            return path
+    return None
+
+
+def _shape_arabic_text(value):
+    """Shape Arabic and apply the Unicode bidirectional algorithm."""
+    try:
+        import arabic_reshaper
+        from bidi.algorithm import get_display
+    except Exception as exc:
+        raise RuntimeError(
+            "Arabic PDF export requires arabic-reshaper and python-bidi. "
+            "Install the runtime dependencies and retry."
+        ) from exc
+    try:
+        return get_display(arabic_reshaper.reshape(str(value)))
+    except Exception as exc:
+        raise RuntimeError(
+            "Arabic text shaping failed; the PDF was not generated to avoid "
+            "a misleading or incorrectly rendered Arabic report."
+        ) from exc
+
+
 def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True, additional_tables=None):
     """Create a bilingual-friendly PDF report and return its bytes.
 
@@ -128,25 +165,22 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     )
 
-    def shape_arabic(text):
-        value = str(text)
-        try:
-            import arabic_reshaper
-            from bidi.algorithm import get_display
-            return get_display(arabic_reshaper.reshape(value))
-        except Exception:
-            # A malformed optional shaping environment must not make report
-            # generation fail. The caller still receives readable source text.
-            return value
-
     font_name = "Helvetica"
-    font_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-    if font_path.exists():
+    font_path = _find_arabic_font() if is_ar else None
+    if is_ar and font_path is None:
+        raise RuntimeError(
+            "No Arabic-capable Unicode font was found. Install DejaVu Sans "
+            "or configure an available Arabic font before exporting this PDF."
+        )
+    if font_path is not None:
         try:
             pdfmetrics.registerFont(TTFont("DejaVu", str(font_path)))
             font_name = "DejaVu"
-        except Exception:
-            pass
+        except Exception as exc:
+            if is_ar:
+                raise RuntimeError(
+                    f"Could not register the Arabic PDF font: {font_path}"
+                ) from exc
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(
@@ -175,7 +209,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     )
 
     def para(value, style=body_style):
-        value = shape_arabic(value) if is_ar else str(value)
+        value = _shape_arabic_text(value) if is_ar else str(value)
         return Paragraph(escape(value), style)
 
     story = [
