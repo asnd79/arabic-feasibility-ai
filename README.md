@@ -27,6 +27,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Versioned JSON project profiles with validated import and export / حفظ واستعادة ملفات المشاريع بصيغة JSON مع التحقق من سلامة البيانات
 - Numeric range and overflow checks in financial calculations / التحقق من النطاقات العددية ومنع نتائج الفائض الحسابي
 - Evidence provenance and a curated Egypt/Saudi official-source registry with ingestion-readiness gates / توثيق الأدلة وسجل مصادر رسمية لمصر والسعودية وبوابات جاهزية استيراد البيانات
+- Explainable decision-readiness checklist with evidence freshness/coverage and explicit human-review boundaries / قائمة تحقق تفسيرية لجاهزية القرار مع تغطية الأدلة وحداثتها وحدود واضحة للمراجعة البشرية
 
 ## Run locally | التشغيل محلياً
 
@@ -73,6 +74,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 ├── app.py
 ├── core/
 │   ├── evidence.py
+│   ├── decision_readiness.py
 │   ├── source_registry.py
 │   ├── source_catalog.py
 │   ├── advanced_model.py
@@ -89,6 +91,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 ├── docs/
 │   ├── SOURCE_REGISTRY.md
 │   ├── EVIDENCE_PROVENANCE.md
+│   ├── DECISION_READINESS.md
 │   ├── ARCHITECTURE.md
 │   ├── CLAUDE_OSS_READINESS.md
 │   ├── FINANCIAL_MODEL_ASSUMPTIONS.md
@@ -101,6 +104,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   └── saudi_services_sample.json
 ├── tests/
 │   ├── test_evidence.py
+│   ├── test_decision_readiness.py
 │   ├── test_source_registry.py
 │   ├── test_source_catalog.py
 │   ├── test_advanced_model.py
