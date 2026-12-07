@@ -25,3 +25,8 @@ Sourced observations and source estimates additionally require an absolute HTTP(
 Validation checks structure, types, finite numeric values, dates, and URL shape only. It does not fetch URLs, certify source authority, check licensing, prove that a source supports a claim, or determine statistical confidence. A confidence score must be justified by a documented methodology; it must not be interpreted as a probability unless the methodology supports that interpretation.
 
 This module is a foundation for later ingestion, source review, report citations, and stale-source warnings. It does not yet connect the application to live market data.
+
+
+## Dataset-level reuse and update metadata
+
+Every sourced evidence record must carry its dataset update frequency (or explicitly state that it is unknown) and a controlled license/reuse status. Allowed statuses are `not_reviewed`, `terms_review_required`, `permission_required`, `open_license_verified`, and `restricted`. Marking a license as open and verified requires an HTTPS link to the applicable license or terms. A source URL or public availability alone never establishes commercial reuse permission. These fields are user-recorded metadata; the application does not independently verify license claims or dataset calendars.
