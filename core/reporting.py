@@ -283,7 +283,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         additional_tables or {},
     )
     contains_arabic = any(
-        any("\\u0600" <= character <= "\\u06ff" for character in str(value))
+        any(0x0600 <= ord(character) <= 0x06FF for character in str(value))
         for value in _iter_text_values(renderable_content)
     )
     needs_arabic = is_ar or contains_arabic
@@ -291,7 +291,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     font_path = _find_arabic_font() if needs_arabic else None
     if needs_arabic and font_path is None:
         raise RuntimeError(
-            "Arabic text in this PDF requires an Arabic-capable Unicode font. "
+            "No Arabic-capable Unicode font is available for Arabic text in this PDF. "
             "Install DejaVu Sans or configure an available Arabic font."
         )
     if font_path is not None:
@@ -331,7 +331,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     )
 
     def para(value, style=body_style):
-        value = _shape_arabic_text(value) if needs_arabic and any("\\u0600" <= character <= "\\u06ff" for character in str(value)) else str(value)
+        value = _shape_arabic_text(value) if needs_arabic and any(0x0600 <= ord(character) <= 0x06FF for character in str(value)) else str(value)
         return Paragraph(escape(value), style)
 
     story = [
