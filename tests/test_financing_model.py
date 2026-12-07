@@ -1,6 +1,6 @@
 import unittest
 
-from core.financing_model import calculate_financing_metrics
+from core.financing_model import calculate_financing_metrics, derive_operating_cfads
 
 
 class TestFinancingModel(unittest.TestCase):
@@ -166,6 +166,39 @@ class TestFinancingModel(unittest.TestCase):
         self.assertTrue(result["average_dscr"] < float("inf"))
         self.assertAlmostEqual(result["average_dscr"] / 1e308, 1.0, places=12)
 
+
+
+    def test_derive_operating_cfads_excludes_terminal_proceeds(self):
+        rows = [
+            {
+                "nopat": 100,
+                "depreciation": 20,
+                "change_in_working_capital": 10,
+                "salvage_proceeds": 500,
+                "working_capital_release": 200,
+            },
+            {
+                "nopat": 120,
+                "depreciation": 20,
+                "change_in_working_capital": -5,
+                "salvage_proceeds": 900,
+                "working_capital_release": 300,
+            },
+        ]
+        self.assertEqual(derive_operating_cfads(rows), [110, 145])
+
+    def test_derive_operating_cfads_rejects_missing_or_invalid_operating_data(self):
+        invalid_rows = (
+            [],
+            [{"nopat": 10, "depreciation": 2}],
+            [{"nopat": 10, "depreciation": True, "change_in_working_capital": 0}],
+            [{"nopat": float("inf"), "depreciation": 2, "change_in_working_capital": 0}],
+            "not rows",
+        )
+        for rows in invalid_rows:
+            with self.subTest(rows=rows):
+                with self.assertRaises(ValueError):
+                    derive_operating_cfads(rows)
 
 if __name__ == "__main__":
     unittest.main()
