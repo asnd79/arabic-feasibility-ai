@@ -82,6 +82,37 @@ class TestEvidenceQuality(unittest.TestCase):
         result = validate_tax_profile(profile, reference_date="2026-12-08")
         self.assertTrue(result["ready"])
 
+    def test_access_and_methodology_attestations_are_required(self):
+        for field in ("source_access_checked", "methodology_reviewed"):
+            record = dict(self.record, **{field: False})
+            result = evaluate_evidence_record(record, reference_date="2026-12-08")
+            self.assertFalse(result["eligible"])
+
+    def test_complete_gate_never_auto_approves_investment(self):
+        tax = {
+            "jurisdiction": "EG", "tax_rate": 0.225, "tax_basis": "corporate income tax",
+            "effective_from": "2026-01-01", "source_title": "Tax law",
+            "source_publisher": "Egyptian Tax Authority", "source_url": "https://eta.gov.eg/",
+            "reviewed_by": "Qualified reviewer", "reviewed_on": "2026-12-01",
+        }
+        statuses = {section: "evidence_linked_review_required" for section in
+                    ("market", "technical", "operational", "legal", "financial")}
+        result = assess_study_quality([self.record], tax, statuses, reference_date="2026-12-08")
+        self.assertTrue(result["review_gate_passed"])
+        self.assertFalse(result["investment_decision_ready"])
+        self.assertEqual(result["decision"], "human_review_required")
+
+    def test_stale_tax_review_blocks_gate(self):
+        tax = {
+            "jurisdiction": "SA", "tax_rate": 0.2, "tax_basis": "income tax",
+            "effective_from": "2020-01-01", "source_title": "Tax regulation",
+            "source_publisher": "Authority", "source_url": "https://zatca.gov.sa/",
+            "reviewed_by": "Reviewer", "reviewed_on": "2024-01-01",
+        }
+        result = validate_tax_profile(tax, reference_date="2026-12-08")
+        self.assertFalse(result["ready"])
+        self.assertIn("tax_review_stale", result["flags"])
+
     def test_tax_profile_rejects_unsupported_country_or_invalid_rate(self):
         for profile in (
             {"jurisdiction": "XX", "tax_rate": 0.2},
