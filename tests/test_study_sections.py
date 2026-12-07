@@ -78,6 +78,7 @@ class TestEvidenceLinkedStudySections(unittest.TestCase):
 
     def test_non_sourced_record_cannot_support_a_market_claim(self):
         user_input = dict(self.evidence[0], evidence_type="user_input")
+        user_input.pop("source_id")
         user_input.pop("source_url")
         for key in ("publisher", "publication_date", "retrieved_at", "update_frequency", "license_status"):
             user_input.pop(key)
