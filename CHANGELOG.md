@@ -1,3 +1,7 @@
+## Unreleased
+- Hardened PDF generation against Arabic shaping-library failures and removed forced page breaks between report sections; added short/long pagination coverage.
+- Expanded GitHub Actions push triggers to include `feature/**` development branches.
+
 # Changelog
 
 ## Unreleased
