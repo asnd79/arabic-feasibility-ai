@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added an explainable bilingual decision-readiness panel with evidence coverage, freshness checks, explicit user attestations, and human-review-only status boundaries.
+
 Notable project changes are documented here. This file follows a lightweight Keep a Changelog structure; entries remain under **Unreleased** until a version is formally published.
 
 ## [Unreleased]
