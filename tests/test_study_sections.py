@@ -13,6 +13,7 @@ class TestEvidenceLinkedStudySections(unittest.TestCase):
     def setUp(self):
         self.evidence = [{
             "record_id": "SRC-1",
+            "source_id": "eg_gafi",
             "claim": "Published market indicator",
             "value": 123.4,
             "unit": "index",
@@ -106,6 +107,7 @@ class TestEvidenceLinkedStudySections(unittest.TestCase):
         self.assertEqual(len(summary), 4)
         self.assertEqual(len(details), sum(len(item["fields"]) for item in result["sections"].values()))
         self.assertIn("https://example.gov.eg/data", details[0]["Linked evidence"])
+        self.assertIn("eg_gafi", details[0]["Linked evidence"])
         self.assertIn("Project-specific analysis", details[0]["Study narrative"])
 
 
