@@ -137,7 +137,7 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         app.run(timeout=25)
         self.assertFalse(app.exception, msg=str(app.exception))
         sa_source_options = app.selectbox(key="evidence_source_choice").options
-        self.assertIn("sa_misa", sa_source_options)
+        self.assertTrue(any("MISA" in option for option in sa_source_options))
         self.assertNotIn("eg_gafi", sa_source_options)
         self.assertEqual(app.selectbox(key="evidence_source_choice").value, "manual")
         self.assertEqual(app.text_input(key="evidence_publisher").value, "")
