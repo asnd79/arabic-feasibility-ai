@@ -111,7 +111,7 @@ def analyze_probability_weighted_scenarios(scenarios, discount_rate, tolerance=1
         "discount_rate": rate,
         "probability_total": probability_total,
         "expected_npv": expected_npv,
-        "npv_standard_deviation": sqrt(variance),
+        "npv_standard_deviation": standard_deviation,
         "probability_of_negative_npv": downside_probability,
         "best_case_npv": max(result["npv"] for result in scenario_results),
         "worst_case_npv": min(result["npv"] for result in scenario_results),
