@@ -89,18 +89,26 @@ def analyze_probability_weighted_scenarios(scenarios, discount_rate, tolerance=1
     if not isfinite(expected_npv):
         raise ValueError("Expected NPV exceeds the supported numeric range")
 
-    deviations = [abs(result["npv"] - expected_npv) for result in scenario_results]
-    deviation_scale = max(deviations)
+    # Scale both operands before subtraction: opposite-sign finite NPVs can
+    # overflow when their raw difference is formed, even when the weighted
+    # standard deviation itself remains representable.
+    deviation_scale = max(
+        abs(expected_npv),
+        *(abs(result["npv"]) for result in scenario_results),
+    )
     if deviation_scale == 0:
         standard_deviation = 0.0
     else:
-        # Normalize before squaring so valid large NPVs do not overflow just
-        # because the variance calculation squares their currency magnitudes.
         scaled_variance = fsum(
-            result["probability"] * ((result["npv"] - expected_npv) / deviation_scale) ** 2
+            result["probability"] * (
+                result["npv"] / deviation_scale - expected_npv / deviation_scale
+            ) ** 2
             for result in scenario_results
         )
-        standard_deviation = deviation_scale * sqrt(scaled_variance)
+        try:
+            standard_deviation = deviation_scale * sqrt(scaled_variance)
+        except OverflowError as exc:
+            raise ValueError("Scenario NPV standard deviation exceeds the supported numeric range") from exc
         if not isfinite(standard_deviation):
             raise ValueError("Scenario NPV standard deviation exceeds the supported numeric range")
     downside_probability = fsum(
