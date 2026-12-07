@@ -112,6 +112,15 @@ def _validated_values(values):
         raise ValueError("adv_replacement_capex must contain finite numbers.") from exc
     if any(not math.isfinite(value) or value < 0 for value in capex_values):
         raise ValueError("adv_replacement_capex values must be finite and non-negative.")
+    try:
+        stress_scenarios = json.loads(
+            cleaned["adv_stress_scenarios_json"],
+            object_pairs_hook=_reject_duplicate_keys,
+        )
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError("adv_stress_scenarios_json must contain valid JSON.") from exc
+    if not isinstance(stress_scenarios, list) or len(stress_scenarios) > 12:
+        raise ValueError("adv_stress_scenarios_json must be a list of at most 12 scenarios.")
     crop_payload = cleaned["mc_crop_plans_json"]
     try:
         crop_plans = json.loads(crop_payload, object_pairs_hook=_reject_duplicate_keys)
