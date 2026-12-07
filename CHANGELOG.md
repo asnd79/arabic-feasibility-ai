@@ -5,6 +5,10 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
+- Evidence provenance validation distinguishing sourced observations, source estimates, user inputs, assumptions, and AI interpretations, with configurable freshness classification.
+- Curated official-source registry seed for Egypt and Saudi Arabia, with domain-validated metadata and explicit endpoint/license verification states.
+- Source catalog helpers for validated loading, country/topic discovery, stable-ID lookup, and conservative ingestion-readiness reporting.
+- Unit tests for source metadata validation, filtering, lookup, loading failures, and ingestion eligibility gates.
 - Persist multi-crop assumptions in versioned project files and export crop economics to PDF and Excel, with backward-compatible version 1 imports.
 - Bilingual multi-crop agriculture tab supporting up to 12 crop plans, consolidated farm KPIs, crop-level results, and available-land validation.
 - Multi-crop annual farm economics engine with crop-level production and variable costs, shared fixed costs counted once, available-land validation, and consolidated farm contribution margin and break-even revenue.
