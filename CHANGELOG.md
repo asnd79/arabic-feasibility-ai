@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added risk-analysis and decision-readiness sections to advanced PDF/Excel client exports, with explicit caveats for user-supplied probabilities and human-review-only readiness.
+- Added a fictional end-to-end customer journey test covering core financial metrics, downside scenarios, evidence readiness, and PDF/Excel exports.
+
 - Added an explainable bilingual decision-readiness panel with evidence coverage, freshness checks, explicit user attestations, and human-review-only status boundaries.
 
 Notable project changes are documented here. This file follows a lightweight Keep a Changelog structure; entries remain under **Unreleased** until a version is formally published.
