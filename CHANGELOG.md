@@ -5,6 +5,7 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
+- Probability-weighted project risk analysis using explicit user-defined scenario probabilities, reporting expected NPV, probability of negative NPV, NPV dispersion, and best/worst outcomes with strict validation and interpretation limits.
 - Evidence provenance validation distinguishing sourced observations, source estimates, user inputs, assumptions, and AI interpretations, with configurable freshness classification.
 - Curated official-source registry seed for Egypt and Saudi Arabia, with domain-validated metadata and explicit endpoint/license verification states.
 - Source catalog helpers for validated loading, country/topic discovery, stable-ID lookup, and conservative ingestion-readiness reporting.
