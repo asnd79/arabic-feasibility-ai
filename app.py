@@ -746,19 +746,14 @@ with tabs[4]:
                 )
 
         st.markdown("### تنزيل التقارير" if is_ar else "### Download reports")
-        try:
-            pdf_bytes = build_pdf_report(
-                project_name, currency, report_summary,
-                advanced_result["annual_rows"], loan_rows, is_ar=is_ar,
-                additional_tables=additional_report_tables,
-            )
-            excel_bytes = build_excel_report(
-                project_name, currency, report_summary,
-                advanced_result["annual_rows"], loan_rows,
-                additional_tables=additional_report_tables,
-            )
-            pdf_col, excel_col = st.columns(2)
-            with pdf_col:
+        pdf_col, excel_col = st.columns(2)
+        with pdf_col:
+            try:
+                pdf_bytes = build_pdf_report(
+                    project_name, currency, report_summary,
+                    advanced_result["annual_rows"], loan_rows, is_ar=is_ar,
+                    additional_tables=additional_report_tables,
+                )
                 st.download_button(
                     "تنزيل تقرير PDF" if is_ar else "Download PDF report",
                     data=pdf_bytes,
@@ -766,7 +761,18 @@ with tabs[4]:
                     mime="application/pdf",
                     use_container_width=True,
                 )
-            with excel_col:
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء تقرير PDF: {exc}" if is_ar else
+                    f"Could not generate PDF report: {exc}"
+                )
+        with excel_col:
+            try:
+                excel_bytes = build_excel_report(
+                    project_name, currency, report_summary,
+                    advanced_result["annual_rows"], loan_rows,
+                    additional_tables=additional_report_tables,
+                )
                 st.download_button(
                     "تنزيل ملف Excel" if is_ar else "Download Excel workbook",
                     data=excel_bytes,
@@ -774,10 +780,11 @@ with tabs[4]:
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True,
                 )
-        except Exception as exc:
-            st.error(
-                f"تعذر إنشاء التقرير: {exc}" if is_ar else f"Could not generate reports: {exc}"
-            )
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء ملف Excel: {exc}" if is_ar else
+                    f"Could not generate Excel workbook: {exc}"
+                )
 
 
 with tabs[5]:
@@ -1176,10 +1183,10 @@ with tabs[8]:
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 key="mc_excel_report", use_container_width=True,
             )
-    except ValueError as exc:
+    except (ValueError, RuntimeError) as exc:
         st.error(
-            f"تعذر حساب نموذج المحاصيل: {exc}" if is_ar else
-            f"Multi-crop model could not be calculated: {exc}"
+            f"تعذر حساب النموذج أو إنشاء التقرير: {exc}" if is_ar else
+            f"Could not calculate the model or generate its report: {exc}"
         )
     st.warning(
         "هذا نموذج تشغيلي سنوي أولي، ولا يستنتج توافق الدورة الزراعية أو مواعيد الزراعة أو المياه أو التربة أو تفاعل الغلة أو التخزين أو الفاقد أو موسمية الأسعار أو الضرائب أو التمويل أو الإنفاق الرأسمالي."
