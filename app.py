@@ -1611,7 +1611,8 @@ with tabs[10]:
             with evidence_cols[0]:
                 evidence_id = st.text_input(
                     "معرّف السجل" if is_ar else "Record ID",
-                    value=suggested_evidence_id,\n                    key=f"evidence_id_{suggested_evidence_id}",
+                    value=suggested_evidence_id,
+                    key=f"evidence_id_{suggested_evidence_id}",
                 )
                 evidence_claim = st.text_input(
                     "ما المعلومة التي يدعمها الدليل؟" if is_ar else "What claim does this evidence support?",
