@@ -45,6 +45,17 @@ class TestEvidenceLinkedStudySections(unittest.TestCase):
             self.assertEqual(section["sourced_fields"], section["required_fields"])
             self.assertTrue(section["human_review_required"])
 
+    def test_technical_and_regulatory_references_satisfy_sourced_link_rules(self):
+        for evidence_type in ("technical_reference", "official_regulatory_reference"):
+            with self.subTest(evidence_type=evidence_type):
+                evidence = [dict(self.evidence[0], evidence_type=evidence_type)]
+                result = evaluate_study_sections(
+                    self.sections, evidence, as_of=date(2026, 6, 10)
+                )
+                self.assertEqual(
+                    result["overall_status"], "evidence_linked_review_required"
+                )
+
     def test_narrative_without_sources_is_not_misrepresented_as_evidence_based(self):
         sections = {
             key: {"responses": value["responses"], "evidence_by_field": {}}
