@@ -22,6 +22,8 @@ class TestProjectProfiles(unittest.TestCase):
             "mcf_cost_series": "60, 70, 80",
             "mcf_receivables_days": 45.0,
             "report_project_name": "مصنع تجريبي",
+            "adv_replacement_capex": "0,500,0,250,0,0,100",
+            "adv_stress_scenarios_json": '[{"name":"Downside","revenue_change":-0.2}]',
         }
         restored = import_project(export_project(source))
         for key, value in source.items():
