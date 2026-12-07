@@ -34,6 +34,15 @@ class TestProbabilityWeightedRiskAnalysis(unittest.TestCase):
         self.assertAlmostEqual(result["expected_npv"], baseline["expected_npv"])
         self.assertEqual(result["probability_of_negative_npv"], baseline["probability_of_negative_npv"])
 
+    def test_large_finite_npvs_do_not_overflow_dispersion_calculation(self):
+        scenarios = [
+            {"name": "positive", "probability": 0.5, "cash_flows": [1e308, 0]},
+            {"name": "negative", "probability": 0.5, "cash_flows": [-1e308, 0]},
+        ]
+        result = analyze_probability_weighted_scenarios(scenarios, 0.0)
+        self.assertEqual(result["expected_npv"], 0.0)
+        self.assertAlmostEqual(result["npv_standard_deviation"], 1e308)
+
     def test_rejects_probabilities_that_do_not_sum_to_one(self):
         invalid = [
             {"name": "a", "probability": 0.4, "cash_flows": [-100, 80]},
