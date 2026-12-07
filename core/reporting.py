@@ -170,6 +170,8 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
         for row in rows:
             sheet.append([_excel_safe(row.get(key)) for key in headers])
 
+    if report_metadata is not None and not isinstance(report_metadata, dict):
+        raise ValueError("report_metadata must be a dictionary")
     if report_metadata:
         metadata_sheet = workbook.create_sheet("بيانات التقرير")
         metadata_sheet.sheet_view.rightToLeft = True
@@ -301,7 +303,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     # report interface is English. Detect it across all rendered content.
     renderable_content = (
         project_name, currency, summary, annual_rows, loan_rows,
-        additional_tables or {},
+        additional_tables or {}, report_metadata or {},
     )
     contains_arabic = any(
         any(0x0600 <= ord(character) <= 0x06FF for character in str(value))
@@ -356,7 +358,9 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         return Paragraph(escape(value), style)
 
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
-    metadata = report_metadata if isinstance(report_metadata, dict) else {}
+    if report_metadata is not None and not isinstance(report_metadata, dict):
+        raise ValueError("report_metadata must be a dictionary")
+    metadata = report_metadata or {}
     cover_title = "دراسة الجدوى والتقييم الاستثماري الأولي" if is_ar else "Feasibility and Preliminary Investment Assessment"
     cover_subtitle = "وثيقة تحليلية مبنية على المدخلات والأدلة المتاحة" if is_ar else "An analytical document based on available inputs and evidence"
     cover_style = ParagraphStyle(
