@@ -50,6 +50,19 @@ class TestReportExports(unittest.TestCase):
         self.assertEqual(overview["B7"].value, "'\t=SUM(1,1)")
         self.assertNotEqual(overview["B1"].data_type, "f")
 
+        # Unicode and less-common ASCII whitespace must not bypass formula escaping.
+        whitespace_prefixes = ("\\v", "\\f", "\\u00a0", "\\u2003")
+        for index, prefix in enumerate(whitespace_prefixes, start=1):
+            with self.subTest(prefix=repr(prefix)):
+                exported = build_excel_report(
+                    "Whitespace test", "USD", {f"Metric {index}": prefix + "=1+1"}, []
+                )
+                exported_workbook = load_workbook(BytesIO(exported))
+                cell = exported_workbook["الملخص المالي"]["B6"]
+                self.assertEqual(cell.value, "'" + prefix + "=1+1")
+                self.assertNotEqual(cell.data_type, "f")
+
+
     def test_excel_report_includes_model_assumptions_in_summary(self):
         data = build_excel_report(
             "Assumption Demo",
