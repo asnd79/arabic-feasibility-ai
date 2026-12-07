@@ -47,6 +47,8 @@ The advanced model uses the following simplified sequence:
 4. EBIT = revenue − operating costs − annual depreciation.
 5. Operating tax = max(0, EBIT × tax rate), calculated separately each year.
 6. NOPAT = EBIT − operating tax.
+
+Annual depreciation is applied only through the entered asset useful life. If the project horizon is longer, depreciation is zero in subsequent years; if the project ends earlier, only modeled project years receive depreciation. The Streamlit application passes the asset useful life to both the base annual model and every NPV sensitivity scenario. The calculation API keeps its prior behavior when `depreciation_years` is omitted, treating the supplied annual depreciation as applicable throughout the project horizon for backward compatibility.
 7. Change in working capital = current-year working capital − prior-year working capital.
 8. Annual free cash flow = NOPAT + depreciation − change in working capital.
 9. In the final year, add salvage proceeds and release the remaining working capital.
