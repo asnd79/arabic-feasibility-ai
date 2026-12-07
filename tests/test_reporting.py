@@ -224,6 +224,24 @@ class TestReportExports(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "requires arabic-reshaper"):
                 _shape_arabic_text("تقرير دراسة جدوى")
 
+    def test_english_pdf_shapes_arabic_customer_evidence(self):
+        arabic_cell = "مصدر البيانات: الجهاز المركزي للتعبئة العامة والإحصاء"
+        with patch("core.reporting._find_arabic_font", return_value=Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")), patch(
+            "core.reporting._shape_arabic_text", side_effect=lambda value: str(value)
+        ) as shape_text:
+            data = build_pdf_report(
+                "Market study", "EGP", {"NPV": 1000}, [],
+                is_ar=False,
+                additional_tables={"Evidence register": [{"Field": "Publisher", "Details": arabic_cell}]},
+            )
+        self.assertTrue(data.startswith(b"%PDF"))
+        self.assertTrue(any(arabic_cell in str(call.args[0]) for call in shape_text.call_args_list))
+
+    def test_english_pdf_without_arabic_uses_helvetica_path(self):
+        with patch("core.reporting._find_arabic_font", side_effect=AssertionError("font lookup not needed")):
+            data = build_pdf_report("English study", "USD", {"NPV": 1000}, [], is_ar=False)
+        self.assertTrue(data.startswith(b"%PDF"))
+
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
         self.assertTrue(data.startswith(b"%PDF"))
