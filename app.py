@@ -1,4 +1,5 @@
 import json
+import math
 import streamlit as st
 
 from core.reporting import build_excel_report, build_pdf_report
@@ -322,7 +323,7 @@ with tabs[4]:
             replacement_capex_by_year = [float(token) for token in replacement_tokens]
         except (TypeError, ValueError, OverflowError) as parse_error:
             raise ValueError("Replacement capex values must be finite numbers") from parse_error
-        if any(not __import__("math").isfinite(value) or value < 0 for value in replacement_capex_by_year):
+        if any(not math.isfinite(value) or value < 0 for value in replacement_capex_by_year):
             raise ValueError("Replacement capex values must be finite and non-negative")
         annual_depreciation = calculate_straight_line_depreciation(
             adv_asset_cost, adv_salvage, int(adv_useful_life)
