@@ -11,11 +11,18 @@ from urllib.parse import urlparse
 EVIDENCE_TYPES = {
     "verified_observation",
     "source_estimate",
+    "technical_reference",
+    "official_regulatory_reference",
     "user_input",
     "model_assumption",
     "ai_interpretation",
 }
-SOURCED_TYPES = {\n    "verified_observation",\n    "source_estimate",\n    "technical_reference",\n    "official_regulatory_reference",\n}
+SOURCED_TYPES = {
+    "verified_observation",
+    "source_estimate",
+    "technical_reference",
+    "official_regulatory_reference",
+}
 ALLOWED_FIELDS = {
     "record_id",
     "source_id",
