@@ -1,4 +1,5 @@
 ## Unreleased
+- Correct evidence freshness classification to use the source publication date rather than the retrieval timestamp; re-downloading old information no longer makes it appear current. Reject future publication dates and add regression coverage.
 - Align decision-readiness and end-to-end customer fixtures with the stricter evidence schema by explicitly recording dataset update frequency and reuse-license review status; use `unknown` / `not_reviewed` rather than implying verified licensing.
 - Add independent high-precision Decimal reference checks, scale-invariance tests, discount-rate monotonicity checks, and IRR-to-NPV root verification for the financial engine.
 - Make Arabic PDF export fail safely with an actionable error when a Unicode font or shaping pipeline is unavailable; isolate advanced PDF and Excel downloads so one format's failure does not block the other.
