@@ -42,8 +42,18 @@ def calculate_cash_flows(
     return [-initial_investment] + [annual_profit] * project_years
 
 
+def _validated_cash_flows(cash_flows, name="cash_flows"):
+    """Require an explicit finite cash-flow sequence; reject strings and iterators."""
+    if isinstance(cash_flows, (str, bytes)) or not isinstance(cash_flows, (list, tuple)):
+        raise ValueError(f"{name} must be a list or tuple of cash-flow values")
+    for year, cash_flow in enumerate(cash_flows):
+        _require_finite(f"{name}[{year}]", cash_flow)
+    return cash_flows
+
+
 def calculate_npv(cash_flows: list, discount_rate: float):
     """Calculate NPV with log-scaled discounting to avoid power overflow."""
+    cash_flows = _validated_cash_flows(cash_flows)
     _require_finite("discount_rate", discount_rate)
     if discount_rate <= -1:
         raise ValueError("Discount rate must be greater than -100%")
@@ -51,7 +61,6 @@ def calculate_npv(cash_flows: list, discount_rate: float):
     log_discount_factor = log1p(discount_rate)
     present_values = []
     for year, cash_flow in enumerate(cash_flows):
-        _require_finite(f"cash_flows[{year}]", cash_flow)
         if cash_flow == 0:
             continue
         log_present_value = log(abs(float(cash_flow))) - year * log_discount_factor
@@ -82,8 +91,7 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
     This remains a screening result; review IRR alongside NPV and the cash-flow
     profile.
     """
-    for year, cash_flow in enumerate(cash_flows):
-        _require_finite(f"cash_flows[{year}]", cash_flow)
+    cash_flows = _validated_cash_flows(cash_flows)
 
     # IRR is a positive root of the NPV polynomial in x = 1 / (1 + r).
     # Descartes' rule of signs bounds the number of positive roots by the
@@ -202,8 +210,7 @@ def calculate_payback_from_cash_flows(cash_flows: list) -> Optional[float]:
     cash flow first reaches zero. Returns None if the investment is not
     recovered during the supplied cash-flow period.
     """
-    for year, cash_flow in enumerate(cash_flows):
-        _require_finite(f"cash_flows[{year}]", cash_flow)
+    cash_flows = _validated_cash_flows(cash_flows)
     if len(cash_flows) < 2 or cash_flows[0] >= 0:
         return None
 
