@@ -46,6 +46,35 @@ class TestProjectProfiles(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     export_project({"adv_stress_scenarios_json": payload})
 
+    def test_evidence_and_quality_inputs_round_trip(self):
+        evidence = [{
+            "record_id": "INPUT-PRICE-1",
+            "claim": "Client-provided expected selling price",
+            "value": 125, "unit": "EGP/unit", "geography": "Cairo, Egypt",
+            "evidence_type": "user_input", "confidence": 0.5,
+        }]
+        sections = {
+            "market": {"responses": {"target_customers": "Local retail customers"}, "evidence_by_field": {}},
+        }
+        source = {
+            "quality_evidence_json": json.dumps(evidence),
+            "quality_sections_json": json.dumps(sections),
+            "quality_market_sizing_json": "{}",
+            "quality_tax_profile_json": '{"jurisdiction":"EG"}',
+            "quality_financial_reviewed": True,
+        }
+        restored = import_project(export_project(source))
+        self.assertEqual(json.loads(restored["quality_evidence_json"]), evidence)
+        self.assertEqual(json.loads(restored["quality_sections_json"]), sections)
+        self.assertTrue(restored["quality_financial_reviewed"])
+
+    def test_quality_project_fields_reject_wrong_json_shapes_and_bool_types(self):
+        for field, value in (("quality_evidence_json", "{}"), ("quality_sections_json", "[]"),
+                             ("quality_market_sizing_json", "[]"), ("quality_tax_profile_json", "[]"),
+                             ("quality_financial_reviewed", 1)):
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError):
+                    export_project({field: value})
     def test_multi_crop_inputs_round_trip_and_validate(self):
         import json
         plans = [
