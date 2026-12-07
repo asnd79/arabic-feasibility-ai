@@ -34,6 +34,8 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 | `adv_salvage` | Asset residual value for straight-line depreciation and final-year salvage proceeds | 0 | 0–1e15 |
 | `adv_life` | Depreciation useful life, years | 5 | 1–50 |
 | `adv_wc` | Working capital as a percentage of revenue | 10 | 0–100 |
+| `adv_replacement_capex` | Comma-separated annual replacement-capex schedule text | `0,0,0,0,0` | 1–600 characters |
+| `adv_stress_scenarios_json` | Analyst-defined, probability-free stress scenario JSON | `[]` | 2–6,000 characters |
 | `adv_loan` | Loan principal | 0 | 0–1e15 |
 | `adv_rate` | Annual loan interest rate, percent | 10 | 0–100 |
 | `adv_term` | Loan term, years | 5 | 1–30 |
@@ -63,6 +65,8 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 
 - Percentage fields are stored as percentage points, not decimal fractions: `15` means 15%, not 0.15.
 - The advanced model is annual. `adv_revenue` is year-1 revenue; `adv_growth` applies to later years. `adv_cost_growth` independently escalates operating costs from year 2; its default of 0 preserves constant nominal costs.
+- `adv_replacement_capex` must contain exactly one non-negative finite amount for each project operating year. Values are deducted in the matching year; the model does not automatically depreciate replacement assets.
+- `adv_stress_scenarios_json` contains analyst-entered shock cases. These are conditional what-if scenarios, not probability-weighted forecasts.
 - `adv_salvage` is used as the straight-line depreciation residual value and is also added as final-year cash proceeds. The model does not calculate tax on asset disposal.
 - The loan schedule is separate from unlevered project cash flows. This file format does not define equity cash flows or debt-service coverage.
 - The schema allows a salvage value up to 1e15, but the depreciation calculation separately rejects a residual value greater than the asset cost.
