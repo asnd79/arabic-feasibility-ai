@@ -1511,7 +1511,7 @@ with tabs[10]:
     except (ValueError, TypeError, json.JSONDecodeError):
         evidence_count = 0
     evidence_type_labels = {
-        "verified_observation": "ملاحظة موثقة" if is_ar else "Verified observation",
+        "verified_observation": "ملاحظة من مصدر — غير متحقق منها مستقلاً" if is_ar else "Source-reported observation — not independently verified",
         "source_estimate": "تقدير منشور من مصدر" if is_ar else "Published source estimate",
         "user_input": "مدخل من العميل" if is_ar else "Client-provided input",
         "model_assumption": "افتراض في النموذج" if is_ar else "Model assumption",
