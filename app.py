@@ -1160,29 +1160,41 @@ with tabs[8]:
             ("هامش المساهمة" if is_ar else "Contribution margin"): row["contribution_margin"],
         } for row in multi_crop["crop_rows"]]
         report_name = st.session_state.get("report_project_name", "مشروعي" if is_ar else "My project")
-        pdf_bytes = build_pdf_report(
-            report_name, currency, report_summary, [],
-            is_ar=is_ar,
-            additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
-        )
-        excel_bytes = build_excel_report(
-            report_name, currency, report_summary, [],
-            additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
-        )
         report_col1, report_col2 = st.columns(2)
         with report_col1:
-            st.download_button(
-                "تنزيل تقرير PDF" if is_ar else "Download PDF report",
-                data=pdf_bytes, file_name="multi_crop_feasibility_report.pdf",
-                mime="application/pdf", key="mc_pdf_report", use_container_width=True,
-            )
+            try:
+                pdf_bytes = build_pdf_report(
+                    report_name, currency, report_summary, [],
+                    is_ar=is_ar,
+                    additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
+                )
+                st.download_button(
+                    "تنزيل تقرير PDF" if is_ar else "Download PDF report",
+                    data=pdf_bytes, file_name="multi_crop_feasibility_report.pdf",
+                    mime="application/pdf", key="mc_pdf_report", use_container_width=True,
+                )
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء تقرير PDF للمحاصيل: {exc}" if is_ar else
+                    f"Could not generate the crop PDF report: {exc}"
+                )
         with report_col2:
-            st.download_button(
-                "تنزيل تقرير Excel" if is_ar else "Download Excel report",
-                data=excel_bytes, file_name="multi_crop_feasibility_report.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                key="mc_excel_report", use_container_width=True,
-            )
+            try:
+                excel_bytes = build_excel_report(
+                    report_name, currency, report_summary, [],
+                    additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
+                )
+                st.download_button(
+                    "تنزيل تقرير Excel" if is_ar else "Download Excel report",
+                    data=excel_bytes, file_name="multi_crop_feasibility_report.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    key="mc_excel_report", use_container_width=True,
+                )
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء ملف Excel للمحاصيل: {exc}" if is_ar else
+                    f"Could not generate the crop Excel workbook: {exc}"
+                )
     except (ValueError, RuntimeError) as exc:
         st.error(
             f"تعذر حساب النموذج أو إنشاء التقرير: {exc}" if is_ar else
