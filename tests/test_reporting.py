@@ -74,6 +74,27 @@ class TestReportExports(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_evidence_register_rows([{"invalid": True}], is_ar=False)
 
+    def test_excel_report_includes_document_metadata_sheet(self):
+        workbook_bytes = build_excel_report(
+            "Factory project", "EGP", {"NPV": 1250}, self.rows,
+            report_metadata={"document_status": "Preliminary draft", "report_version": "1.1"},
+        )
+        workbook = load_workbook(BytesIO(workbook_bytes), data_only=True)
+        self.assertIn("بيانات التقرير", workbook.sheetnames)
+        sheet = workbook["بيانات التقرير"]
+        self.assertEqual(sheet["A1"].value, "بيانات الوثيقة")
+        self.assertIn("Preliminary draft", [cell.value for row in sheet.iter_rows() for cell in row])
+
+    def test_pdf_report_includes_professional_cover_and_page_chrome(self):
+        data = build_pdf_report(
+            "Factory project", "EGP", self.summary, self.rows,
+            is_ar=False,
+            report_metadata={"document_status": "Preliminary draft", "report_version": "1.1"},
+        )
+        self.assertTrue(data.startswith(b"%PDF"))
+        self.assertIn(b"Preliminary", data)
+        self.assertIn(b"Feasibility report", data)
+
     def test_excel_report_is_valid_xlsx(self):
         data = build_excel_report("Demo Project", "USD", self.summary, self.rows, self.loan)
         self.assertTrue(data.startswith(b"PK"))
