@@ -28,6 +28,7 @@ from core.financial_engine import (
     calculate_roi,
 )
 from core.scenarios import compare_scenarios
+from core.evidence_quality import assess_study_quality
 from core.sensitivity import calculate_project_npv_sensitivity, calculate_sensitivity
 
 st.set_page_config(
@@ -145,9 +146,9 @@ if irr is None and irr_sign_changes > 1:
     )
 
 tabs = st.tabs(
-    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل"]
+    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل", "جودة الدراسة والأدلة"]
     if is_ar else
-    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture"]
+    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture", "Study quality and evidence"]
 )
 
 with tabs[0]:
@@ -276,6 +277,14 @@ with tabs[4]:
             min_value=0.0, max_value=100.0, value=10.0, step=1.0, key="adv_wc",
         )
 
+
+    replacement_schedule_text = st.text_input(
+        "الإحلال الرأسمالي لكل سنة (قيم مفصولة بفواصل)" if is_ar else "Replacement capex by year (comma-separated)",
+        value=",".join(["0"] * int(project_years)),
+        key="adv_replacement_capex",
+        help=("أدخل قيمة لكل سنة تشغيل، مثلاً 0,5000,0,10000,0. لا تُقدّر المواعيد تلقائياً." if is_ar else "Enter one amount per operating year, e.g. 0,5000,0,10000,0. Timing is not inferred."),
+    )
+
     adv_loan, adv_rate, adv_term = st.columns(3)
     with adv_loan:
         loan_principal = st.number_input(
@@ -298,6 +307,15 @@ with tabs[4]:
     financing_result = None
     loan_rows = []
     try:
+        replacement_tokens = [token.strip() for token in replacement_schedule_text.split(",")]
+        if len(replacement_tokens) != int(project_years) or any(not token for token in replacement_tokens):
+            raise ValueError("Replacement capex must contain exactly one comma-separated amount per project year")
+        try:
+            replacement_capex_by_year = [float(token) for token in replacement_tokens]
+        except (TypeError, ValueError, OverflowError) as parse_error:
+            raise ValueError("Replacement capex values must be finite numbers") from parse_error
+        if any(not __import__("math").isfinite(value) or value < 0 for value in replacement_capex_by_year):
+            raise ValueError("Replacement capex values must be finite and non-negative")
         annual_depreciation = calculate_straight_line_depreciation(
             adv_asset_cost, adv_salvage, int(adv_useful_life)
         )
@@ -313,6 +331,7 @@ with tabs[4]:
             salvage_value=adv_salvage,
             annual_operating_cost_growth=adv_cost_growth_pct / 100,
             depreciation_years=int(adv_useful_life),
+            replacement_capex_by_year=replacement_capex_by_year,
         )
         advanced_flows = advanced_result["cash_flows"]
         adv_npv = calculate_npv(advanced_flows, discount_rate)
@@ -370,6 +389,7 @@ with tabs[4]:
                 salvage_value=adv_salvage,
                 annual_operating_cost_growth=adv_cost_growth_pct / 100,
                 depreciation_years=int(adv_useful_life),
+                replacement_capex_by_year=replacement_capex_by_year,
             )
             cost_labels = [f"{change:+.0%}" for change in npv_sensitivity["cost_changes"]]
             npv_rows = []
@@ -481,6 +501,7 @@ with tabs[4]:
             ("رأس المال العامل (% من الإيرادات)" if is_ar else "Working capital (% of revenue)"): f"{adv_wc_pct:.2f}%",
             ("معدل الضريبة" if is_ar else "Tax rate"): f"{adv_tax_pct:.2f}%",
             ("الإهلاك السنوي" if is_ar else "Annual depreciation"): annual_depreciation,
+            ("الإحلال الرأسمالي السنوي" if is_ar else "Replacement capex by year"): ", ".join(str(value) for value in replacement_capex_by_year),
             ("القيمة التخريدية" if is_ar else "Salvage proceeds"): adv_salvage,
             ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
             ("صافي القيمة الحالية NPV" if is_ar else "Net present value (NPV)"): round(adv_npv, 2),
@@ -1052,6 +1073,104 @@ with tabs[8]:
         "This is an annual operating model. It does not infer crop rotation, planting calendars, water, soil, yield interactions, storage, post-harvest losses, price seasonality, taxes, financing, or capital expenditure."
     )
 
+
+with tabs[9]:
+    st.subheader("بوابة جودة الدراسة ومصدر البيانات" if is_ar else "Study quality and evidence gate")
+    st.warning(
+        "هذه البوابة تتحقق من اكتمال التوثيق والمراجعة فقط؛ لا تصادق تلقائياً على صحة البيانات أو جدوى الاستثمار، ولا تستبدل مراجعة المختص."
+        if is_ar else
+        "This gate checks documentation and review completeness only. It does not certify data accuracy or investment viability and does not replace expert review."
+    )
+    evidence_json = st.text_area(
+        "سجل الأدلة بصيغة JSON (قائمة سجلات)" if is_ar else "Evidence register JSON (list of records)",
+        value="[]", height=180, key="quality_evidence_json",
+        help='Required per record: record_id, title, publisher, url, geography, metric, unit, reference_period, published_date, retrieved_date, license, source_access_checked, methodology_reviewed, license_reviewed.',
+    )
+    tax_profile_json = st.text_area(
+        "ملف الضريبة المحلي بصيغة JSON" if is_ar else "Country tax profile JSON",
+        value="{}", height=160, key="quality_tax_profile_json",
+        help='Required: jurisdiction (EG or SA), tax_rate, tax_basis, effective_from, source_title, source_publisher, source_url, reviewed_by, reviewed_on. Do not enter an unverified rate.',
+    )
+    st.markdown("**حالة أقسام الدراسة**" if is_ar else "**Study section review status**")
+    section_statuses = {}
+    section_labels = {
+        "market": "السوق" if is_ar else "Market",
+        "technical": "الفنية" if is_ar else "Technical",
+        "operational": "التشغيلية" if is_ar else "Operational",
+        "legal": "القانونية والتنظيمية" if is_ar else "Legal and regulatory",
+        "financial": "المالية" if is_ar else "Financial",
+    }
+    status_options = ["not_started", "draft", "evidence_linked"]
+    status_names = {
+        "not_started": "لم يبدأ" if is_ar else "Not started",
+        "draft": "مسودة / غير موثق" if is_ar else "Draft / unsubstantiated",
+        "evidence_linked": "مرتبط بأدلة (يتطلب مراجعة)" if is_ar else "Evidence-linked (review required)",
+    }
+    status_cols = st.columns(2)
+    for index, (section, label) in enumerate(section_labels.items()):
+        with status_cols[index % 2]:
+            selected = st.selectbox(
+                label, status_options,
+                format_func=lambda value: status_names[value],
+                key=f"quality_status_{section}",
+            )
+            section_statuses[section] = selected
+    if st.button("تقييم جودة ملف الدراسة" if is_ar else "Assess study quality", key="run_quality_assessment"):
+        try:
+            evidence_records = json.loads(evidence_json)
+            tax_profile = json.loads(tax_profile_json)
+            assessment = assess_study_quality(
+                evidence_records,
+                tax_profile=tax_profile if tax_profile else None,
+                section_statuses=section_statuses,
+            )
+            st.metric(
+                "نسبة الأدلة المؤهلة للمراجعة" if is_ar else "Evidence eligible for review",
+                f"{assessment['evidence_coverage']:.1%}",
+            )
+            if assessment["review_gate_passed"]:
+                st.success("اكتمل فحص التوثيق الأولي؛ يلزم اعتماد بشري قبل إصدار الدراسة." if is_ar else "Documentation gate passed; human sign-off is still required before issuing the study.")
+            else:
+                st.error("ملف الدراسة غير جاهز للمراجعة النهائية." if is_ar else "The study file is not ready for final review.")
+            st.write("**الملاحظات المانعة**" if is_ar else "**Blocking issues**")
+            st.write(assessment["blocking_issues"] or ["لا توجد موانع آلية؛ ما زالت المراجعة البشرية إلزامية." if is_ar else "No automated blockers; human review remains mandatory."])
+            st.dataframe(assessment["evidence_results"], use_container_width=True, hide_index=True)
+            qa_summary = {
+                ("حالة البوابة" if is_ar else "Gate status"): assessment["decision"],
+                ("عدد الأدلة" if is_ar else "Evidence records"): assessment["evidence_count"],
+                ("الأدلة المؤهلة للمراجعة" if is_ar else "Evidence eligible for review"): assessment["eligible_evidence_count"],
+                ("نسبة التغطية" if is_ar else "Evidence coverage"): f"{assessment['evidence_coverage']:.1%}",
+                ("الموانع" if is_ar else "Blocking issues"): ", ".join(assessment["blocking_issues"]),
+                ("اعتماد الاستثمار" if is_ar else "Investment approval"): "غير متاح آلياً — مراجعة بشرية إلزامية" if is_ar else "Never automated — human review required",
+            }
+            qa_pdf = build_pdf_report(
+                st.session_state.get("report_project_name", "مشروعي" if is_ar else "My project"),
+                currency, qa_summary, [], is_ar=is_ar,
+                additional_tables={("سجل الأدلة" if is_ar else "Evidence register"): assessment["evidence_results"]},
+            )
+            qa_excel = build_excel_report(
+                st.session_state.get("report_project_name", "مشروعي" if is_ar else "My project"),
+                currency, qa_summary, [], is_ar=is_ar,
+                additional_tables={("سجل الأدلة" if is_ar else "Evidence register"): assessment["evidence_results"]},
+            )
+            qa_pdf_col, qa_excel_col = st.columns(2)
+            with qa_pdf_col:
+                st.download_button(
+                    "تنزيل ملخص جودة PDF" if is_ar else "Download quality PDF",
+                    data=qa_pdf, file_name="study_quality_review.pdf", mime="application/pdf",
+                    key="quality_pdf_download", use_container_width=True,
+                )
+            with qa_excel_col:
+                st.download_button(
+                    "تنزيل سجل الجودة Excel" if is_ar else "Download quality Excel",
+                    data=qa_excel, file_name="study_quality_register.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    key="quality_excel_download", use_container_width=True,
+                )
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            st.error(f"تعذر تقييم سجل الجودة: {exc}" if is_ar else f"Quality assessment failed: {exc}")
+
+
 with st.expander("الافتراضات والقيود" if is_ar else "Assumptions and limitations"):
     limitations = [
         "يعرض النموذج الأساسي ربحاً تشغيلياً سنوياً ثابتاً طوال عمر المشروع.",
@@ -1078,7 +1197,7 @@ project_profile = {
         "project_years", "discount_rate_pct", "fixed_costs", "selling_price",
         "variable_cost", "adv_revenue", "adv_costs", "adv_tax", "adv_growth",
         "adv_cost_growth",
-        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_loan",
+        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_replacement_capex", "adv_loan",
         "adv_rate", "adv_term",
         "mfg_capacity", "mfg_utilization", "mfg_price", "mfg_variable_cost",
         "mfg_fixed_costs", "mcf_months", "mcf_revenue", "mcf_costs",
