@@ -18,6 +18,22 @@ class TestReportExports(unittest.TestCase):
         self.rows = [{"year": 1, "revenue": 10000.0, "free_cash_flow": 2500.0}]
         self.loan = [{"year": 1, "payment": 1200.0, "closing_balance": 0.0}]
 
+    def test_excel_export_serializes_nested_quality_metadata(self):
+        data = build_excel_report(
+            "Quality review", "EGP", {"Gate": "review_required"}, [],
+            additional_tables={
+                "Evidence register": [{
+                    "record_id": "SRC-1",
+                    "flags": ["stale_evidence", "license_review_required"],
+                    "metadata": {"publisher": "CAPMAS", "period": "2025"},
+                }]
+            },
+        )
+        workbook = load_workbook(BytesIO(data))
+        row = workbook["Evidence register"]
+        self.assertIn("stale_evidence", row["B2"].value)
+        self.assertIn('"publisher": "CAPMAS"', row["C2"].value)
+
     def test_excel_report_is_valid_xlsx(self):
         data = build_excel_report("Demo Project", "USD", self.summary, self.rows, self.loan)
         self.assertTrue(data.startswith(b"PK"))
