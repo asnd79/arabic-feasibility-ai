@@ -34,7 +34,12 @@ from core.financial_engine import (
 )
 from core.scenarios import compare_scenarios
 from core.risk_analysis import analyze_probability_weighted_scenarios
-from core.sensitivity import calculate_project_npv_sensitivity, calculate_sensitivity\nfrom core.study_sections import (\n    SECTION_DEFINITIONS, SECTION_SOURCE_TOPICS,\n    build_study_section_detail_rows, build_study_section_summary_rows,\n    evaluate_study_sections,\n)
+from core.sensitivity import calculate_project_npv_sensitivity, calculate_sensitivity
+from core.study_sections import (
+    SECTION_DEFINITIONS, SECTION_SOURCE_TOPICS,
+    build_study_section_detail_rows, build_study_section_summary_rows,
+    evaluate_study_sections,
+)
 
 st.set_page_config(
     page_title="Arabic Feasibility AI",
