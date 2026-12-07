@@ -147,6 +147,7 @@ def evaluate_study_sections(sections, evidence_records, as_of=None, max_age_days
                 freshness = freshness_status(record, as_of=as_of, max_age_days=max_age_days)
                 linked_records.append({
                     "record_id": record_id,
+                    "source_id": record.get("source_id", ""),
                     "publisher": record["publisher"],
                     "source_url": record["source_url"],
                     "publication_date": record["publication_date"],
@@ -254,7 +255,7 @@ def build_study_section_detail_rows(evaluation, is_ar=True):
             evidence_text = []
             for record in field["evidence"]:
                 evidence_text.append(
-                    f'{record["record_id"]} | {record["publisher"]} | '
+                    f'{record.get("source_id", "")} | {record["record_id"]} | {record["publisher"]} | '
                     f'{record["publication_date"]} | {record["freshness"]} | '
                     f'{record["license_status"]} | {record["source_url"]}'
                 )
