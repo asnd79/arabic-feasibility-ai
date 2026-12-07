@@ -65,7 +65,7 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         app.run(timeout=15)
         self.assertFalse(app.exception, msg=str(app.exception))
         self.assertTrue(any(
-            "Readiness could not be evaluated" in element.value
+            "تعذر تقييم الجاهزية" in element.value
             for element in app.error
         ))
 
