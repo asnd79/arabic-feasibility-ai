@@ -289,6 +289,32 @@
       "license_status": "terms_review_required",
       "last_verified_on": "2026-12-08",
       "verification_note": "Official environmental facility-permit page located. Permit classification, documents, conditions, validity, and renewals must be checked against the current project-specific requirements."
+    },
+    {
+      "source_id": "eg_eta",
+      "institution": "Egyptian Tax Authority (ETA)",
+      "country": "EG",
+      "official_domain": "eta.gov.eg",
+      "landing_page": "https://eta.gov.eg/en",
+      "data_page": "https://eta.gov.eg/en/content/almnshwrat-waladlt",
+      "policy_page": null,
+      "topics": [
+        "corporate_income_tax",
+        "vat",
+        "tax_procedures",
+        "tax_guides",
+        "tax_legislation"
+      ],
+      "access_methods": [
+        "official_website",
+        "tax_guides",
+        "laws_and_regulations"
+      ],
+      "update_frequency": "As laws, executive regulations, and tax guidance are published; verify current effective text.",
+      "endpoint_status": "official_publications_page_verified",
+      "license_status": "legal_text_use_and_reproduction_terms_review_required",
+      "last_verified_on": "2026-12-08",
+      "verification_note": "Official ETA publications and guides page located. Recent amendments and project-specific tax treatment must be checked against current official laws, executive regulations, and qualified local tax review; no statutory rate is preloaded."
     }
   ]
 }
