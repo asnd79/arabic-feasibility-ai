@@ -41,3 +41,14 @@ Notable project changes are documented here. This file follows a lightweight Kee
 - Excel report usability with right-to-left layout, filters, frozen panes, wrapping, and print settings.
 - Financial-model explanations clarifying unlevered project cash flows, tax assumptions, and the separate loan schedule.
 - Dependency update policy to preserve compatibility with the supported Python matrix.
+
+
+## Unreleased — evidence and reliability foundation
+
+- Added canonical evidence provenance validation and claim-level market, technical, operational, and legal study sections.
+- Added Egypt/Saudi official-source discovery registry with explicit dataset-level access and license-review caveats.
+- Added evidence-classified TAM/SAM/SOM calculations and probability-free stress scenarios.
+- Added annual replacement capital expenditure to the project cash-flow and NPV sensitivity models.
+- Added country tax-profile validation and a study-quality gate that never auto-approves an investment.
+- Added app UI for evidence register, structured study sections, market sizing, and quality review exports.
+- Added documentation for hosted customer-account, data-protection, and production-readiness gaps; these remain launch blockers.
