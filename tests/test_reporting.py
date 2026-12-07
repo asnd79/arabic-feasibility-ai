@@ -130,8 +130,8 @@ class TestReportExports(unittest.TestCase):
         )
         self.assertTrue(data.startswith(b"%PDF"))
         # ReportLab compresses page text streams; assert the additional
-        # schedule is rendered as a distinct page rather than searching the
-        # compressed binary for visible strings.
+        # schedule is included in the compact report; page layout is tested
+        # separately for both short and long schedules.
         page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
         self.assertEqual(page_count, 1)
 
@@ -146,6 +146,19 @@ class TestReportExports(unittest.TestCase):
         self.assertTrue(data.startswith(b"%PDF"))
         page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
         self.assertEqual(page_count, 1)
+
+    def test_pdf_report_long_schedule_flows_across_pages(self):
+        long_rows = [
+            {"Year": year, "Revenue": 100000 + year, "Cash flow": 25000 + year}
+            for year in range(1, 81)
+        ]
+        data = build_pdf_report(
+            "Long schedule", "USD", {"NPV": 250000},
+            long_rows, is_ar=False,
+        )
+        self.assertTrue(data.startswith(b"%PDF"))
+        page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
+        self.assertGreater(page_count, 1)
 
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
