@@ -18,6 +18,8 @@ class TestEvidenceProvenance(unittest.TestCase):
             "publisher": "Example Statistics Agency",
             "publication_date": "2026-02-01",
             "retrieved_at": "2026-02-02T10:30:00Z",
+            "update_frequency": "Monthly; verify dataset calendar",
+            "license_status": "terms_review_required",
         }
 
     def test_valid_sourced_record_is_normalized(self):
@@ -26,7 +28,7 @@ class TestEvidenceProvenance(unittest.TestCase):
         self.assertEqual(record["geography"], "Egypt")
 
     def test_sourced_record_requires_traceable_metadata(self):
-        for field in ("source_url", "publisher", "publication_date", "retrieved_at"):
+        for field in ("source_url", "publisher", "publication_date", "retrieved_at", "update_frequency", "license_status"):
             with self.subTest(field=field):
                 record = self.sourced_record()
                 record.pop(field)
