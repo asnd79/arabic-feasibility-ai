@@ -659,15 +659,18 @@ with tabs[4]:
             additional_report_tables[study_detail_title] = build_study_section_detail_rows(
                 study_evaluation, is_ar=is_ar
             )
-            report_summary.update({
-                ("حالة أقسام الدراسة" if is_ar else "Study-section status"): (
-                    "جميع الأقسام مرتبطة بأدلة وتنتظر مراجعة بشرية"
-                    if study_evaluation["overall_status"] == "evidence_linked_review_required" and is_ar else
+            if study_evaluation["overall_status"] == "evidence_linked_review_required":
+                section_status_label = (
                     "كل الأقسام مرتبطة بأدلة؛ تتطلب مراجعة بشرية"
-                    if study_evaluation["overall_status"] == "evidence_linked_review_required" else
+                    if is_ar else "All sections are evidence-linked; human review required"
+                )
+            else:
+                section_status_label = (
                     "توجد أقسام أو محاور تحتاج استكمالاً أو أدلة"
                     if is_ar else "Sections/topics still need content or evidence"
-                ),
+                )
+            report_summary.update({
+                ("حالة أقسام الدراسة" if is_ar else "Study-section status"): section_status_label,
             })
         except (ValueError, TypeError, json.JSONDecodeError) as study_error:
             report_summary.update({
