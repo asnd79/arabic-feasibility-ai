@@ -24,6 +24,35 @@ def _finite(name: str, value: float) -> None:
         raise ValueError(f"{name} must be a finite number")
 
 
+def derive_operating_cfads(annual_rows: Sequence[Dict[str, float]]) -> List[float]:
+    """Derive operating CFADS without terminal salvage or working-capital release.
+
+    The annual model's NOPAT already reflects its simplified operating-tax
+    treatment. CFADS is therefore NOPAT + depreciation - the change in working
+    capital. Terminal asset-sale proceeds and terminal working-capital release
+    are deliberately not inputs to this calculation.
+    """
+    if isinstance(annual_rows, (str, bytes)) or not isinstance(annual_rows, (list, tuple)):
+        raise ValueError("annual_rows must be a list or tuple")
+    if not 1 <= len(annual_rows) <= 100:
+        raise ValueError("annual_rows must contain 1 to 100 operating years")
+
+    cfads_values = []
+    required_fields = ("nopat", "depreciation", "change_in_working_capital")
+    for year, row in enumerate(annual_rows, start=1):
+        if not isinstance(row, dict):
+            raise ValueError(f"annual_rows[{year}] must be a mapping")
+        for field in required_fields:
+            if field not in row:
+                raise ValueError(f"annual_rows[{year}] is missing {field}")
+            _finite(f"annual_rows[{year}].{field}", row[field])
+        cfads = row["nopat"] + row["depreciation"] - row["change_in_working_capital"]
+        if not isfinite(cfads):
+            raise ValueError(f"annual_rows[{year}] CFADS exceeds the supported numeric range")
+        cfads_values.append(cfads)
+    return cfads_values
+
+
 def _finite_sum(name: str, values) -> float:
     """Sum finite values without returning an infinite aggregate."""
     try:
