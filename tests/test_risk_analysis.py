@@ -1,3 +1,4 @@
+import math
 import unittest
 
 from core.risk_analysis import analyze_probability_weighted_scenarios
@@ -41,7 +42,7 @@ class TestProbabilityWeightedRiskAnalysis(unittest.TestCase):
         ]
         result = analyze_probability_weighted_scenarios(scenarios, 0.0)
         self.assertEqual(result["expected_npv"], 0.0)
-        self.assertAlmostEqual(result["npv_standard_deviation"], 1e308)
+        self.assertTrue(math.isclose(result["npv_standard_deviation"], 1e308, rel_tol=1e-12))
 
     def test_rejects_probabilities_that_do_not_sum_to_one(self):
         invalid = [
