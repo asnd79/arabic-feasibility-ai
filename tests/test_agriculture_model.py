@@ -28,9 +28,37 @@ class TestAgricultureModel(unittest.TestCase):
         self.assertEqual(result["annual_variable_costs"], 6200)
         self.assertEqual(result["total_operating_costs"], 11200)
         self.assertEqual(result["annual_operating_profit"], 28800)
-        self.assertEqual(result["break_even_production_tonnes"], 11.2)
-        self.assertAlmostEqual(result["break_even_yield_tonnes_per_hectare_per_cycle"], 1.12, places=10)
+        self.assertAlmostEqual(
+            result["break_even_production_tonnes"], 5000 / 845, places=10
+        )
+        self.assertAlmostEqual(
+            result["break_even_yield_tonnes_per_hectare_per_cycle"],
+            (5000 / 845) / 10,
+            places=10,
+        )
         self.assertEqual(result["break_even_selling_price_per_tonne"], 280)
+
+    def test_break_even_uses_contribution_margin_after_variable_costs(self):
+        result = calculate_agriculture_economics(**self.inputs)
+        variable_cost_per_tonne = 6200 / 40
+        contribution_per_tonne = 1000 - variable_cost_per_tonne
+        self.assertAlmostEqual(
+            result["break_even_production_tonnes"],
+            5000 / contribution_per_tonne,
+            places=10,
+        )
+
+    def test_break_even_is_undefined_when_contribution_is_non_positive(self):
+        inputs = dict(self.inputs, selling_price_per_tonne=100)
+        result = calculate_agriculture_economics(**inputs)
+        self.assertIsNone(result["break_even_production_tonnes"])
+        self.assertIsNone(result["break_even_yield_tonnes_per_hectare_per_cycle"])
+
+    def test_break_even_is_undefined_when_yield_is_zero(self):
+        inputs = dict(self.inputs, yield_tonnes_per_hectare_per_cycle=0)
+        result = calculate_agriculture_economics(**inputs)
+        self.assertIsNone(result["break_even_production_tonnes"])
+        self.assertIsNone(result["break_even_yield_tonnes_per_hectare_per_cycle"])
 
     def test_multiple_crop_cycles_scale_output_and_costs(self):
         inputs = dict(self.inputs, crop_cycles_per_year=2)
