@@ -1,4 +1,6 @@
 ## Unreleased
+- Label the manufacturing economics worksheet as a standalone illustrative module, list its own inputs, and disclose that it is not automatically reconciled into core project NPV.
+- Separate the report's executive financial outputs from the user-input register, and classify calculated depreciation as an output rather than an assumption.
 - Explicitly label the standard export as a preliminary financial assessment and disclose that market, technical, operational, legal, and regulatory studies must be separately documented.
 - Make validated HTTP(S) source URLs clickable in PDF and Excel evidence registers while rejecting unsafe schemes, credential-bearing URLs, and malformed links.
 - Include a model-scope and limitations register in advanced customer exports covering simplified tax treatment, undiscounted payback, user-assumed scenario probabilities, source verification/licensing boundaries, and non-certification.
