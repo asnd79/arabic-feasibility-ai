@@ -793,6 +793,10 @@ with tabs[4]:
                     project_name, currency, report_summary,
                     advanced_result["annual_rows"], loan_rows, is_ar=is_ar,
                     additional_tables=additional_report_tables,
+                    report_metadata={
+                        ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
+                        ("إصدار التقرير" if is_ar else "Report version"): "1.1",
+                    },
                 )
                 st.download_button(
                     "تنزيل تقرير PDF" if is_ar else "Download PDF report",
@@ -812,6 +816,10 @@ with tabs[4]:
                     project_name, currency, report_summary,
                     advanced_result["annual_rows"], loan_rows,
                     additional_tables=additional_report_tables,
+                    report_metadata={
+                        ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
+                        ("إصدار التقرير" if is_ar else "Report version"): "1.1",
+                    },
                 )
                 st.download_button(
                     "تنزيل ملف Excel" if is_ar else "Download Excel workbook",
@@ -1207,6 +1215,10 @@ with tabs[8]:
                     report_name, currency, report_summary, [],
                     is_ar=is_ar,
                     additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
+                    report_metadata={
+                        ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
+                        ("إصدار التقرير" if is_ar else "Report version"): "1.1",
+                    },
                 )
                 st.download_button(
                     "تنزيل تقرير PDF" if is_ar else "Download PDF report",
@@ -1223,6 +1235,10 @@ with tabs[8]:
                 excel_bytes = build_excel_report(
                     report_name, currency, report_summary, [],
                     additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
+                    report_metadata={
+                        ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
+                        ("إصدار التقرير" if is_ar else "Report version"): "1.1",
+                    },
                 )
                 st.download_button(
                     "تنزيل تقرير Excel" if is_ar else "Download Excel report",
