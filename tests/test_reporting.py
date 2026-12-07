@@ -38,7 +38,7 @@ class TestReportExports(unittest.TestCase):
         self.assertTrue(any(row["الحقل"] == "رابط المصدر" for row in arabic_rows))
         self.assertTrue(any(row["الحقل"] == "حالة الترخيص" and row["التفاصيل"] == "terms_review_required" for row in arabic_rows))
         self.assertTrue(any(row["Field"] == "Publication date" for row in english_rows))
-        self.assertTrue(any(row["Field"] == "User-entered confidence" and row["Details"] == "75%" for row in english_rows))
+        self.assertTrue(any(row["Field"] == "User-entered confidence (0–1)" and row["Details"] == "0.75 / 1.00" for row in english_rows))
 
     def test_evidence_register_caps_report_size_and_revalidates_records(self):
         from core.reporting import build_evidence_register_rows
