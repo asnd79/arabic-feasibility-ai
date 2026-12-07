@@ -36,6 +36,39 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         self.assertFalse(app.exception, msg=str(app.exception))
         self.assertTrue(any("must equal 100%" in element.value for element in app.warning))
 
+    def test_decision_readiness_panel_renders_in_both_languages(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertTrue(any(
+            "جاهزية ملف القرار الاستثماري" in element.value
+            for element in app.subheader
+        ))
+
+        app.sidebar.selectbox[0].set_value("English")
+        app.run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertTrue(any(
+            "Investment decision-file readiness" in element.value
+            for element in app.subheader
+        ))
+        self.assertTrue(any(
+            "Insufficient evidence" in element.value
+            for element in app.error
+        ))
+
+    def test_decision_readiness_panel_rejects_malformed_evidence_json(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        app.text_area(key="decision_evidence_json").set_value("{invalid")
+        app.run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        self.assertTrue(any(
+            "Readiness could not be evaluated" in element.value
+            for element in app.error
+        ))
+
     def test_multi_crop_tab_renders_and_calculates(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=15)
