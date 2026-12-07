@@ -26,6 +26,11 @@ PROJECT_FIELDS = {
     "adv_wc": ("float", 10.0, 0, 100),
     "adv_replacement_capex": ("str", "0,0,0,0,0", 1, 600),
     "adv_stress_scenarios_json": ("str", "[]", 2, 6000),
+    "quality_evidence_json": ("str", "[]", 2, 100000),
+    "quality_sections_json": ("str", "{}", 2, 120000),
+    "quality_market_sizing_json": ("str", "{}", 2, 20000),
+    "quality_tax_profile_json": ("str", "{}", 2, 10000),
+    "quality_financial_reviewed": ("bool", False, 0, 1),
     "adv_loan": ("float", 0.0, 0, 1e15),
     "adv_rate": ("float", 10.0, 0, 100),
     "adv_term": ("int", 5, 1, 30),
@@ -86,6 +91,9 @@ def _validated_values(values):
                 raise ValueError(f"{key} cannot contain control characters.")
             if not minimum <= len(value) <= maximum:
                 raise ValueError(f"{key} must contain {minimum} to {maximum} characters.")
+        elif kind == "bool":
+            if not isinstance(value, bool):
+                raise ValueError(f"{key} must be a boolean.")
         elif kind == "int":
             if isinstance(value, bool) or not isinstance(value, int):
                 raise ValueError(f"{key} must be an integer.")
@@ -121,6 +129,36 @@ def _validated_values(values):
         raise ValueError("adv_stress_scenarios_json must contain valid JSON.") from exc
     if not isinstance(stress_scenarios, list) or len(stress_scenarios) > 12:
         raise ValueError("adv_stress_scenarios_json must be a list of at most 12 scenarios.")
+    try:
+        evidence_records = json.loads(
+            cleaned["quality_evidence_json"], object_pairs_hook=_reject_duplicate_keys
+        )
+        study_sections = json.loads(
+            cleaned["quality_sections_json"], object_pairs_hook=_reject_duplicate_keys
+        )
+        market_sizing = json.loads(
+            cleaned["quality_market_sizing_json"], object_pairs_hook=_reject_duplicate_keys
+        )
+        tax_profile = json.loads(
+            cleaned["quality_tax_profile_json"], object_pairs_hook=_reject_duplicate_keys
+        )
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError("Quality/evidence project fields must contain valid JSON.") from exc
+    if not isinstance(evidence_records, list):
+        raise ValueError("quality_evidence_json must contain a list of evidence records.")
+    if not isinstance(study_sections, dict) or not isinstance(market_sizing, dict) or not isinstance(tax_profile, dict):
+        raise ValueError("Quality section, market-sizing, and tax-profile JSON fields must be objects.")
+    from core.evidence import validate_evidence_record
+    from core.study_sections import evaluate_study_sections
+    for index, record in enumerate(evidence_records):
+        try:
+            validate_evidence_record(record)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid quality evidence record at index {index}: {exc}") from exc
+    try:
+        evaluate_study_sections(study_sections, evidence_records)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Invalid quality study sections: {exc}") from exc
     crop_payload = cleaned["mc_crop_plans_json"]
     try:
         crop_plans = json.loads(crop_payload, object_pairs_hook=_reject_duplicate_keys)
