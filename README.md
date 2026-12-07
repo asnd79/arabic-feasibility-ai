@@ -154,7 +154,7 @@ All outputs are estimates based on user-provided assumptions. Have the model and
 
 ### Customer report delivery
 
-Advanced PDF reports include a branded preliminary cover, issue timestamp, document status/version, confidentiality labeling, and page numbering. Reports include a financial-indicator interpretation register for NPV, IRR, simple payback, and DSCR, plus explicit model limitations. Evidence provenance and user assumptions are exported in separate registers so entered assumptions are not presented as verified facts.
+Advanced PDF reports include a branded preliminary cover, issue timestamp, document status/version, confidentiality labeling, page numbering, and clickable validated HTTP(S) source links. Excel evidence registers also preserve validated source URLs as clickable hyperlinks. Reports include a financial-indicator interpretation register for NPV, IRR, simple payback, and DSCR, plus explicit model limitations. Evidence provenance and user assumptions are exported in separate registers so entered assumptions are not presented as verified facts.
 
 Excel workbooks include a document metadata sheet, financial summary, cash-flow and loan schedules, and any additional evidence, assumption, risk, readiness, financing, and sector tables used in the report. Arabic and English exports use localized worksheet labels and reading direction.
 
