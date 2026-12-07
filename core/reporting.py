@@ -221,7 +221,7 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
 
     workbook = Workbook()
     overview = workbook.active
-    overview.title = "الملخص المالي" if is_ar else "Financial summary" if is_ar else "Financial summary"
+    overview.title = "الملخص المالي" if is_ar else "Financial summary"
     overview.append([_excel_safe("تقرير دراسة جدوى أولي" if is_ar else "Preliminary feasibility report"), _excel_safe(project_name)])
     overview.append([_excel_safe("تاريخ الإنشاء" if is_ar else "Generated at"), _excel_safe(datetime.now().strftime("%Y-%m-%d %H:%M"))])
     overview.append([_excel_safe("العملة" if is_ar else "Currency"), _excel_safe(currency)])
