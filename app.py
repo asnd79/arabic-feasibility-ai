@@ -1316,6 +1316,11 @@ with tabs[10]:
     )
     # Guided evidence entry keeps structured provenance accessible to non-technical users.
     st.session_state.setdefault("decision_evidence_json", "[]")
+    try:
+        existing_evidence = json.loads(st.session_state["decision_evidence_json"])
+        evidence_count = len(existing_evidence) if isinstance(existing_evidence, list) else 0
+    except (ValueError, TypeError, json.JSONDecodeError):
+        evidence_count = 0
     evidence_type_labels = {
         "verified_observation": "ملاحظة موثقة" if is_ar else "Verified observation",
         "source_estimate": "تقدير منشور من مصدر" if is_ar else "Published source estimate",
@@ -1334,7 +1339,7 @@ with tabs[10]:
             with evidence_cols[0]:
                 evidence_id = st.text_input(
                     "معرّف السجل" if is_ar else "Record ID",
-                    value=f"EVID-{len(json.loads(st.session_state['decision_evidence_json'])) + 1:03d}",
+                    value=f"EVID-{evidence_count + 1:03d}",
                 )
                 evidence_claim = st.text_input(
                     "ما المعلومة التي يدعمها الدليل؟" if is_ar else "What claim does this evidence support?",
