@@ -103,8 +103,20 @@ def calculate_agriculture_economics(
         if not isfinite(value):
             raise ValueError(f"{name} is outside the supported numeric range")
 
+    # Solve contribution margin, not total cost / selling price.
+    # Variable costs scale with output, so subtract variable cost per tonne
+    # before calculating the production required to cover fixed costs.
+    variable_cost_per_tonne = (
+        annual_variable_costs / production if production > 0 else None
+    )
+    contribution_per_tonne = (
+        price - variable_cost_per_tonne
+        if variable_cost_per_tonne is not None else None
+    )
     break_even_production = (
-        total_operating_costs / price if price > 0 else None
+        fixed_costs / contribution_per_tonne
+        if contribution_per_tonne is not None and contribution_per_tonne > 0
+        else None
     )
     annual_hectare_cycles = area * crop_cycles_per_year
     break_even_yield = (
