@@ -30,6 +30,10 @@ class TestProjectProfiles(unittest.TestCase):
             self.assertEqual(restored[key], value)
         self.assertEqual(set(restored), set(PROJECT_FIELDS))
 
+    def test_legacy_project_defaults_replacement_schedule_to_project_horizon(self):
+        restored = import_project(export_project({"project_years": 7}))
+        self.assertEqual(restored["adv_replacement_capex"], "0,0,0,0,0,0,0")
+
     def test_multi_crop_inputs_round_trip_and_validate(self):
         import json
         plans = [
