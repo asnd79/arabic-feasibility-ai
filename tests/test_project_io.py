@@ -113,6 +113,28 @@ class TestProjectProfiles(unittest.TestCase):
         self.assertEqual(restored["mc_crop_plans_json"], "[]")
         self.assertEqual(restored["mc_crop_count"], 2)
 
+    def test_duplicate_keys_in_nested_crop_plan_json_are_rejected(self):
+        duplicate_crop_field = (
+            '[{"crop_name":"Wheat","crop_name":"Sesame",'
+            '"cultivated_area_hectares":10,'
+            '"yield_tonnes_per_hectare_per_cycle":3,'
+            '"crop_cycles_per_year":1,"selling_price_per_tonne":500,'
+            '"variable_costs_per_hectare_per_cycle":{"other":100}}]'
+        )
+        duplicate_cost_field = (
+            '[{"crop_name":"Wheat","cultivated_area_hectares":10,'
+            '"yield_tonnes_per_hectare_per_cycle":3,'
+            '"crop_cycles_per_year":1,"selling_price_per_tonne":500,'
+            '"variable_costs_per_hectare_per_cycle":{"seeds":50,"seeds":100}}]'
+        )
+        for payload in (duplicate_crop_field, duplicate_cost_field):
+            with self.subTest(payload=payload):
+                with self.assertRaises(ValueError):
+                    export_project({
+                        "mc_crop_count": 1,
+                        "mc_crop_plans_json": payload,
+                    })
+
     def test_invalid_multi_crop_project_payload_is_rejected(self):
         for value in ("{bad json", "{}", "[{}]"):
             with self.subTest(value=value):
