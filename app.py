@@ -92,6 +92,7 @@ def prefill_evidence_source_fields():
     """Prefill provenance fields from a curated official-source entry."""
     selected_id = st.session_state.get("evidence_source_choice", "manual")
     if selected_id == "manual":
+        st.session_state["evidence_source_id"] = ""
         return
     try:
         registry = load_source_registry()
@@ -101,6 +102,7 @@ def prefill_evidence_source_fields():
         )
         if selected is None:
             return
+        st.session_state["evidence_source_id"] = selected["source_id"]
         st.session_state["evidence_publisher"] = selected["institution"]
         st.session_state["evidence_source_url"] = (
             selected.get("data_page") or selected["landing_page"]
@@ -1692,6 +1694,9 @@ with tabs[10]:
                 if evidence_notes.strip():
                     new_record["notes"] = evidence_notes.strip()
                 if evidence_type in SOURCED_TYPES:
+                    selected_registry_id = st.session_state.get("evidence_source_id", "")
+                    if selected_registry_id:
+                        new_record["source_id"] = selected_registry_id
                     new_record.update({
                         "publisher": evidence_publisher.strip(),
                         "source_url": evidence_source_url.strip(),
