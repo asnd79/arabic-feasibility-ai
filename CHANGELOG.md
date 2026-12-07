@@ -1,4 +1,5 @@
 ## Unreleased
+- Filter the official-source picker to the selected project country and clear any previously prefilled foreign source when the country changes.
 - Add distinct sourced evidence types for technical specifications and official legal/regulatory references so engineering documents and legislation are not mislabeled as market observations.
 - Preserve the curated source registry ID on sourced evidence records and carry it into the claim-level PDF/Excel evidence trail.
 - Require current (not stale) source records to satisfy each study-topic evidence coverage check; stale citations remain visible but trigger a source gap.
