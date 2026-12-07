@@ -1,0 +1,39 @@
+# Probability-weighted risk analysis
+
+The risk-analysis engine evaluates user-defined project cash-flow scenarios
+using the shared, validated NPV calculation.
+
+## Inputs
+
+Each scenario contains:
+- A unique, non-empty name.
+- A probability between 0 and 1.
+- A cash-flow series beginning at period zero (normally the initial investment)
+  and containing the same number of periods as every other scenario.
+
+Scenario probabilities must sum to 1 within a configurable numeric tolerance.
+The discount rate must be greater than -100%.
+
+## Outputs
+
+- **Expected NPV:** sum of each scenario NPV multiplied by its probability.
+- **Probability of negative NPV:** sum of probabilities for scenarios whose NPV
+  is strictly below zero.
+- **NPV standard deviation:** probability-weighted dispersion of scenario NPVs.
+- **Best- and worst-case NPV:** extrema among the supplied scenarios.
+- **Scenario NPVs:** auditable values for each named case.
+
+## Interpretation and limitations
+
+Probabilities are explicit user assumptions, not model-generated forecasts.
+Expected NPV is conditional on the supplied scenarios and probabilities; it is
+not a guarantee, a risk-adjusted discount rate, or a statistical confidence
+interval. Scenario construction, cash-flow evidence, discount-rate selection,
+correlation between assumptions, and tail risks remain the analyst's
+responsibility. The module does not fetch market data or estimate scenario
+probabilities.
+
+Use a sufficient set of plausible, mutually exclusive outcomes. Do not assign
+probabilities merely to make the expected NPV positive. Compare this output
+with sensitivity analysis, financing constraints, and the underlying evidence
+quality before making an investment decision.
