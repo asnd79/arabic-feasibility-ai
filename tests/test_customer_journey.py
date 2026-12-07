@@ -70,6 +70,7 @@ class TestIllustrativeCustomerJourney(unittest.TestCase):
         )
         self.assertAlmostEqual(risk["expected_npv"], 1_242_282.612191, places=4)
         self.assertEqual(risk["probability_of_negative_npv"], 0.25)
+        self.assertAlmostEqual(risk["npv_standard_deviation"], 1_505_506.511555, places=4)
         self.assertLess(risk["worst_case_npv"], 0)
         self.assertGreater(risk["best_case_npv"], risk["expected_npv"])
 
