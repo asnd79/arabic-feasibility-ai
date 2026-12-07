@@ -239,7 +239,7 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
     workbook = Workbook()
     overview = workbook.active
     overview.title = "الملخص المالي" if is_ar else "Financial summary"
-    overview.append([_excel_safe("تقرير دراسة جدوى أولي" if is_ar else "Preliminary feasibility report"), _excel_safe(project_name)])
+    overview.append([_excel_safe("تقرير التقييم المالي الأولي" if is_ar else "Preliminary financial feasibility report"), _excel_safe(project_name)])
     overview.append([_excel_safe("تاريخ الإنشاء" if is_ar else "Generated at"), _excel_safe(datetime.now().strftime("%Y-%m-%d %H:%M"))])
     overview.append([_excel_safe("العملة" if is_ar else "Currency"), _excel_safe(currency)])
     overview.append([])
@@ -449,7 +449,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     doc = SimpleDocTemplate(
         buffer, pagesize=A4, rightMargin=16 * mm, leftMargin=16 * mm,
         topMargin=20 * mm, bottomMargin=20 * mm,
-        title=f"Feasibility report - {project_name}",
+        title=f"Preliminary financial feasibility report - {project_name}",
         author="Arabic Feasibility AI",
         subject="Preliminary feasibility and financial analysis",
         pageCompression=1,
@@ -491,7 +491,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     if report_metadata is not None and not isinstance(report_metadata, dict):
         raise ValueError("report_metadata must be a dictionary")
     metadata = report_metadata or {}
-    cover_title = "دراسة الجدوى والتقييم الاستثماري الأولي" if is_ar else "Feasibility and Preliminary Investment Assessment"
+    cover_title = "التقييم المالي الأولي للمشروع" if is_ar else "Preliminary Financial Feasibility Assessment"
     cover_subtitle = "وثيقة تحليلية مبنية على المدخلات والأدلة المتاحة" if is_ar else "An analytical document based on available inputs and evidence"
     cover_style = ParagraphStyle(
         "ReportCoverTitle", parent=title_style, fontSize=23, leading=31,
