@@ -1,4 +1,5 @@
 ## Unreleased
+- Make validated HTTP(S) source URLs clickable in PDF and Excel evidence registers while rejecting unsafe schemes, credential-bearing URLs, and malformed links.
 - Include a model-scope and limitations register in advanced customer exports covering simplified tax treatment, undiscounted payback, user-assumed scenario probabilities, source verification/licensing boundaries, and non-certification.
 - Add bounded interpretations for NPV, IRR, simple payback, and DSCR, explicitly documenting the limits of each interpretation.
 - Add report metadata to Excel workbooks and make worksheet names, labels, and reading direction follow the selected Arabic/English report language.
