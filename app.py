@@ -29,6 +29,7 @@ from core.financial_engine import (
 )
 from core.scenarios import compare_scenarios
 from core.risk_analysis import calculate_project_stress_scenarios
+from core.market_sizing import calculate_market_sizing
 from core.evidence_quality import assess_study_quality
 from core.study_sections import (
     evaluate_study_sections,
@@ -1147,6 +1148,11 @@ with tabs[9]:
         value="[]", height=180, key="quality_evidence_json",
         help='Use the canonical evidence schema: record_id, claim, value, unit, geography, evidence_type, confidence, source_url, publisher, publication_date, retrieved_at, update_frequency, license_status; optionally source_id, license_terms_url, source_access_checked, methodology_reviewed, license_reviewed.',
     )
+    market_sizing_json = st.text_area(
+        "حساب حجم السوق TAM/SAM/SOM بصيغة JSON (اختياري)" if is_ar else "TAM/SAM/SOM market sizing JSON (optional)",
+        value="{}", height=160, key="quality_market_sizing_json",
+        help='Provide method, currency, period, inputs, input_types, and evidence_by_metric. Use top_down or bottom_up. Every input must be labeled sourced, client_input, or analyst_assumption.',
+    )
     sections_json = st.text_area(
         "محتوى أقسام الدراسة وروابط الأدلة بصيغة JSON" if is_ar else "Study section narratives and evidence links JSON",
         value="{}", height=220, key="quality_sections_json",
@@ -1168,6 +1174,12 @@ with tabs[9]:
             evidence_records = json.loads(evidence_json)
             tax_profile = json.loads(tax_profile_json)
             study_sections = json.loads(sections_json)
+            market_sizing_payload = json.loads(market_sizing_json)
+            market_sizing_result = None
+            if market_sizing_payload:
+                market_sizing_result = calculate_market_sizing(
+                    **market_sizing_payload, evidence_records=evidence_records
+                )
             section_evaluation = evaluate_study_sections(study_sections, evidence_records)
             section_statuses = {
                 section: item["status"]
@@ -1194,12 +1206,19 @@ with tabs[9]:
             section_summary_rows = build_study_section_summary_rows(section_evaluation, is_ar=is_ar)
             section_detail_rows = build_study_section_detail_rows(section_evaluation, is_ar=is_ar)
             st.dataframe(section_summary_rows, use_container_width=True, hide_index=True)
+            if market_sizing_result is not None:
+                st.markdown("**حجم السوق المحسوب**" if is_ar else "**Calculated market size**")
+                market_cols = st.columns(3)
+                for column, label, key in zip(market_cols, ("TAM", "SAM", "SOM"), ("TAM", "SAM", "SOM")):
+                    column.metric(label, f"{market_sizing_result[key]:,.2f} {market_sizing_result['currency']}")
+                st.caption(market_sizing_result["disclaimer"])
             qa_summary = {
                 ("حالة البوابة" if is_ar else "Gate status"): assessment["decision"],
                 ("عدد الأدلة" if is_ar else "Evidence records"): assessment["evidence_count"],
                 ("الأدلة المؤهلة للمراجعة" if is_ar else "Evidence eligible for review"): assessment["eligible_evidence_count"],
                 ("نسبة التغطية" if is_ar else "Evidence coverage"): f"{assessment['evidence_coverage']:.1%}",
                 ("الموانع" if is_ar else "Blocking issues"): ", ".join(assessment["blocking_issues"]),
+                **({("TAM" if is_ar else "TAM"): market_sizing_result["TAM"], ("SAM" if is_ar else "SAM"): market_sizing_result["SAM"], ("SOM" if is_ar else "SOM"): market_sizing_result["SOM"]} if market_sizing_result is not None else {}),
                 ("اعتماد الاستثمار" if is_ar else "Investment approval"): "غير متاح آلياً — مراجعة بشرية إلزامية" if is_ar else "Never automated — human review required",
             }
             qa_pdf = build_pdf_report(
