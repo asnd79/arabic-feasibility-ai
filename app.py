@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from core.evidence import EVIDENCE_TYPES, SOURCED_TYPES, validate_evidence_record
-from core.reporting import build_excel_report, build_pdf_report
+from core.reporting import build_excel_report, build_evidence_register_rows, build_pdf_report
 from core.source_catalog import find_sources, ingestion_readiness_report, load_source_registry
 from core.decision_readiness import REQUIRED_REVIEW_CHECKS, evaluate_decision_readiness
 from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
@@ -654,6 +654,15 @@ with tabs[4]:
                 }
                 for key in REQUIRED_REVIEW_CHECKS
             ]
+            evidence_register_rows = build_evidence_register_rows(
+                report_evidence, is_ar=is_ar, max_records=25
+            )
+            if evidence_register_rows:
+                evidence_register_title = (
+                    "سجل الأدلة ومصادر البيانات" if is_ar else
+                    "Evidence and source register"
+                )
+                additional_report_tables[evidence_register_title] = evidence_register_rows
         except (ValueError, TypeError, json.JSONDecodeError):
             report_summary.update({
                 ("حالة جاهزية الملف" if is_ar else "Decision-file readiness"): (
