@@ -165,7 +165,7 @@ Released under the MIT License. See [LICENSE](LICENSE).
 
 ### Project financing metrics
 
-The `core.financing_model` module provides annual loan amortization, project IRR/NPV, equity IRR, debt service, and minimum/average DSCR. Supply unlevered project cash flows and ensure the annual cash flow input represents cash flow available for debt service (CFADS). The initial version models level-payment debt only; fees, grace periods, balloon payments, refinancing, and tax recalculation are not inferred.
+The `core.financing_model` module provides annual loan amortization, project IRR/NPV, equity IRR, debt service, and minimum/average DSCR. Supply unlevered project cash flows and explicit operating `cfads_cash_flows` for DSCR. The application excludes terminal salvage proceeds and final working-capital release from its CFADS proxy. For backward compatibility, omitting explicit CFADS uses a legacy project-cash-flow proxy that may include terminal proceeds; its `dscr_basis` is labeled `project_cash_flows_legacy` and must not be treated as lender-ready without independent reconciliation. Lender-specific CFADS definitions still require review. The initial version models level-payment debt only; fees, grace periods, balloon payments, refinancing, and tax recalculation are not inferred.
 
  
 ### Multi-crop project files and reports
