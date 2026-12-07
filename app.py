@@ -6,7 +6,7 @@ from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_month
 from core.agriculture_model import calculate_agriculture_economics
 from core.multi_crop_agriculture import calculate_multi_crop_economics
 from core.manufacturing_model import calculate_manufacturing_economics
-from core.financing_model import calculate_financing_metrics
+from core.financing_model import calculate_financing_metrics, derive_operating_cfads
 from core.project_io import (
     apply_multi_crop_session_state,
     export_project,
@@ -399,10 +399,7 @@ with tabs[4]:
                 annual_interest_rate=loan_rate_pct / 100,
                 loan_term_years=int(loan_term),
                 discount_rate=discount_rate,
-                cfads_cash_flows=[
-                    row["nopat"] + row["depreciation"] - row["change_in_working_capital"]
-                    for row in advanced_result["annual_rows"]
-                ],
+                cfads_cash_flows=derive_operating_cfads(advanced_result["annual_rows"]),
             )
             loan_rows = financing_result["loan_schedule"]
             st.markdown("**تحليل التمويل وعائد المستثمر**" if is_ar else "**Financing and equity-return analysis**")
