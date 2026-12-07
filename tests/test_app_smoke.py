@@ -1,5 +1,6 @@
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
@@ -91,6 +92,27 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         labels = [button.label for button in app.get("download_button")]
         self.assertIn("تنزيل تقرير PDF", labels)
         self.assertIn("تنزيل ملف Excel", labels)
+
+    def test_excel_download_remains_available_when_pdf_generation_fails(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        with patch(
+            "core.reporting.build_pdf_report",
+            side_effect=RuntimeError("simulated PDF shaping failure"),
+        ):
+            app = AppTest.from_file(str(app_path)).run(timeout=25)
+
+        self.assertFalse(app.exception, msg=str(app.exception))
+        labels = [button.label for button in app.get("download_button")]
+        self.assertIn("تنزيل ملف Excel", labels)
+        self.assertIn("تنزيل تقرير Excel", labels)
+        self.assertFalse(any(
+            button.label == "تنزيل تقرير PDF"
+            for button in app.get("download_button")
+        ))
+        self.assertTrue(any(
+            "simulated PDF shaping failure" in element.value
+            for element in app.error
+        ))
 
     def test_multi_crop_tab_renders_and_calculates(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
