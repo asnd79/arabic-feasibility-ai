@@ -19,7 +19,7 @@ class TestSourceCatalog(unittest.TestCase):
         cls.registry = load_source_registry()
 
     def test_loads_default_registry(self):
-        self.assertEqual(len(self.registry["sources"]), 4)
+        self.assertEqual(len(self.registry["sources"]), 12)
 
     def test_loads_registry_from_explicit_path(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -42,7 +42,7 @@ class TestSourceCatalog(unittest.TestCase):
 
     def test_filters_sources_by_country(self):
         sources = find_sources(self.registry, country="sa")
-        self.assertEqual({source["source_id"] for source in sources}, {"sa_gastat", "sa_sama"})
+        self.assertEqual({source["source_id"] for source in sources}, {"sa_gastat", "sa_sama", "sa_misa", "sa_hrsd", "sa_zatca", "sa_ncec"})
 
     def test_filters_sources_by_exact_topic(self):
         sources = find_sources(self.registry, topic="PRICES")
@@ -87,5 +87,5 @@ class TestSourceCatalog(unittest.TestCase):
 
     def test_ingestion_readiness_report_is_conservative_for_seed_sources(self):
         report = ingestion_readiness_report(self.registry)
-        self.assertEqual(len(report), 4)
+        self.assertEqual(len(report), 12)
         self.assertFalse(any(item["eligible"] for item in report))
