@@ -45,7 +45,7 @@ def build_evidence_register_rows(records, is_ar=True, max_records=25):
         "value": ("القيمة", "Value"),
         "unit": ("الوحدة", "Unit"),
         "geography": ("النطاق الجغرافي", "Geography"),
-        "confidence": ("درجة الثقة المدخلة", "User-entered confidence"),
+        "confidence": ("درجة الثقة المدخلة (مقياس 0–1)", "User-entered confidence (0–1)"),
         "publisher": ("الجهة الناشرة", "Publisher"),
         "source_url": ("رابط المصدر", "Source URL"),
         "publication_date": ("تاريخ النشر", "Publication date"),
@@ -66,7 +66,7 @@ def build_evidence_register_rows(records, is_ar=True, max_records=25):
                 continue
             value = record[field]
             if field == "confidence":
-                value = f"{value:.0%}"
+                value = f"{value:.2f} / 1.00"
             rows.append({
                 ("معرّف السجل" if is_ar else "Record ID"): record_id,
                 ("الحقل" if is_ar else "Field"): arabic_label if is_ar else english_label,
