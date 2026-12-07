@@ -1,6 +1,9 @@
 import json
+from datetime import datetime, timezone
+
 import streamlit as st
 
+from core.evidence import EVIDENCE_TYPES, SOURCED_TYPES, validate_evidence_record
 from core.reporting import build_excel_report, build_pdf_report
 from core.source_catalog import find_sources, ingestion_readiness_report, load_source_registry
 from core.decision_readiness import REQUIRED_REVIEW_CHECKS, evaluate_decision_readiness
@@ -1311,17 +1314,120 @@ with tabs[10]:
         if is_ar else
         "These are user attestations, not automated verification that the reviews occurred or were adequate."
     )
-    evidence_json = st.text_area(
-        "سجلات الأدلة بصيغة JSON" if is_ar else "Evidence records (JSON)",
-        value="[]",
-        height=180,
-        key="decision_evidence_json",
-        help=(
-            "أدخل قائمة سجلات وفق مخطط توثيق الأدلة في المستندات."
-            if is_ar else
-            "Enter a list of records following the evidence provenance schema in the documentation."
-        ),
-    )
+    # Guided evidence entry keeps structured provenance accessible to non-technical users.
+    st.session_state.setdefault("decision_evidence_json", "[]")
+    evidence_type_labels = {
+        "verified_observation": "ملاحظة موثقة" if is_ar else "Verified observation",
+        "source_estimate": "تقدير منشور من مصدر" if is_ar else "Published source estimate",
+        "user_input": "مدخل من العميل" if is_ar else "Client-provided input",
+        "model_assumption": "افتراض في النموذج" if is_ar else "Model assumption",
+        "ai_interpretation": "تفسير مولّد بالذكاء الاصطناعي" if is_ar else "AI interpretation",
+    }
+    with st.expander("إضافة دليل جديد" if is_ar else "Add an evidence record", expanded=True):
+        with st.form("guided_evidence_entry", clear_on_submit=True):
+            evidence_type = st.selectbox(
+                "نوع الدليل" if is_ar else "Evidence type",
+                options=list(EVIDENCE_TYPES),
+                format_func=lambda item: evidence_type_labels[item],
+            )
+            evidence_cols = st.columns(2)
+            with evidence_cols[0]:
+                evidence_id = st.text_input(
+                    "معرّف السجل" if is_ar else "Record ID",
+                    value=f"EVID-{len(json.loads(st.session_state['decision_evidence_json'])) + 1:03d}",
+                )
+                evidence_claim = st.text_input(
+                    "ما المعلومة التي يدعمها الدليل؟" if is_ar else "What claim does this evidence support?",
+                    placeholder="مثال: متوسط سعر البيع للوحدة" if is_ar else "e.g. Average selling price per unit",
+                )
+                evidence_value_text = st.text_input(
+                    "القيمة" if is_ar else "Value",
+                    placeholder="مثال: 1250" if is_ar else "e.g. 1250",
+                )
+                evidence_unit = st.text_input(
+                    "الوحدة" if is_ar else "Unit",
+                    placeholder="جنيه/وحدة" if is_ar else "EGP/unit",
+                )
+            with evidence_cols[1]:
+                evidence_geography = st.text_input(
+                    "النطاق الجغرافي" if is_ar else "Geography",
+                    placeholder="مصر - القاهرة" if is_ar else "Egypt - Cairo",
+                )
+                evidence_confidence = st.slider(
+                    "درجة الثقة التقديرية" if is_ar else "Estimated confidence",
+                    min_value=0.0, max_value=1.0, value=0.7, step=0.05,
+                    help="تقدير إدخال المستخدم، وليس درجة موثوقية محسوبة آلياً." if is_ar else "User-entered estimate, not an automatically calculated reliability score.",
+                )
+                evidence_methodology = st.text_input(
+                    "المنهجية (اختياري)" if is_ar else "Methodology (optional)",
+                )
+            st.caption(
+                "للدليل المنشور، أضف بيانات المصدر وتاريخ النشر والرابط. لا يعني إدخال الرابط أن محتواه أو حقوق استخدامه قد تم التحقق منها."
+                if is_ar else
+                "For published evidence, provide publisher, publication date, and URL. Entering a URL does not verify its contents or reuse rights."
+            )
+            source_cols = st.columns(2)
+            with source_cols[0]:
+                evidence_publisher = st.text_input("الجهة الناشرة" if is_ar else "Publisher")
+                evidence_source_url = st.text_input("رابط المصدر" if is_ar else "Source URL")
+            with source_cols[1]:
+                evidence_publication_date = st.text_input(
+                    "تاريخ النشر (YYYY-MM-DD)" if is_ar else "Publication date (YYYY-MM-DD)",
+                    value=datetime.now(timezone.utc).date().isoformat(),
+                )
+                evidence_notes = st.text_input("ملاحظات (اختياري)" if is_ar else "Notes (optional)")
+            evidence_submitted = st.form_submit_button(
+                "إضافة السجل والتحقق منه" if is_ar else "Add and validate record",
+                use_container_width=True,
+            )
+        if evidence_submitted:
+            try:
+                existing_records = json.loads(st.session_state["decision_evidence_json"])
+                if not isinstance(existing_records, list):
+                    raise ValueError("يجب أن تكون سجلات الأدلة قائمة." if is_ar else "Evidence records must be a list.")
+                evidence_value = evidence_value_text.strip()
+                try:
+                    normalized_value = float(evidence_value)
+                except ValueError:
+                    normalized_value = evidence_value
+                new_record = {
+                    "record_id": evidence_id.strip(),
+                    "claim": evidence_claim.strip(),
+                    "value": normalized_value,
+                    "unit": evidence_unit.strip(),
+                    "geography": evidence_geography.strip(),
+                    "evidence_type": evidence_type,
+                    "confidence": evidence_confidence,
+                }
+                if evidence_methodology.strip():
+                    new_record["methodology"] = evidence_methodology.strip()
+                if evidence_notes.strip():
+                    new_record["notes"] = evidence_notes.strip()
+                if evidence_type in SOURCED_TYPES:
+                    new_record.update({
+                        "publisher": evidence_publisher.strip(),
+                        "source_url": evidence_source_url.strip(),
+                        "publication_date": evidence_publication_date.strip(),
+                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                    })
+                normalized_record = validate_evidence_record(new_record)
+                existing_records.append(normalized_record)
+                st.session_state["decision_evidence_json"] = json.dumps(
+                    existing_records, ensure_ascii=False, indent=2
+                )
+                st.success("تمت إضافة الدليل والتحقق من بنيته." if is_ar else "Evidence record added and structurally validated.")
+                st.rerun()
+            except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                st.error(f"تعذر إضافة الدليل: {exc}" if is_ar else f"Evidence record could not be added: {exc}")
+
+    with st.expander("عرض/تحرير سجلات JSON (للمستخدم المتقدم)" if is_ar else "View/edit evidence JSON (advanced)", expanded=False):
+        st.text_area(
+            "سجلات الأدلة" if is_ar else "Evidence records",
+            height=180,
+            key="decision_evidence_json",
+            help="يمكنك مراجعة السجلات أو تعديلها مباشرة. ستتم إعادة التحقق منها عند تقييم الجاهزية." if is_ar else "Review or edit records directly. They are revalidated when readiness is evaluated.",
+        )
+    evidence_json = st.session_state["decision_evidence_json"]
     try:
         evidence_records = json.loads(evidence_json)
         readiness_result = evaluate_decision_readiness(
