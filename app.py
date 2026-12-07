@@ -83,6 +83,31 @@ def fmt_money(value, currency):
     return f"{value:,.2f} {currency}"
 
 
+def prefill_evidence_source_fields():
+    """Prefill provenance fields from a curated official-source entry."""
+    selected_id = st.session_state.get("evidence_source_choice", "manual")
+    if selected_id == "manual":
+        return
+    try:
+        registry = load_source_registry()
+        selected = next(
+            (item for item in registry["sources"] if item["source_id"] == selected_id),
+            None,
+        )
+        if selected is None:
+            return
+        st.session_state["evidence_publisher"] = selected["institution"]
+        st.session_state["evidence_source_url"] = (
+            selected.get("data_page") or selected["landing_page"]
+        )
+        st.session_state["evidence_update_frequency"] = (
+            selected.get("update_frequency") or ("غير محددة" if is_ar else "Unknown")
+        )
+        st.session_state["evidence_license_status"] = selected["license_status"]
+    except (ValueError, OSError):
+        return
+
+
 def collect_study_sections_from_state():
     """Collect the latest widget values, falling back to saved JSON on restore."""
     try:
@@ -1521,6 +1546,37 @@ with tabs[10]:
         "ai_interpretation": "تفسير مولّد بالذكاء الاصطناعي" if is_ar else "AI interpretation",
     }
     with st.expander("إضافة دليل جديد" if is_ar else "Add an evidence record", expanded=True):
+        try:
+            evidence_source_registry = load_source_registry()
+            evidence_source_by_id = {
+                item["source_id"]: item for item in evidence_source_registry["sources"]
+            }
+            evidence_source_options = ["manual"] + sorted(evidence_source_by_id)
+            st.selectbox(
+                "اختيار مصدر رسمي مسجل (اختياري)" if is_ar else "Choose a registered official source (optional)",
+                options=evidence_source_options,
+                format_func=lambda value: (
+                    "إدخال يدوي" if is_ar else "Manual entry"
+                ) if value == "manual" else (
+                    f'{evidence_source_by_id[value]["institution"]} ({evidence_source_by_id[value]["country"]})'
+                ),
+                key="evidence_source_choice",
+                on_change=prefill_evidence_source_fields,
+            )
+            chosen_source_id = st.session_state.get("evidence_source_choice", "manual")
+            if chosen_source_id in evidence_source_by_id:
+                chosen_source = evidence_source_by_id[chosen_source_id]
+                chosen_url = chosen_source.get("data_page") or chosen_source["landing_page"]
+                st.caption(
+                    ("مصدر للاستكشاف فقط؛ لم يتم جلب البيانات أو التحقق من ترخيص إعادة الاستخدام. " if is_ar else "Discovery entry only; data has not been ingested and reuse terms are not verified. ")
+                    + chosen_source["endpoint_status"] + " · " + chosen_source["license_status"]
+                )
+                st.markdown(
+                    f'[فتح صفحة المصدر الرسمية]({chosen_url})'
+                    if is_ar else f'[Open official source page]({chosen_url})'
+                )
+        except (ValueError, OSError):
+            st.warning("تعذر تحميل دليل المصادر الرسمية." if is_ar else "Official source directory could not be loaded.")
         with st.form("guided_evidence_entry", clear_on_submit=True):
             evidence_type = st.selectbox(
                 "نوع الدليل" if is_ar else "Evidence type",
@@ -1565,8 +1621,8 @@ with tabs[10]:
             )
             source_cols = st.columns(2)
             with source_cols[0]:
-                evidence_publisher = st.text_input("الجهة الناشرة" if is_ar else "Publisher")
-                evidence_source_url = st.text_input("رابط المصدر" if is_ar else "Source URL")
+                evidence_publisher = st.text_input("الجهة الناشرة" if is_ar else "Publisher", key="evidence_publisher")
+                evidence_source_url = st.text_input("رابط المصدر" if is_ar else "Source URL", key="evidence_source_url")
             with source_cols[1]:
                 evidence_publication_date = st.text_input(
                     "تاريخ النشر (YYYY-MM-DD)" if is_ar else "Publication date (YYYY-MM-DD)",
@@ -1575,6 +1631,7 @@ with tabs[10]:
                 evidence_update_frequency = st.text_input(
                     "دورية تحديث البيانات (أو غير محددة)" if is_ar else "Dataset update frequency (or unknown)",
                     value="غير محددة" if is_ar else "Unknown",
+                    key="evidence_update_frequency",
                 )
                 evidence_license_status = st.selectbox(
                     "حالة الترخيص/شروط الاستخدام" if is_ar else "License / reuse terms status",
@@ -1586,9 +1643,11 @@ with tabs[10]:
                         "open_license_verified": "ترخيص مفتوح تم التحقق منه" if is_ar else "Open license verified",
                         "restricted": "مقيد" if is_ar else "Restricted",
                     }[value],
+                    key="evidence_license_status",
                 )
                 evidence_license_url = st.text_input(
                     "رابط شروط الاستخدام/الترخيص (اختياري)" if is_ar else "License / terms URL (optional)",
+                    key="evidence_license_url",
                 )
                 evidence_notes = st.text_input("ملاحظات (اختياري)" if is_ar else "Notes (optional)")
             evidence_submitted = st.form_submit_button(
