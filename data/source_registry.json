@@ -8,7 +8,7 @@
       "country": "EG",
       "official_domain": "capmas.gov.eg",
       "landing_page": "https://www.capmas.gov.eg/",
-      "data_page": null,
+      "data_page": "https://www.censusinfo.capmas.gov.eg/en/index.php/home",
       "policy_page": "https://www.capmas.gov.eg/Admin/Pages%20Files/2022117122150%D8%B3%D9%8A%D8%A7%D8%B3%D8%A9%20%D8%A7%D9%84%D9%86%D8%B4%D8%B1%20%D9%85%D9%88%D9%82%D8%B9%20-%202022.pdf",
       "topics": [
         "demographics",
@@ -26,7 +26,7 @@
       "endpoint_status": "landing_page_verified",
       "license_status": "terms_review_required",
       "last_verified_on": "2026-12-07",
-      "verification_note": "Official domain and dissemination policy located. Individual dataset endpoints, reuse terms, and automated access have not been tested."
+      "verification_note": "Official CAPMAS domain and Central Data Catalog entry point located; the catalog exposes dataset collections including CPI, prices, trade, labor, and national accounts. Individual dataset access, publication dates, methodology, and commercial reuse terms must be checked before using a specific series."
     },
     {
       "source_id": "eg_mped",
