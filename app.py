@@ -828,6 +828,7 @@ with tabs[4]:
                         ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
                         ("إصدار التقرير" if is_ar else "Report version"): "1.1",
                     },
+                    is_ar=is_ar,
                 )
                 st.download_button(
                     "تنزيل تقرير PDF" if is_ar else "Download PDF report",
