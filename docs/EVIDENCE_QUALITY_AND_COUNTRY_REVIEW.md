@@ -39,3 +39,7 @@ The annual cash-flow model accepts one non-negative replacement-capex amount per
 4. Have the country tax/legal profile reviewed by qualified local specialists.
 5. Reconcile replacement capex, maintenance shutdowns, working capital, and terminal cash flows.
 6. Obtain an independent review and sign-off. A green software check is not professional assurance.
+
+## Analyst-defined stress scenarios
+
+The core stress-analysis function recalculates project NPV, IRR, and simple payback after explicit revenue, operating-cost, and replacement-capex shocks. It deliberately assigns no probabilities. Scenario percentages are conditional what-if inputs, not forecasts or evidence of likelihood.
