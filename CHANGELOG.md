@@ -1,4 +1,5 @@
 ## Unreleased
+- Add a dedicated assumptions register to advanced customer reports, clearly classifying model inputs and scenario probabilities as user-entered assumptions rather than independently verified facts.
 - Detect and shape Arabic customer-provided text in English-language PDFs, including evidence-register cells; English-only PDFs retain the lightweight Helvetica path, with regression tests for both paths.
 - Add a validated, size-bounded evidence/source register to advanced customer PDF and Excel exports, preserving claim, value, geography, publisher, source URL, publication/retrieval dates, update frequency, confidence, and license-review status; explicitly disclose when the export cap omits additional records.
 - Correct evidence freshness classification to use the source publication date rather than the retrieval timestamp; re-downloading old information no longer makes it appear current. Reject future publication dates and add regression coverage.
