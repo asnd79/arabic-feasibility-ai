@@ -29,3 +29,31 @@ Before paid launch, implement and independently review:
 6. Production deployment, monitoring, error reporting, and a tested recovery procedure.
 
 These are intentionally deferred to the dedicated security, testing, and launch phase. Do not claim SaaS readiness until these controls are implemented and verified.
+
+
+## Market-sizing input template
+
+The Study quality tab accepts a JSON object with this shape. Replace every placeholder with project-specific, unit-consistent inputs; do not use the sample labels as market facts.
+
+```json
+{
+  "method": "top_down",
+  "currency": "EGP",
+  "period": "FY2026",
+  "inputs": {
+    "total_market_value": 0,
+    "target_segment_share": 0,
+    "serviceable_geography_share": 0,
+    "attainable_share": 0
+  },
+  "input_types": {
+    "total_market_value": "analyst_assumption",
+    "target_segment_share": "analyst_assumption",
+    "serviceable_geography_share": "analyst_assumption",
+    "attainable_share": "analyst_assumption"
+  },
+  "evidence_by_metric": {}
+}
+```
+
+For a sourced metric, change its classification to `sourced` and link one or more canonical evidence record IDs. The market-sizing engine reports sourced-input coverage separately from evidence eligibility; the quality gate will not treat unreviewed or stale evidence as eligible.
