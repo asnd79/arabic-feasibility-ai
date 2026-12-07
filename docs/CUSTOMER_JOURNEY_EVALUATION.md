@@ -88,6 +88,12 @@ A later run (#479270) executed 247 tests and exposed three failures on Python 3.
 
 The tests include an end-to-end fictional customer journey and a downside case. This verifies tested code paths, not the correctness of real-world market assumptions or every possible user journey.
 
+## 6A. Report delivery improvements
+
+The report export layer now adds a branded preliminary cover page, issue timestamp, document status/version, confidentiality label, and page numbering. Excel exports include a document-metadata worksheet and respect the selected language for worksheet labels and reading direction. Advanced reports add a bounded interpretation of NPV, IRR, simple payback, and DSCR, plus an explicit limitations register.
+
+These are presentation and interpretation improvements, not independent validation of market data or a substitute for professional review. The report remains a preliminary financial assessment unless complete sector, market, technical, legal, and jurisdiction-specific evidence is collected and reviewed.
+
 ## 7. Product evaluation
 
 These are engineering and product-readiness judgements, not statistical measurements.
