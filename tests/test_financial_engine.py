@@ -77,6 +77,23 @@ class TestFinancialEngine(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate_cash_flows(float("inf"), 500, 3)
 
+    def test_cash_flow_metrics_reject_strings_and_non_sequence_inputs(self):
+        for invalid in ("-100,200", b"-100,200", None, 123):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    calculate_npv(invalid, 0.1)
+                with self.assertRaises(ValueError):
+                    calculate_irr(invalid)
+                with self.assertRaises(ValueError):
+                    calculate_payback_from_cash_flows(invalid)
+
+    def test_cash_flow_metrics_accept_tuple_inputs(self):
+        self.assertAlmostEqual(calculate_npv((-100, 110), 0.1), 0.0, places=10)
+        self.assertAlmostEqual(calculate_irr((-100, 110)), 0.1, places=9)
+        self.assertAlmostEqual(
+            calculate_payback_from_cash_flows((-100, 110)), 100 / 110
+        )
+
     def test_npv(self):
         result = calculate_npv([-1000, 600, 600], 0.10)
         self.assertAlmostEqual(result, 41.3223, places=3)
