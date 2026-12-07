@@ -1,4 +1,5 @@
 ## Unreleased
+- Add independent high-precision Decimal reference checks, scale-invariance tests, discount-rate monotonicity checks, and IRR-to-NPV root verification for the financial engine.
 - Make Arabic PDF export fail safely with an actionable error when a Unicode font or shaping pipeline is unavailable; isolate advanced PDF and Excel downloads so one format's failure does not block the other.
 - Add regression tests for missing Arabic fonts and shaping failures.
 - Hardened PDF generation against Arabic shaping-library failures and removed forced page breaks between report sections; added short/long pagination coverage.
