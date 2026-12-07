@@ -51,7 +51,7 @@ class TestReportExports(unittest.TestCase):
         self.assertNotEqual(overview["B1"].data_type, "f")
 
         # Unicode and less-common ASCII whitespace must not bypass formula escaping.
-        whitespace_prefixes = ("\\v", "\\f", "\\u00a0", "\\u2003")
+        whitespace_prefixes = (chr(11), chr(12), chr(160), chr(8195))
         for index, prefix in enumerate(whitespace_prefixes, start=1):
             with self.subTest(prefix=repr(prefix)):
                 exported = build_excel_report(
