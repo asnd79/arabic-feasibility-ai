@@ -1,4 +1,4 @@
-# Project JSON schema (version 1)
+# Project JSON schema (versions 1 and 2)
 
 This document describes the user-input fields accepted by `core/project_io.py`. It is a file-format reference, not a recommendation for project assumptions.
 
@@ -7,10 +7,10 @@ This document describes the user-input fields accepted by `core/project_io.py`. 
 A valid file contains exactly these top-level keys:
 
 - `format`: `arabic-feasibility-ai-project`
-- `schema_version`: integer `1`
+- `schema_version`: integer `1` or `2` (new exports use `2`; version `1` remains importable)
 - `project`: object containing only the allow-listed fields below
 
-The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000 bytes, duplicate JSON keys, non-string field names, invalid Unicode surrogates, control characters in text fields, unknown fields, and unsupported schema versions. Missing project fields receive the documented defaults. Booleans are not accepted as numbers.
+The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000 bytes, duplicate JSON keys, non-string field names, invalid Unicode surrogates, control characters in text fields, unknown fields, and unsupported schema versions. Missing project fields receive the documented defaults. Booleans are not accepted as numbers. Version 1 files are migrated by supplying default multi-crop fields during import; exports always use version 2.
 
 ## Fields
 
@@ -54,6 +54,10 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 | `mcf_inventory_days` | Inventory holding days | 30 | 0–365 |
 | `mcf_payable_days` | Supplier payable days | 15 | 0–365 |
 | `report_project_name` | Project name displayed in reports | `مشروعي` | 1–120 characters |
+| `mc_crop_count` | Number of crop plans in the multi-crop model | 2 | 1–12 |
+| `mc_available_land` | Available farm land (hectares); zero disables the land constraint | 100 | 0–1e15 |
+| `mc_shared_fixed` | Annual shared farm fixed costs | 20,000 | 0–1e15 |
+| `mc_crop_plans_json` | JSON list of crop plans; empty list uses interface defaults | `[]` | 2–24,000 characters; list length must be 0 or match `mc_crop_count` |
 
 ## Important interpretation notes
 
@@ -67,7 +71,7 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 
 ## Compatibility policy
 
-Do not silently repurpose or remove an existing field. A breaking change to field names, meanings, or units requires a new schema version and an explicit migration path. Add tests for both the new version and the migration of older valid project files.
+Do not silently repurpose or remove an existing field. A breaking change to field names, meanings, or units requires a new schema version and an explicit migration path. Version 2 adds validated multi-crop project inputs; version 1 files remain importable with default multi-crop settings. Add tests for both the new version and the migration of older valid project files.
 
 
 The manufacturing model uses annual installed capacity, utilization, unit selling price, unit variable cost, and annual fixed costs to calculate production, operating profit, break-even units, break-even utilization, and margin of safety. Break-even utilization above 100% indicates the project cannot cover the entered fixed costs within installed capacity under the supplied unit economics. The manufacturing model is an operating model and does not itself calculate tax, financing, depreciation, or working capital.
