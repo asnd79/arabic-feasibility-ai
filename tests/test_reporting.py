@@ -101,17 +101,6 @@ class TestReportExports(unittest.TestCase):
         self.assertFalse(workbook["Financial summary"].sheet_view.rightToLeft)
         self.assertEqual(workbook["Financial summary"]["A5"].value, "Metric")
 
-    def test_english_excel_export_uses_ltr_and_english_sheet_names(self):
-        data = build_excel_report(
-            "Factory project", "USD", {"NPV": 1000}, self.rows,
-            report_metadata={"document_status": "Preliminary draft"},
-            is_ar=False,
-        )
-        workbook = load_workbook(BytesIO(data), data_only=True)
-        self.assertEqual(workbook.sheetnames, ["Financial summary", "Cash flows", "Report metadata"])
-        self.assertFalse(workbook["Financial summary"].sheet_view.rightToLeft)
-        self.assertEqual(workbook["Financial summary"]["A5"].value, "Metric")
-
     def test_excel_report_includes_document_metadata_sheet(self):
         workbook_bytes = build_excel_report(
             "Factory project", "EGP", {"NPV": 1250}, self.rows,
