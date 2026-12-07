@@ -15,7 +15,7 @@ SECTION_DEFINITIONS = {
         "title_en": "Market study",
         "fields": (
             ("target_customers", "العملاء المستهدفون", "Target customer segments"),
-            ("demand_size", "حجم الطلب وأساس تقديره", "Demand size and estimation basis"),
+            ("demand_size", "حجم السوق TAM/SAM/SOM ومنهجية تقدير الطلب", "Market sizing (TAM/SAM/SOM) and demand-estimation method"),
             ("competitors", "المنافسون والحصة/التموضع", "Competitors and positioning"),
             ("pricing", "الأسعار واستعداد العملاء للدفع", "Pricing and willingness to pay"),
             ("channels", "قنوات البيع والتوزيع", "Sales and distribution channels"),
