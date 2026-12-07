@@ -57,7 +57,7 @@ The pessimistic case correctly produces an operating loss, negative NPV, and no 
 Two evidence states were tested:
 
 1. All review attestations checked, but no source records: the evaluator correctly returns `insufficient_evidence`.
-2. All review attestations checked and one valid, recent, source-dated evidence record supplied: the evaluator returns `ready_for_human_review`.
+2. All review attestations checked and one valid source-dated evidence record with a recent publication date supplied: the evaluator returns `ready_for_human_review`.
 
 The second status is deliberately limited to file organization for qualified human review. It does not certify the source's authority, the claim's truth, evidence sufficiency, regulatory compliance, or investment merit. The source record in the automated test is a synthetic placeholder, not a real Egyptian market source.
 
@@ -78,10 +78,11 @@ This automated validation does not replace visual inspection of Arabic shaping, 
 
 The latest recorded GitHub Actions run for this build completed successfully:
 
-- 229 tests passed on Python 3.11.
-- 229 tests passed on Python 3.12.
-- 229 tests passed on Python 3.13.
-- CodeQL analysis passed.
+- 241 tests passed on Python 3.11.
+- 241 tests passed on Python 3.12.
+- 241 tests passed on Python 3.13.
+- Core branch coverage was 87% on all three Python versions (above the 85% gate).
+- CodeQL analysis passed on the earlier source-code head; a new scan is required after the publication-freshness logic change.
 
 The tests include an end-to-end fictional customer journey and a downside case. This verifies the tested code paths, not the correctness of real-world market assumptions or every possible user journey.
 
