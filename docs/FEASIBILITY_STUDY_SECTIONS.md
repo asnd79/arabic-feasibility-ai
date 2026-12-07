@@ -46,7 +46,7 @@ Examples of official entry points:
 1. Select the project country.
 2. Use the suggested official-source directory to discover candidate publishers and legislation.
 3. Retrieve the actual publication, dataset, law, standard, or permit requirement relevant to the project.
-4. Create a sourced evidence record with the exact claim, value, unit, geography, publication date, retrieval time, methodology, and reuse status.
+4. Create a sourced evidence record with the exact claim, value, unit, geography, publication date, retrieval time, methodology, and reuse status. When the item comes from the curated directory, retain its source registry ID as well as the actual dataset/publication URL.
 5. Link that evidence record ID to the individual study topic it supports.
 6. Enter project-specific analysis and explicitly state unavailable information.
 7. Review stale links, missing evidence, and unresolved legal/technical questions with qualified specialists.
