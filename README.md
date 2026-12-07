@@ -26,6 +26,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Spreadsheet formula-injection protection for exported text cells / حماية النصوص المصدّرة إلى Excel من التفسير كمعادلات
 - Versioned JSON project profiles with validated import and export / حفظ واستعادة ملفات المشاريع بصيغة JSON مع التحقق من سلامة البيانات
 - Numeric range and overflow checks in financial calculations / التحقق من النطاقات العددية ومنع نتائج الفائض الحسابي
+- Evidence provenance and a curated Egypt/Saudi official-source registry with ingestion-readiness gates / توثيق الأدلة وسجل مصادر رسمية لمصر والسعودية وبوابات جاهزية استيراد البيانات
 
 ## Run locally | التشغيل محلياً
 
@@ -71,6 +72,9 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 .
 ├── app.py
 ├── core/
+│   ├── evidence.py
+│   ├── source_registry.py
+│   ├── source_catalog.py
 │   ├── advanced_model.py
 │   ├── financing_model.py
 │   ├── manufacturing_model.py
@@ -80,7 +84,11 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   ├── reporting.py
 │   ├── scenarios.py
 │   └── sensitivity.py
+├── data/
+│   └── source_registry.json
 ├── docs/
+│   ├── SOURCE_REGISTRY.md
+│   ├── EVIDENCE_PROVENANCE.md
 │   ├── ARCHITECTURE.md
 │   ├── CLAUDE_OSS_READINESS.md
 │   ├── FINANCIAL_MODEL_ASSUMPTIONS.md
@@ -92,6 +100,9 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   ├── egypt_small_factory_sample.json
 │   └── saudi_services_sample.json
 ├── tests/
+│   ├── test_evidence.py
+│   ├── test_source_registry.py
+│   ├── test_source_catalog.py
 │   ├── test_advanced_model.py
 │   ├── test_financing_model.py
 │   ├── test_manufacturing_model.py
@@ -130,6 +141,8 @@ Project profiles are portable JSON files stored by the user; they are not cloud-
 
 The PDF export uses an available system DejaVu Sans font for Arabic when present; Arabic glyph shaping and rendering can depend on the deployment environment. The Excel export escapes formula-like untrusted text cells, but exported workbooks should still be reviewed before being shared with third parties. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
 
+The initial official-source registry is metadata only and does not import live datasets. Dataset-level access and commercial reuse rights must be checked before ingestion; see [Official Source Registry](docs/SOURCE_REGISTRY.md) and [Evidence Provenance](docs/EVIDENCE_PROVENANCE.md).
+
 All outputs are estimates based on user-provided assumptions. Have the model and inputs reviewed by qualified professionals before relying on them for investment or financing decisions.
 
 ## Roadmap
@@ -148,6 +161,9 @@ All outputs are estimates based on user-provided assumptions. Have the model and
 - [ ] Persistent multi-user project storage
 - [ ] More detailed monthly and annual financial model
 - [ ] Sector-specific templates and researched sample datasets
+- [x] Evidence provenance validation and official-source registry seed
+- [x] Source discovery helpers and ingestion eligibility gates
+- [ ] Dataset-level connectors with tested access, licensing, freshness and quality checks
 - [ ] Visual QA of PDF rendering on the hosted deployment
 
 ## Contributing | المساهمة
