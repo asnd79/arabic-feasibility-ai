@@ -72,6 +72,39 @@ class TestFinancingModel(unittest.TestCase):
         self.assertEqual(result["annual_rows"][1]["equity_cash_flow"], -400)
         self.assertEqual(result["total_debt_service"], 800)
 
+    def test_dscr_uses_explicit_operating_cfads_not_terminal_project_proceeds(self):
+        # Project FCF includes terminal salvage and working-capital release,
+        # while lender DSCR should use recurring operating CFADS only.
+        result = calculate_financing_metrics(
+            project_cash_flows=[-1000, 300, 900],
+            loan_principal=400,
+            annual_interest_rate=0.0,
+            loan_term_years=2,
+            cfads_cash_flows=[300, 300],
+        )
+        self.assertEqual(result["annual_rows"][1]["project_cash_flow"], 900)
+        self.assertEqual(result["annual_rows"][1]["cfads"], 300)
+        self.assertAlmostEqual(result["annual_rows"][1]["dscr"], 1.5)
+        self.assertEqual(result["dscr_basis"], "explicit_operating_cfads")
+
+    def test_cfads_requires_one_finite_value_per_operating_year(self):
+        invalid_values = (
+            [100],
+            [100, float("nan")],
+            [100, True],
+            "100,200",
+        )
+        for values in invalid_values:
+            with self.subTest(values=values):
+                with self.assertRaises(ValueError):
+                    calculate_financing_metrics(
+                        [-1000, 400, 500],
+                        300,
+                        0.0,
+                        2,
+                        cfads_cash_flows=values,
+                    )
+
     def test_rejects_loan_above_initial_investment(self):
         with self.assertRaises(ValueError):
             calculate_financing_metrics([-100, 50], 101, 0.1, 1)
