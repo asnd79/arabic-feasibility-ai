@@ -29,3 +29,12 @@ The initial catalogue covers CAPMAS and the Ministry of Planning, Economic Devel
 ## Validation
 
 Use `core.source_registry.validate_source_registry` to validate registry structure before downstream use. Structural validation checks HTTPS URLs against the registered official domain (including legitimate subdomains). It does not independently verify the institution, fetch URLs, assess data quality, test access, or grant reuse rights. Those checks must be performed and logged separately.
+
+
+## Programmatic discovery and ingestion gate
+
+Use `core.source_catalog.load_source_registry()` to load and validate the default registry. Pass a filesystem path to load another registry. Use `find_sources(registry, country="EG", topic="prices")` for exact country/topic filtering and `get_source(registry, "sa_sama")` for stable-ID lookup.
+
+`ingestion_readiness_report(registry)` explains why each source is or is not ready for ingestion. The gate requires both a tested dataset endpoint (`access_tested` or `ingested`) and a verified open reuse license (`open_license_verified`). The four seed sources are intentionally not ingestion-ready yet.
+
+The catalog module performs no network requests and does not ingest data. A future connector must separately record the exact dataset, endpoint, access timestamp, response status, dataset publication/update date, schema, units, geography, license evidence, and quality checks. Do not mark an entire institution as ingested when only one dataset has passed those checks.
