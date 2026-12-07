@@ -18,7 +18,7 @@ Sourced observations and source estimates additionally require an absolute HTTP(
 
 ## Freshness
 
-`freshness_status` compares the retrieval timestamp with a caller-supplied date and age threshold. The default threshold is 365 days; it is a configurable warning rule, not a universal definition of whether a statistic remains valid. Different metrics need different update frequencies. User inputs and assumptions return `not_source_dated`.
+`freshness_status` compares the source publication date with a caller-supplied date and age threshold. The retrieval timestamp is retained as an audit trail and is checked against future dates, but downloading an old dataset again does not make its underlying information fresh. The default publication-age threshold is 365 days; it is a configurable warning rule, not a universal definition of whether a statistic remains valid. Different metrics need different update frequencies. User inputs and assumptions return `not_source_dated`.
 
 ## Important limitations
 
