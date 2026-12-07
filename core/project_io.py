@@ -130,7 +130,7 @@ def _validated_values(values):
             object_pairs_hook=_reject_duplicate_keys,
         )
     except (json.JSONDecodeError, RecursionError) as exc:
-        raise ValueError("Study sections and evidence must contain valid JSON.") from exc
+        raise ValueError("decision_evidence_json and study_sections_json must contain valid JSON.") from exc
     if not isinstance(evidence_records, list) or len(evidence_records) > 100:
         raise ValueError("decision_evidence_json must contain a list of at most 100 records.")
     from core.study_sections import evaluate_study_sections
