@@ -101,6 +101,8 @@ def _validated_values(values):
             if not math.isfinite(value) or not minimum <= value <= maximum:
                 raise ValueError(f"{key} is outside the allowed range.")
         cleaned[key] = value
+    if "adv_replacement_capex" not in values:
+        cleaned["adv_replacement_capex"] = ",".join(["0"] * cleaned["project_years"])
     crop_payload = cleaned["mc_crop_plans_json"]
     try:
         crop_plans = json.loads(crop_payload, object_pairs_hook=_reject_duplicate_keys)
