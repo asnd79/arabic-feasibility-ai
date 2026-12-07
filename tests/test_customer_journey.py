@@ -94,6 +94,8 @@ class TestIllustrativeCustomerJourney(unittest.TestCase):
             "publisher": "Example public data publisher",
             "publication_date": "2026-10-01",
             "retrieved_at": "2026-12-01T10:00:00Z",
+            "update_frequency": "unknown",
+            "license_status": "not_reviewed",
         }]
         readiness = evaluate_decision_readiness(
             all_checks, evidence, as_of=date(2026, 12, 7)
