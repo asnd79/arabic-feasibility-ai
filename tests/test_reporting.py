@@ -115,7 +115,7 @@ class TestReportExports(unittest.TestCase):
         )
         self.assertTrue(pdf.startswith(b"%PDF"))
         page_count = int(pdf.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
-        self.assertEqual(page_count, 2)
+        self.assertEqual(page_count, 1)
 
     def test_pdf_report_includes_additional_sector_table(self):
         data = build_pdf_report(
@@ -133,7 +133,19 @@ class TestReportExports(unittest.TestCase):
         # schedule is rendered as a distinct page rather than searching the
         # compressed binary for visible strings.
         page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
-        self.assertEqual(page_count, 3)
+        self.assertEqual(page_count, 1)
+
+    def test_pdf_report_keeps_small_sections_together_without_forced_blank_pages(self):
+        data = build_pdf_report(
+            "Compact report", "USD", {"NPV": 1000},
+            [{"Year": 1, "Cash flow": 500}],
+            [{"Year": 1, "Payment": 200}],
+            is_ar=False,
+            additional_tables={"Sector details": [{"Metric": "Output", "Value": 10}]},
+        )
+        self.assertTrue(data.startswith(b"%PDF"))
+        page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
+        self.assertEqual(page_count, 1)
 
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
