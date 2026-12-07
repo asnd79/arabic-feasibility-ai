@@ -1541,8 +1541,17 @@ with tabs[10]:
     try:
         existing_evidence = json.loads(st.session_state["decision_evidence_json"])
         evidence_count = len(existing_evidence) if isinstance(existing_evidence, list) else 0
+        existing_evidence_ids = {
+            item.get("record_id") for item in existing_evidence
+            if isinstance(item, dict) and isinstance(item.get("record_id"), str)
+        }
     except (ValueError, TypeError, json.JSONDecodeError):
         evidence_count = 0
+        existing_evidence_ids = set()
+    next_evidence_number = 1
+    while f"EVID-{next_evidence_number:03d}" in existing_evidence_ids:
+        next_evidence_number += 1
+    suggested_evidence_id = f"EVID-{next_evidence_number:03d}"
     evidence_type_labels = {
         "verified_observation": "ملاحظة من مصدر — غير متحقق منها مستقلاً" if is_ar else "Source-reported observation — not independently verified",
         "source_estimate": "تقدير منشور من مصدر" if is_ar else "Published source estimate",
@@ -1592,7 +1601,7 @@ with tabs[10]:
             with evidence_cols[0]:
                 evidence_id = st.text_input(
                     "معرّف السجل" if is_ar else "Record ID",
-                    value=f"EVID-{evidence_count + 1:03d}",
+                    value=suggested_evidence_id,\n                    key=f"evidence_id_{suggested_evidence_id}",
                 )
                 evidence_claim = st.text_input(
                     "ما المعلومة التي يدعمها الدليل؟" if is_ar else "What claim does this evidence support?",
