@@ -28,6 +28,9 @@ ALLOWED_FIELDS = {
     "publisher",
     "publication_date",
     "retrieved_at",
+    "update_frequency",
+    "license_status",
+    "license_terms_url",
     "methodology",
     "notes",
 }
@@ -123,6 +126,24 @@ def validate_evidence_record(record):
         normalized["publisher"] = _required_text(record, "publisher")
         _iso_date(record.get("publication_date"), "publication_date")
         _iso_datetime(record.get("retrieved_at"), "retrieved_at")
+        update_frequency = _required_text(record, "update_frequency")
+        normalized["update_frequency"] = update_frequency
+        license_status = _required_text(record, "license_status")
+        allowed_license_statuses = {
+            "not_reviewed", "terms_review_required", "permission_required",
+            "open_license_verified", "restricted",
+        }
+        if license_status not in allowed_license_statuses:
+            raise ValueError("license_status is unsupported.")
+        if license_status == "open_license_verified" and not record.get("license_terms_url"):
+            raise ValueError("license_terms_url is required when an open license is marked verified.")
+        normalized["license_status"] = license_status
+        if record.get("license_terms_url"):
+            license_url = _required_text(record, "license_terms_url")
+            parsed_license_url = urlparse(license_url)
+            if parsed_license_url.scheme != "https" or not parsed_license_url.netloc:
+                raise ValueError("license_terms_url must be an absolute HTTPS URL.")
+            normalized["license_terms_url"] = license_url
     else:
         for field in ("source_url", "publisher", "publication_date", "retrieved_at"):
             if field in record and record[field] not in (None, ""):
