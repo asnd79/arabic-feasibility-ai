@@ -1,5 +1,7 @@
 import unittest
 
+from core.sensitivity import calculate_project_npv_sensitivity
+
 from core.advanced_model import (
     build_project_cash_flows,
     calculate_loan_schedule,
@@ -216,6 +218,50 @@ class TestAdvancedFinancialModel(unittest.TestCase):
                 tax_rate=0,
                 annual_operating_cost_growth=3,
             )
+
+
+    def test_depreciation_stops_after_asset_useful_life(self):
+        result = build_project_cash_flows(
+            initial_investment=1000,
+            annual_revenue=1000,
+            annual_operating_costs=500,
+            project_years=4,
+            tax_rate=0.20,
+            annual_depreciation=100,
+            depreciation_years=2,
+        )
+        self.assertEqual(
+            [row["depreciation"] for row in result["annual_rows"]],
+            [100, 100, 0.0, 0.0],
+        )
+        self.assertEqual(
+            [row["ebit"] for row in result["annual_rows"]],
+            [400, 400, 500, 500],
+        )
+        self.assertEqual(result["cash_flows"], [-1000, 420, 420, 400, 400])
+
+    def test_depreciation_years_must_be_a_positive_integer(self):
+        for years in (0, -1, 1.5, True, 101):
+            with self.subTest(years=years):
+                with self.assertRaises(ValueError):
+                    build_project_cash_flows(
+                        1000, 1000, 500, 4, 0.2,
+                        annual_depreciation=100,
+                        depreciation_years=years,
+                    )
+
+    def test_npv_sensitivity_base_case_matches_asset_life_limited_model(self):
+        result = calculate_project_npv_sensitivity(
+            initial_investment=1000,
+            annual_revenue=1000,
+            annual_operating_costs=500,
+            project_years=4,
+            tax_rate=0.20,
+            discount_rate=0.10,
+            annual_depreciation=100,
+            depreciation_years=2,
+        )
+        self.assertAlmostEqual(result["scenarios"][2]["npvs"][2], result["base_npv"])
 
 if __name__ == "__main__":
     unittest.main()
