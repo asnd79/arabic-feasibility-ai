@@ -120,9 +120,11 @@ def validate_source_registry(registry):
             if any(not isinstance(item, str) or not item.strip() for item in values):
                 raise ValueError(f"{prefix}.{field} entries must be non-empty text.")
 
-        if source["endpoint_status"] not in ENDPOINT_STATUSES:
+        endpoint_status = _non_empty_text(source["endpoint_status"], f"{prefix}.endpoint_status")
+        if endpoint_status not in ENDPOINT_STATUSES:
             raise ValueError(f"{prefix}.endpoint_status is unsupported.")
-        if source["license_status"] not in LICENSE_STATUSES:
+        license_status = _non_empty_text(source["license_status"], f"{prefix}.license_status")
+        if license_status not in LICENSE_STATUSES:
             raise ValueError(f"{prefix}.license_status is unsupported.")
 
         verified_text = _non_empty_text(source["last_verified_on"], f"{prefix}.last_verified_on")
