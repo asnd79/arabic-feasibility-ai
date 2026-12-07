@@ -1723,10 +1723,13 @@ with tabs[11]:
             )
             try:
                 registry = load_source_registry()
-                suggested = {}
-                for topic in SECTION_SOURCE_TOPICS[section_id]:
-                    for source in find_sources(registry, country=country_code, topic=topic):
-                        suggested[source["source_id"]] = source
+                country_sources = find_sources(registry, country=country_code)
+                relevant_topics = set(SECTION_SOURCE_TOPICS[section_id])
+                suggested = {
+                    source["source_id"]: source
+                    for source in country_sources
+                    if relevant_topics.intersection(source["topics"])
+                }
                 if suggested:
                     for source in suggested.values():
                         st.markdown(
