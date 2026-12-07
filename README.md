@@ -29,6 +29,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Evidence provenance and a curated Egypt/Saudi official-source registry with ingestion-readiness gates / توثيق الأدلة وسجل مصادر رسمية لمصر والسعودية وبوابات جاهزية استيراد البيانات
 - Explainable decision-readiness checklist with evidence freshness/coverage and explicit human-review boundaries / قائمة تحقق تفسيرية لجاهزية القرار مع تغطية الأدلة وحداثتها وحدود واضحة للمراجعة البشرية
 - Client PDF/Excel exports include probability-weighted scenario results and decision-readiness disclosures / تقارير PDF وExcel للعملاء تتضمن نتائج تحليل المخاطر المرجح وإفصاحات جاهزية القرار
+- Published fictional customer-journey evaluation, calculated results, release caveats and current prototype score / توثيق تجربة عميل افتراضي ونتائج الحساب والتقييم الحالي وحدود جاهزية الإصدار
 
 ## Run locally | التشغيل محلياً
 
@@ -66,7 +67,7 @@ Tests also run automatically on pushes and pull requests through GitHub Actions.
 
 ## Financial model reference | مرجع النموذج المالي
 
-The implemented formulas, cash-flow conventions, IRR limitations, tax assumptions, numeric safety boundaries, and loan-model limitations are documented in [Financial Model Assumptions](docs/FINANCIAL_MODEL_ASSUMPTIONS.md). See the [Architecture Guide](docs/ARCHITECTURE.md) for module responsibilities and security boundaries, the [Project JSON Schema](docs/PROJECT_SCHEMA.md) for import/export fields and validation ranges, and the [Streamlit Cloud Deployment Guide](docs/STREAMLIT_DEPLOYMENT.md) for runtime and hosted QA requirements.
+The implemented formulas, cash-flow conventions, IRR limitations, tax assumptions, numeric safety boundaries, and loan-model limitations are documented in [Financial Model Assumptions](docs/FINANCIAL_MODEL_ASSUMPTIONS.md). See the [Customer Journey Evaluation](docs/CUSTOMER_JOURNEY_EVALUATION.md) for a fictional end-to-end test and honest prototype-readiness assessment. See the [Architecture Guide](docs/ARCHITECTURE.md) for module responsibilities and security boundaries, the [Project JSON Schema](docs/PROJECT_SCHEMA.md) for import/export fields and validation ranges, and the [Streamlit Cloud Deployment Guide](docs/STREAMLIT_DEPLOYMENT.md) for runtime and hosted QA requirements.
 
 ## Project structure | هيكل المشروع
 
