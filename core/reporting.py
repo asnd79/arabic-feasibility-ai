@@ -89,6 +89,100 @@ def build_evidence_register_rows(records, is_ar=True, max_records=25):
     return rows
 
 
+def build_financial_interpretation_rows(
+    npv, discount_rate, irr=None, payback_years=None, minimum_dscr=None, is_ar=True
+):
+    """Translate calculated indicators into bounded, assumption-aware notes."""
+    from math import isfinite
+
+    def require_finite(name, value, allow_none=False):
+        if value is None and allow_none:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{name} must be a finite number")
+        return float(value)
+
+    npv = require_finite("npv", npv)
+    discount_rate = require_finite("discount_rate", discount_rate)
+    if discount_rate <= -1:
+        raise ValueError("discount_rate must be greater than -1")
+    irr = require_finite("irr", irr, allow_none=True)
+    payback_years = require_finite("payback_years", payback_years, allow_none=True)
+    minimum_dscr = require_finite("minimum_dscr", minimum_dscr, allow_none=True)
+    if payback_years is not None and payback_years < 0:
+        raise ValueError("payback_years cannot be negative")
+
+    if is_ar:
+        npv_reading = (
+            "القيمة الحالية للتدفقات المتوقعة تتجاوز الاستثمار المبدئي عند معدل الخصم المدخل."
+            if npv > 0 else
+            "القيمة الحالية للتدفقات المتوقعة لا تغطي الاستثمار المبدئي عند معدل الخصم المدخل."
+            if npv < 0 else
+            "القيمة الحالية للتدفقات المتوقعة تعادل الاستثمار المبدئي عند معدل الخصم المدخل."
+        )
+        npv_limit = "نتيجة حسابية مشروطة بصحة التدفقات ومعدل الخصم والافتراضات؛ وليست ضماناً للربحية."
+        irr_reading = (
+            "معدل العائد الداخلي أعلى من معدل الخصم المدخل."
+            if irr is not None and irr > discount_rate else
+            "معدل العائد الداخلي أقل من معدل الخصم المدخل."
+            if irr is not None and irr < discount_rate else
+            "معدل العائد الداخلي يساوي معدل الخصم المدخل."
+            if irr is not None else
+            "تعذر تحديد معدل عائد داخلي صالح لهذه التدفقات."
+        )
+        payback_reading = (
+            f"فترة الاسترداد البسيطة المحسوبة: {payback_years:.2f} سنة."
+            if payback_years is not None else
+            "لا تتحقق استعادة الاستثمار ضمن التدفقات المدخلة أو لا يمكن حسابها."
+        )
+        dscr_reading = (
+            f"أدنى DSCR يساوي {minimum_dscr:.2f}x؛ القيم الأقل من 1.00x تعني أن التدفق المستخدم لا يغطي خدمة الدين في فترة واحدة على الأقل."
+            if minimum_dscr is not None else
+            "لا توجد نتيجة DSCR متاحة؛ قد لا يكون تمويل الدين مدخلاً في النموذج."
+        )
+        rows = [
+            {"المؤشر": "قراءة صافي القيمة الحالية", "التفسير": npv_reading, "حدود التفسير": npv_limit},
+            {"المؤشر": "قراءة معدل العائد الداخلي", "التفسير": irr_reading, "حدود التفسير": "يقارن بالمعدل المدخل؛ وقد تكون IRR غير فريدة في التدفقات غير التقليدية."},
+            {"المؤشر": "فترة الاسترداد", "التفسير": payback_reading, "حدود التفسير": "فترة استرداد بسيطة غير مخصومة ولا تقيس القيمة بعد الاسترداد."},
+            {"المؤشر": "تغطية خدمة الدين", "التفسير": dscr_reading, "حدود التفسير": "تفسير إرشادي يعتمد على تعريف التدفق وخدمة الدين المستخدمين في النموذج."},
+        ]
+    else:
+        npv_reading = (
+            "Present value of projected cash flows exceeds initial investment at the entered discount rate."
+            if npv > 0 else
+            "Present value of projected cash flows does not cover initial investment at the entered discount rate."
+            if npv < 0 else
+            "Present value of projected cash flows equals initial investment at the entered discount rate."
+        )
+        npv_limit = "A calculated result conditional on cash flows, discount rate, and assumptions; not a profitability guarantee."
+        irr_reading = (
+            "IRR is above the entered discount rate."
+            if irr is not None and irr > discount_rate else
+            "IRR is below the entered discount rate."
+            if irr is not None and irr < discount_rate else
+            "IRR equals the entered discount rate."
+            if irr is not None else
+            "No valid IRR could be determined for the supplied cash flows."
+        )
+        payback_reading = (
+            f"Calculated simple payback: {payback_years:.2f} years."
+            if payback_years is not None else
+            "Investment is not recovered within the entered cash flows, or payback is unavailable."
+        )
+        dscr_reading = (
+            f"Minimum DSCR is {minimum_dscr:.2f}x; a value below 1.00x means the modeled cash flow does not cover debt service in at least one period."
+            if minimum_dscr is not None else
+            "No DSCR result is available; debt financing may not have been modeled."
+        )
+        rows = [
+            {"Indicator": "NPV interpretation", "Interpretation": npv_reading, "Interpretation boundary": npv_limit},
+            {"Indicator": "IRR interpretation", "Interpretation": irr_reading, "Interpretation boundary": "Compared with the entered hurdle rate; IRR may be non-unique for non-conventional cash flows."},
+            {"Indicator": "Payback", "Interpretation": payback_reading, "Interpretation boundary": "Simple, undiscounted payback; it does not measure value created after recovery."},
+            {"Indicator": "Debt service coverage", "Interpretation": dscr_reading, "Interpretation boundary": "Indicative and dependent on the cash-flow and debt-service definitions used."},
+        ]
+    return rows
+
+
 def build_assumption_register_rows(assumptions, is_ar=True):
     """Build an explicit register of user-entered model assumptions.
 
