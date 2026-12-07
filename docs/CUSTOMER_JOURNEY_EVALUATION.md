@@ -87,7 +87,7 @@ The tests include an end-to-end fictional customer journey and a downside case. 
 
 ## 7. Product evaluation
 
-<text>These are engineering/product-readiness judgements, not statistical measurements.</text>
+These are engineering and product-readiness judgements, not statistical measurements.
 
 | Dimension | Score / 10 | Assessment |
 |---|---:|---|
@@ -98,7 +98,7 @@ The tests include an end-to-end fictional customer journey and a downside case. 
 | Customer workflow and ease of use | 6.0 | Useful breadth, but many tabs and manual JSON evidence entry create friction |
 | Commercial / institutional readiness | 4.5 | No persistent customer accounts, live verified market-data feeds, jurisdiction-specific tax/regulatory engine, or external validation yet |
 
-**Overall current prototype rating: 6.8 / 10.**
+**Overall current prototype rating: 6.6 / 10.**
 
 The calculation engine is ahead of the customer experience and data layer. The project is a promising analytical prototype, but it is not yet a premium institutional feasibility platform and should not be marketed as a bankable study generator.
 
