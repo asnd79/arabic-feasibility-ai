@@ -1858,7 +1858,7 @@ with tabs[11]:
         linked_fields = sum(item["sourced_fields"] for item in study_evaluation["sections"].values())
         completed_fields = sum(item["completed_fields"] for item in study_evaluation["sections"].values())
         st.metric(
-            "المحاور المكتملة والمربوطة بمصدر" if is_ar else "Completed topics linked to a source",
+            "المحاور المكتملة والمربوطة بمصدر حديث" if is_ar else "Completed topics linked to a current source",
             f"{linked_fields}/24",
             help="الربط لا يثبت أن المصدر يدعم الادعاء؛ يلزم فحص المحتوى والمنهجية والترخيص." if is_ar else "A link does not prove the source supports the claim; content, methodology, and reuse rights still require review.",
         )
