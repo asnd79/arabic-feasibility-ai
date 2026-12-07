@@ -259,6 +259,6 @@ def build_study_section_detail_rows(evaluation, is_ar=True):
                 ("القسم" if is_ar else "Section"): item["title_ar"] if is_ar else item["title_en"],
                 ("المحور" if is_ar else "Topic"): field["label_ar"] if is_ar else field["label_en"],
                 ("محتوى الدراسة" if is_ar else "Study narrative"): field["response"] or ("لم يُدخل" if is_ar else "Not provided"),
-                ("الأدلة المرتبطة" if is_ar else "Linked evidence"): "\\n".join(evidence_text) if evidence_text else ("لا يوجد مصدر مرتبط" if is_ar else "No source linked"),
+                ("الأدلة المرتبطة" if is_ar else "Linked evidence"): "\n".join(evidence_text) if evidence_text else ("لا يوجد مصدر مرتبط" if is_ar else "No source linked"),
             })
     return rows
