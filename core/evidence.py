@@ -15,7 +15,7 @@ EVIDENCE_TYPES = {
     "model_assumption",
     "ai_interpretation",
 }
-SOURCED_TYPES = {"verified_observation", "source_estimate"}
+SOURCED_TYPES = {\n    "verified_observation",\n    "source_estimate",\n    "technical_reference",\n    "official_regulatory_reference",\n}
 ALLOWED_FIELDS = {
     "record_id",
     "source_id",
