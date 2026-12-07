@@ -1220,6 +1220,7 @@ with tabs[9]:
                 ("عدد الأدلة" if is_ar else "Evidence records"): assessment["evidence_count"],
                 ("الأدلة المؤهلة للمراجعة" if is_ar else "Evidence eligible for review"): assessment["eligible_evidence_count"],
                 ("نسبة التغطية" if is_ar else "Evidence coverage"): f"{assessment['evidence_coverage']:.1%}",
+                **({("نسبة مدخلات السوق المؤهلة" if is_ar else "Eligible sourced market inputs"): f"{market_sizing_result['eligible_sourced_input_coverage']:.1%}"} if market_sizing_result is not None else {}),
                 ("الموانع" if is_ar else "Blocking issues"): ", ".join(assessment["blocking_issues"]),
                 **({("TAM" if is_ar else "TAM"): market_sizing_result["TAM"], ("SAM" if is_ar else "SAM"): market_sizing_result["SAM"], ("SOM" if is_ar else "SOM"): market_sizing_result["SOM"]} if market_sizing_result is not None else {}),
                 ("اعتماد الاستثمار" if is_ar else "Investment approval"): "غير متاح آلياً — مراجعة بشرية إلزامية" if is_ar else "Never automated — human review required",
@@ -1235,8 +1236,9 @@ with tabs[9]:
                         ("المؤشر" if is_ar else "Metric"): metric,
                         ("نوع المدخل" if is_ar else "Input classification"): item["classification"],
                         ("معرفات الأدلة" if is_ar else "Evidence IDs"): ", ".join(item["evidence_ids"]),
-                        ("تغطية المصدر مؤهلة" if is_ar else "Eligible source review"): (
-                            "راجع" if is_ar else "See evidence review"
+                        ("حالة مراجعة الأدلة" if is_ar else "Evidence review"): "; ".join(
+                            f"{item['record_id']}: {', '.join(item['flags']) or 'eligible'}"
+                            for item in market_sizing_result["evidence_review"].get(metric, [])
                         ),
                     }
                     for metric, item in market_sizing_result["input_lineage"].items()
