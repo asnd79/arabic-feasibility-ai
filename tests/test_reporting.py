@@ -1,6 +1,7 @@
 import unittest
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 from openpyxl import load_workbook
 
@@ -159,6 +160,22 @@ class TestReportExports(unittest.TestCase):
         self.assertTrue(data.startswith(b"%PDF"))
         page_count = int(data.split(b"/Count ", 1)[1].split(b" /Kids", 1)[0])
         self.assertGreater(page_count, 1)
+
+    def test_arabic_pdf_fails_clearly_when_no_unicode_font_is_available(self):
+        with patch("core.reporting._find_arabic_font", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "No Arabic-capable Unicode font"):
+                build_pdf_report(
+                    "مشروع تجريبي", "جنيه مصري", {"صافي القيمة الحالية": 1000},
+                    [], is_ar=True,
+                )
+
+    def test_arabic_pdf_fails_closed_when_text_shaping_fails(self):
+        with patch("core.reporting._shape_arabic_text", side_effect=RuntimeError("shaping unavailable")):
+            with self.assertRaisesRegex(RuntimeError, "shaping unavailable"):
+                build_pdf_report(
+                    "مشروع تجريبي", "جنيه مصري", {"صافي القيمة الحالية": 1000},
+                    [], is_ar=True,
+                )
 
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
