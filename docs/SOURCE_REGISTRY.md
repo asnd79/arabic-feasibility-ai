@@ -28,4 +28,4 @@ The initial catalogue covers CAPMAS and the Ministry of Planning, Economic Devel
 
 ## Validation
 
-Use `core.source_registry.validate_source_registry` to validate registry structure before downstream use. Structural validation does not verify the institution, fetch URLs, assess data quality, test access, or grant reuse rights. Those checks must be performed and logged separately.
+Use `core.source_registry.validate_source_registry` to validate registry structure before downstream use. Structural validation checks HTTPS URLs against the registered official domain (including legitimate subdomains). It does not independently verify the institution, fetch URLs, assess data quality, test access, or grant reuse rights. Those checks must be performed and logged separately.
