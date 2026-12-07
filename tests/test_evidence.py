@@ -27,6 +27,16 @@ class TestEvidenceProvenance(unittest.TestCase):
         self.assertEqual(record["confidence"], 0.95)
         self.assertEqual(record["geography"], "Egypt")
 
+    def test_technical_and_regulatory_references_are_sourced_evidence(self):
+        for evidence_type in ("technical_reference", "official_regulatory_reference"):
+            with self.subTest(evidence_type=evidence_type):
+                record = self.sourced_record()
+                record["evidence_type"] = evidence_type
+                self.assertEqual(
+                    validate_evidence_record(record)["evidence_type"],
+                    evidence_type,
+                )
+
     def test_source_registry_id_is_preserved_for_sourced_records(self):
         record = self.sourced_record()
         record["source_id"] = "eg_gafi"
