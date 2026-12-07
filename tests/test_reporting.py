@@ -15,6 +15,22 @@ class TestReportExports(unittest.TestCase):
         self.rows = [{"year": 1, "revenue": 10000.0, "free_cash_flow": 2500.0}]
         self.loan = [{"year": 1, "payment": 1200.0, "closing_balance": 0.0}]
 
+    def test_financial_interpretation_is_bounded_and_validated(self):
+        from core.reporting import build_financial_interpretation_rows
+
+        positive = build_financial_interpretation_rows(
+            1500, 0.12, irr=0.18, payback_years=2.5, minimum_dscr=0.85, is_ar=False
+        )
+        self.assertEqual(len(positive), 4)
+        self.assertIn("exceeds initial investment", positive[0]["Interpretation"])
+        self.assertIn("below 1.00x", positive[3]["Interpretation"])
+        negative = build_financial_interpretation_rows(-500, 0.15, is_ar=True)
+        self.assertIn("لا تغطي", negative[0]["التفسير"])
+        with self.assertRaises(ValueError):
+            build_financial_interpretation_rows(float("nan"), 0.1)
+        with self.assertRaises(ValueError):
+            build_financial_interpretation_rows(100, -1.0)
+
     def test_assumption_register_explicitly_separates_user_inputs_from_verified_facts(self):
         from core.reporting import build_assumption_register_rows
 
