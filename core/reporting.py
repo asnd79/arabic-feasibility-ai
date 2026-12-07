@@ -21,6 +21,74 @@ def _excel_safe(value):
     return value
 
 
+
+
+def build_evidence_register_rows(records, is_ar=True, max_records=25):
+    """Build a bounded, auditable evidence ledger for customer reports.
+
+    Every included record is revalidated before export. The ledger keeps
+    source identity, claim, value, geography, publication/retrieval dates,
+    update frequency, and reuse-license status distinct. It does not certify
+    the source or its license.
+    """
+    from core.evidence import validate_evidence_record
+
+    if not isinstance(records, (list, tuple)):
+        raise ValueError("Evidence records must be a list or tuple.")
+    if isinstance(max_records, bool) or not isinstance(max_records, int) or not 1 <= max_records <= 500:
+        raise ValueError("max_records must be an integer between 1 and 500.")
+
+    field_labels = {
+        "record_id": ("معرّف السجل", "Record ID"),
+        "evidence_type": ("نوع الدليل", "Evidence type"),
+        "claim": ("الادعاء أو المعلومة", "Claim"),
+        "value": ("القيمة", "Value"),
+        "unit": ("الوحدة", "Unit"),
+        "geography": ("النطاق الجغرافي", "Geography"),
+        "confidence": ("درجة الثقة المدخلة", "User-entered confidence"),
+        "publisher": ("الجهة الناشرة", "Publisher"),
+        "source_url": ("رابط المصدر", "Source URL"),
+        "publication_date": ("تاريخ النشر", "Publication date"),
+        "retrieved_at": ("وقت الاسترجاع", "Retrieved at"),
+        "update_frequency": ("دورية التحديث", "Update frequency"),
+        "license_status": ("حالة الترخيص", "License status"),
+        "license_terms_url": ("رابط شروط الاستخدام", "License / terms URL"),
+        "methodology": ("المنهجية", "Methodology"),
+        "notes": ("ملاحظات", "Notes"),
+    }
+    rows = []
+    included = records[:max_records]
+    for raw_record in included:
+        record = validate_evidence_record(raw_record)
+        record_id = record["record_id"]
+        for field, (arabic_label, english_label) in field_labels.items():
+            if field not in record or record[field] in (None, ""):
+                continue
+            value = record[field]
+            if field == "confidence":
+                value = f"{value:.0%}"
+            rows.append({
+                ("معرّف السجل" if is_ar else "Record ID"): record_id,
+                ("الحقل" if is_ar else "Field"): arabic_label if is_ar else english_label,
+                ("التفاصيل" if is_ar else "Details"): str(value),
+            })
+
+    omitted = len(records) - len(included)
+    if omitted:
+        rows.append({
+            ("معرّف السجل" if is_ar else "Record ID"): "—",
+            ("الحقل" if is_ar else "Field"): (
+                "تنبيه حدود التصدير" if is_ar else "Export limit notice"
+            ),
+            ("التفاصيل" if is_ar else "Details"): (
+                f"تم إدراج أول {max_records} سجلاً فقط؛ لم تُدرج {omitted} سجلات إضافية."
+                if is_ar else
+                f"Only the first {max_records} records are included; {omitted} additional records were omitted."
+            ),
+        })
+    return rows
+
+
 def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None, additional_tables=None):
     """Create a formatted workbook and return its bytes."""
     from openpyxl import Workbook
