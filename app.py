@@ -546,6 +546,7 @@ with tabs[4]:
             ("أساس التدفقات" if is_ar else "Cash-flow basis"): "تدفقات المشروع قبل التمويل" if is_ar else "Unlevered project cash flows",
             ("حالة التقرير" if is_ar else "Report status"): "تقييم مالي أولي — مدخلات المستخدم" if is_ar else "Preliminary financial assessment — user inputs",
             ("صافي القيمة الحالية NPV" if is_ar else "Net present value (NPV)"): round(adv_npv, 2),
+            ("الإهلاك السنوي المحسوب" if is_ar else "Calculated annual depreciation"): fmt_money(annual_depreciation, currency),
             ("معدل العائد الداخلي IRR" if is_ar else "Internal rate of return (IRR)"): f"{adv_irr * 100:.2f}%" if adv_irr is not None else ("غير متاح" if is_ar else "N/A"),
             ("فترة الاسترداد البسيطة" if is_ar else "Simple payback period"): f"{adv_payback:.2f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
         }
@@ -640,7 +641,6 @@ with tabs[4]:
             ("نمو تكاليف التشغيل السنوي" if is_ar else "Annual operating cost growth"): f"{adv_cost_growth_pct:.2f}%",
             ("رأس المال العامل كنسبة من الإيرادات" if is_ar else "Working capital as % of revenue"): f"{adv_wc_pct:.2f}%",
             ("معدل الضريبة المفترض" if is_ar else "Assumed tax rate"): f"{adv_tax_pct:.2f}%",
-            ("الإهلاك السنوي" if is_ar else "Annual depreciation"): fmt_money(annual_depreciation, currency),
             ("القيمة التخريدية" if is_ar else "Salvage value"): fmt_money(adv_salvage, currency),
             ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
         }
