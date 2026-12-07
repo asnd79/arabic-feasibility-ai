@@ -3,6 +3,7 @@ import streamlit as st
 
 from core.reporting import build_excel_report, build_pdf_report
 from core.source_catalog import find_sources, ingestion_readiness_report, load_source_registry
+from core.decision_readiness import REQUIRED_REVIEW_CHECKS, evaluate_decision_readiness
 from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
 from core.agriculture_model import calculate_agriculture_economics
 from core.multi_crop_agriculture import calculate_multi_crop_economics
@@ -147,9 +148,9 @@ if irr is None and irr_sign_changes > 1:
     )
 
 tabs = st.tabs(
-    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل", "مصادر البيانات"]
+    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل", "مصادر البيانات", "جاهزية القرار"]
     if is_ar else
-    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture", "Data sources"]
+    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture", "Data sources", "Decision readiness"]
 )
 
 with tabs[0]:
@@ -1217,6 +1218,92 @@ with tabs[9]:
         st.error(
             f"تعذر تحميل سجل المصادر: {exc}" if is_ar else
             f"Could not load the source registry: {exc}"
+        )
+
+with tabs[10]:
+    st.subheader("جاهزية ملف القرار الاستثماري" if is_ar else "Investment decision-file readiness")
+    st.caption(
+        "قائمة تحقق شفافة لتنظيم الملف قبل عرضه على مختص. لا تمثل موافقة استثمارية أو ضماناً للجدوى."
+        if is_ar else
+        "A transparent checklist to organize the file before qualified review. It is not investment approval or a feasibility guarantee."
+    )
+    check_labels = {
+        "project_inputs_reviewed": ("تمت مراجعة مدخلات المشروع" if is_ar else "Project inputs reviewed"),
+        "market_evidence_reviewed": ("تمت مراجعة أدلة السوق" if is_ar else "Market evidence reviewed"),
+        "regulatory_assumptions_reviewed": ("تمت مراجعة الافتراضات التنظيمية" if is_ar else "Regulatory assumptions reviewed"),
+        "downside_scenarios_reviewed": ("تمت مراجعة سيناريوهات الهبوط" if is_ar else "Downside scenarios reviewed"),
+        "implementation_plan_reviewed": ("تمت مراجعة خطة التنفيذ" if is_ar else "Implementation plan reviewed"),
+    }
+    review_checks = {}
+    review_columns = st.columns(2)
+    for index, key in enumerate(REQUIRED_REVIEW_CHECKS):
+        with review_columns[index % 2]:
+            review_checks[key] = st.checkbox(
+                check_labels[key],
+                value=False,
+                key=f"decision_check_{key}",
+            )
+    st.caption(
+        "هذه الإشارات إقرارات من المستخدم وليست تحققاً آلياً من حدوث المراجعة أو جودتها."
+        if is_ar else
+        "These are user attestations, not automated verification that the reviews occurred or were adequate."
+    )
+    evidence_json = st.text_area(
+        "سجلات الأدلة بصيغة JSON" if is_ar else "Evidence records (JSON)",
+        value="[]",
+        height=180,
+        key="decision_evidence_json",
+        help=(
+            "أدخل قائمة سجلات وفق مخطط توثيق الأدلة في المستندات."
+            if is_ar else
+            "Enter a list of records following the evidence provenance schema in the documentation."
+        ),
+    )
+    try:
+        evidence_records = json.loads(evidence_json)
+        readiness_result = evaluate_decision_readiness(
+            review_checks, evidence_records
+        )
+        status_labels = {
+            "insufficient_evidence": "أدلة غير كافية للمراجعة" if is_ar else "Insufficient evidence",
+            "conditional": "جاهز بشروط واستكمالات" if is_ar else "Conditional — follow-up required",
+            "ready_for_human_review": "جاهز للعرض على المراجعة البشرية" if is_ar else "Ready for human review",
+        }
+        status = readiness_result["status"]
+        if status == "ready_for_human_review":
+            st.success(status_labels[status])
+        elif status == "conditional":
+            st.warning(status_labels[status])
+        else:
+            st.error(status_labels[status])
+        coverage = readiness_result["evidence_coverage"]
+        evidence_cols = st.columns(4)
+        evidence_cols[0].metric("إجمالي السجلات" if is_ar else "Total records", coverage["total"])
+        evidence_cols[1].metric("أدلة مصدرية حديثة" if is_ar else "Current sourced records", coverage["current_sourced"])
+        evidence_cols[2].metric("أدلة مصدرية قديمة" if is_ar else "Stale sourced records", coverage["stale_sourced"])
+        evidence_cols[3].metric("جهات نشر مختلفة" if is_ar else "Distinct publishers", coverage["distinct_publishers"])
+        if readiness_result["blockers"]:
+            st.write("نقاط تحتاج معالجة:" if is_ar else "Items requiring attention:")
+            st.write([
+                check_labels.get(item, (
+                    "لا توجد أدلة مصدرية حديثة" if is_ar else "No current sourced evidence"
+                ))
+                for item in readiness_result["blockers"]
+            ])
+        if readiness_result["stale_record_ids"]:
+            st.warning(
+                ("معرّفات السجلات القديمة: " if is_ar else "Stale record IDs: ")
+                + ", ".join(readiness_result["stale_record_ids"])
+            )
+        st.info(
+            "حتى عند ظهور حالة الجاهزية، فهذا يعني تنظيم الملف للمراجعة البشرية فقط. لا يثبت موثوقية المصدر أو كفاية الأدلة أو الامتثال أو صلاحية الاستثمار."
+            if is_ar else
+            "Even a ready status means only that the file is organized for human review. It does not certify source authority, evidence sufficiency, compliance, or investment merit."
+        )
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        st.error(
+            f"تعذر تقييم الجاهزية: {exc}" if is_ar else
+            f"Readiness could not be evaluated: {exc}"
         )
 
 with st.expander("الافتراضات والقيود" if is_ar else "Assumptions and limitations"):
