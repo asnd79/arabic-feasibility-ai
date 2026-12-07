@@ -48,13 +48,18 @@ def _non_empty_text(value, field):
     return value.strip()
 
 
-def _https_url(value, field, required=True):
+def _https_url(value, field, required=True, official_domain=None):
     if value is None and not required:
         return
     value = _non_empty_text(value, field)
     parsed = urlparse(value)
     if parsed.scheme != "https" or not parsed.hostname:
         raise ValueError(f"{field} must be an absolute HTTPS URL.")
+    if official_domain:
+        host = parsed.hostname.lower()
+        domain = official_domain.lower()
+        if host != domain and not host.endswith("." + domain):
+            raise ValueError(f"{field} must belong to official_domain.")
 
 
 def validate_source_registry(registry):
@@ -66,10 +71,11 @@ def validate_source_registry(registry):
     if registry.get("schema_version") != "1.0":
         raise ValueError("Unsupported registry schema_version.")
     try:
-        updated = date.fromisoformat(_non_empty_text(registry.get("registry_updated_on"), "registry_updated_on"))
+        updated_text = _non_empty_text(registry.get("registry_updated_on"), "registry_updated_on")
+        updated = date.fromisoformat(updated_text)
     except ValueError as exc:
         raise ValueError("registry_updated_on must use YYYY-MM-DD format.") from exc
-    if updated.isoformat() != registry["registry_updated_on"]:
+    if updated.isoformat() != updated_text:
         raise ValueError("registry_updated_on must use YYYY-MM-DD format.")
 
     sources = registry.get("sources")
@@ -95,17 +101,17 @@ def validate_source_registry(registry):
 
         _non_empty_text(source["institution"], f"{prefix}.institution")
         country = _non_empty_text(source["country"], f"{prefix}.country")
-        if len(country) != 2 or not country.isalpha() or country.upper() != country:
+        if len(country) != 2 or not country.isascii() or not country.isalpha() or country.upper() != country:
             raise ValueError(f"{prefix}.country must be a two-letter uppercase code.")
 
         domain = _non_empty_text(source["official_domain"], f"{prefix}.official_domain").lower()
-        if "/" in domain or ":" in domain or " " in domain:
+        if "/" in domain or ":" in domain or " " in domain or "." not in domain:
             raise ValueError(f"{prefix}.official_domain must be a hostname.")
 
-        _https_url(source["landing_page"], f"{prefix}.landing_page")
+        _https_url(source["landing_page"], f"{prefix}.landing_page", official_domain=domain)
         for field in ("data_page", "policy_page"):
             if field in source:
-                _https_url(source[field], f"{prefix}.{field}", required=False)
+                _https_url(source[field], f"{prefix}.{field}", required=False, official_domain=domain)
 
         for field in ("topics", "access_methods"):
             values = source[field]
@@ -119,12 +125,12 @@ def validate_source_registry(registry):
         if source["license_status"] not in LICENSE_STATUSES:
             raise ValueError(f"{prefix}.license_status is unsupported.")
 
-        verified_on = _non_empty_text(source["last_verified_on"], f"{prefix}.last_verified_on")
+        verified_text = _non_empty_text(source["last_verified_on"], f"{prefix}.last_verified_on")
         try:
-            parsed_date = date.fromisoformat(verified_on)
+            parsed_date = date.fromisoformat(verified_text)
         except ValueError as exc:
             raise ValueError(f"{prefix}.last_verified_on must use YYYY-MM-DD format.") from exc
-        if parsed_date.isoformat() != verified_on:
+        if parsed_date.isoformat() != verified_text:
             raise ValueError(f"{prefix}.last_verified_on must use YYYY-MM-DD format.")
 
         _non_empty_text(source["verification_note"], f"{prefix}.verification_note")
