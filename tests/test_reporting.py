@@ -1,11 +1,12 @@
 import unittest
 from io import BytesIO
 from pathlib import Path
+import builtins
 from unittest.mock import patch
 
 from openpyxl import load_workbook
 
-from core.reporting import build_excel_report, build_pdf_report
+from core.reporting import build_excel_report, build_pdf_report, _shape_arabic_text
 
 
 class TestReportExports(unittest.TestCase):
@@ -169,13 +170,17 @@ class TestReportExports(unittest.TestCase):
                     [], is_ar=True,
                 )
 
-    def test_arabic_pdf_fails_closed_when_text_shaping_fails(self):
-        with patch("core.reporting._shape_arabic_text", side_effect=RuntimeError("shaping unavailable")):
-            with self.assertRaisesRegex(RuntimeError, "shaping unavailable"):
-                build_pdf_report(
-                    "مشروع تجريبي", "جنيه مصري", {"صافي القيمة الحالية": 1000},
-                    [], is_ar=True,
-                )
+    def test_arabic_text_shaping_fails_clearly_when_dependency_is_missing(self):
+        original_import = builtins.__import__
+
+        def import_without_reshaper(name, *args, **kwargs):
+            if name == "arabic_reshaper":
+                raise ImportError("simulated missing Arabic reshaper")
+            return original_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", side_effect=import_without_reshaper):
+            with self.assertRaisesRegex(RuntimeError, "requires arabic-reshaper"):
+                _shape_arabic_text("تقرير دراسة جدوى")
 
     def test_pdf_report_is_valid_pdf(self):
         data = build_pdf_report("Demo Project", "USD", self.summary, self.rows, self.loan, is_ar=False)
