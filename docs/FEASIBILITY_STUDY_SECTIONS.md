@@ -15,7 +15,7 @@ A linked source must still be reviewed by a person for:
 - License and commercial reuse rights.
 - Conflicts with other sources and project-specific context.
 
-The system flags stale records and invalid/non-sourced record IDs. A fully linked section is labeled **evidence-linked — human review required**, never approved or legally compliant.
+The system flags stale records and invalid/non-sourced record IDs. Only current sourced links count toward section evidence coverage; stale links remain visible but do not satisfy current-source coverage. A fully linked section is labeled **evidence-linked — human review required**, never approved or legally compliant.
 
 ## Section coverage
 
