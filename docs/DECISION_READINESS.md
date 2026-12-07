@@ -22,7 +22,7 @@ These are user attestations. The software does not independently verify that the
 
 The evaluator validates each evidence record and reports counts for sourced records, current/stale sourced records, user inputs, model assumptions, AI interpretations, and distinct publishers. It fails closed on malformed records rather than silently dropping them.
 
-A current record is not necessarily authoritative, representative, accurate, sufficient, or licensed for commercial reuse. Publisher count is descriptive, not a quality score. Freshness is based on retrieval date and a configurable age threshold; sector-specific freshness policies may need to be stricter.
+A current record is not necessarily authoritative, representative, accurate, sufficient, or licensed for commercial reuse. Publisher count is descriptive, not a quality score. Freshness is based on source publication date and a configurable age threshold; re-downloading old data does not make it current. Sector-specific freshness policies may need to be stricter.
 
 ## Explicit limitations
 
