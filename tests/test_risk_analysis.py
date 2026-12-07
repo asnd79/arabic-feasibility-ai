@@ -57,6 +57,8 @@ class TestProjectStressScenarios(unittest.TestCase):
             calculate_project_stress_scenarios([], [{"name": "x"}], 0.1)
         with self.assertRaises(ValueError):
             calculate_project_stress_scenarios(self.base, [{"name": "x"}], -1)
+        with self.assertRaises(ValueError):
+            calculate_project_stress_scenarios(self.base, [{"name": "x"}], 10**10000)
 
 
 if __name__ == "__main__":
