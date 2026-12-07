@@ -1566,10 +1566,16 @@ with tabs[10]:
     with st.expander("إضافة دليل جديد" if is_ar else "Add an evidence record", expanded=True):
         try:
             evidence_source_registry = load_source_registry()
+            selected_project_country = st.session_state.get("study_country_code", "EG")
             evidence_source_by_id = {
-                item["source_id"]: item for item in evidence_source_registry["sources"]
+                item["source_id"]: item
+                for item in evidence_source_registry["sources"]
+                if item["country"] == selected_project_country
             }
             evidence_source_options = ["manual"] + sorted(evidence_source_by_id)
+            if st.session_state.get("evidence_source_choice", "manual") not in evidence_source_options:
+                st.session_state["evidence_source_choice"] = "manual"
+                st.session_state["evidence_source_id"] = ""
             st.selectbox(
                 "اختيار مصدر رسمي مسجل (اختياري)" if is_ar else "Choose a registered official source (optional)",
                 options=evidence_source_options,
