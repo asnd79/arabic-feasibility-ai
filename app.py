@@ -576,7 +576,7 @@ with tabs[4]:
             st.session_state.get("mfg_variable_cost", 60.0),
             st.session_state.get("mfg_fixed_costs", 200000.0),
         )
-        manufacturing_title = "اقتصاديات التصنيع" if is_ar else "Manufacturing economics"
+        manufacturing_title = "نموذج التصنيع التوضيحي المستقل" if is_ar else "Illustrative standalone manufacturing model"
         manufacturing_rows = [
             {
                 ("المؤشر" if is_ar else "Metric"): label,
@@ -613,6 +613,7 @@ with tabs[4]:
         additional_report_tables[limitations_title] = (
             [
                 {"البند": "نطاق الدراسة", "التوضيح": "هذا التصدير يغطي التقييم المالي الأولي؛ لا يغني عن دراسة سوق وفحص فني وتشغيلي وقانوني وتنظيمي موثق."},
+                {"البند": "وحدة التصنيع", "التوضيح": "نموذج التصنيع قسم توضيحي مستقل بمدخلاته الافتراضية/المدخلة؛ لا يُدمج تلقائياً في صافي القيمة الحالية الأساسي."},
                 {"البند": "الضرائب", "التوضيح": "نموذج مبسط وليس تشريعاً ضريبياً لدولة بعينها؛ لا يرحّل الخسائر الضريبية."},
                 {"البند": "الاسترداد", "التوضيح": "فترة الاسترداد المعروضة بسيطة وغير مخصومة."},
                 {"البند": "احتمالات المخاطر", "التوضيح": "احتمالات السيناريوهات مدخلات المستخدم وليست توقعات إحصائية."},
@@ -622,6 +623,7 @@ with tabs[4]:
             if is_ar else
             [
                 {"Item": "Study scope", "Limitation": "This export covers preliminary financial assessment; it does not replace documented market, technical, operational, legal, or regulatory studies."},
+                {"Item": "Manufacturing module", "Limitation": "The manufacturing model is a standalone illustrative module using entered/default inputs; it is not automatically reconciled into core NPV."},
                 {"Item": "Tax", "Limitation": "Simplified model, not jurisdiction-specific tax law; tax losses are not carried forward."},
                 {"Item": "Payback", "Limitation": "Displayed payback is simple and undiscounted."},
                 {"Item": "Risk probabilities", "Limitation": "Scenario probabilities are user inputs, not statistical forecasts."},
@@ -643,6 +645,11 @@ with tabs[4]:
             ("معدل الضريبة المفترض" if is_ar else "Assumed tax rate"): f"{adv_tax_pct:.2f}%",
             ("القيمة التخريدية" if is_ar else "Salvage value"): fmt_money(adv_salvage, currency),
             ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
+            ("وحدة التصنيع التوضيحية — الطاقة السنوية" if is_ar else "Illustrative manufacturing module — annual capacity"): st.session_state.get("mfg_capacity", 10000.0),
+            ("وحدة التصنيع التوضيحية — استغلال الطاقة" if is_ar else "Illustrative manufacturing module — utilization"): f'{st.session_state.get("mfg_utilization", 75.0):.2f}%',
+            ("وحدة التصنيع التوضيحية — سعر بيع الوحدة" if is_ar else "Illustrative manufacturing module — unit selling price"): fmt_money(st.session_state.get("mfg_price", 100.0), currency),
+            ("وحدة التصنيع التوضيحية — التكلفة المتغيرة للوحدة" if is_ar else "Illustrative manufacturing module — unit variable cost"): fmt_money(st.session_state.get("mfg_variable_cost", 60.0), currency),
+            ("وحدة التصنيع التوضيحية — التكاليف الثابتة السنوية" if is_ar else "Illustrative manufacturing module — annual fixed costs"): fmt_money(st.session_state.get("mfg_fixed_costs", 200000.0), currency),
         }
         if loan_principal > 0:
             report_assumptions.update({
