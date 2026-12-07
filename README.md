@@ -171,3 +171,8 @@ The `core.financing_model` module provides annual loan amortization, project IRR
 ### Multi-crop project files and reports
 
 Multi-crop assumptions are included in version 2 project JSON exports and restored with their crop-level inputs. Version 1 project files remain importable. The multi-crop tab provides dedicated PDF and Excel exports with consolidated farm metrics and crop-level schedules.
+
+
+## Evidence quality and country review gates
+
+The project includes a provenance validation layer (core/evidence_quality.py) and official-source discovery metadata (data/source_registry.json). These tools do not fetch or certify data. Dataset-level access, methodology, freshness, and reuse terms must be checked by an analyst. Egypt and Saudi tax profiles are deliberately not pre-populated with statutory rates; they require a dated, sourced, human-reviewed profile. See docs/EVIDENCE_QUALITY_AND_COUNTRY_REVIEW.md.
