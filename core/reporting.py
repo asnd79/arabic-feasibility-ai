@@ -3,7 +3,24 @@
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, quoteattr
+from urllib.parse import urlsplit
+
+
+def _is_safe_http_url(value):
+    """Accept only absolute HTTP(S) URLs suitable for clickable report links."""
+    if not isinstance(value, str) or any(character.isspace() for character in value):
+        return False
+    try:
+        parsed = urlsplit(value)
+        return (
+            parsed.scheme.lower() in {"http", "https"}
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+        )
+    except ValueError:
+        return False
 
 
 def _display(value, currency):
@@ -263,6 +280,13 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
         sheet.append([_excel_safe(value) for value in headers])
         for row in rows:
             sheet.append([_excel_safe(row.get(key)) for key in headers])
+        for row_index, row in enumerate(rows, start=2):
+            for column_index, key in enumerate(headers, start=1):
+                value = row.get(key)
+                if _is_safe_http_url(value):
+                    cell = sheet.cell(row=row_index, column=column_index)
+                    cell.hyperlink = value
+                    cell.style = "Hyperlink"
 
     if report_metadata is not None and not isinstance(report_metadata, dict):
         raise ValueError("report_metadata must be a dictionary")
@@ -451,6 +475,18 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         value = _shape_arabic_text(value) if needs_arabic and any(0x0600 <= ord(character) <= 0x06FF for character in str(value)) else str(value)
         return Paragraph(escape(value), style)
 
+    def para_link(value, style=body_style):
+        url = str(value)
+        display_url = (
+            _shape_arabic_text(url)
+            if needs_arabic and any(0x0600 <= ord(character) <= 0x06FF for character in url)
+            else url
+        )
+        return Paragraph(
+            f"<link href={quoteattr(url)} color='#1F6FEB'>{escape(display_url)}</link>",
+            style,
+        )
+
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
     if report_metadata is not None and not isinstance(report_metadata, dict):
         raise ValueError("report_metadata must be a dictionary")
@@ -528,7 +564,14 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         keys = list(rows[0].keys())
         data = [[para(key) for key in keys]]
         for row in rows:
-            data.append([para(f"{row.get(key, ''):,.2f}" if isinstance(row.get(key), (int, float)) else row.get(key, "")) for key in keys])
+            cells = []
+            for key in keys:
+                value = row.get(key, "")
+                if _is_safe_http_url(value):
+                    cells.append(para_link(value))
+                else:
+                    cells.append(para(f"{value:,.2f}" if isinstance(value, (int, float)) else value))
+            data.append(cells)
         usable_width = A4[0] - 32 * mm
         col_width = usable_width / max(1, len(keys))
         table = Table(data, colWidths=[col_width] * len(keys), repeatRows=1)
