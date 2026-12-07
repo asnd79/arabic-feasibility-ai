@@ -84,7 +84,9 @@ The latest completed full test-matrix run recorded in this evaluation was for co
 - Core branch coverage was 87% on all three Python versions (above the 85% gate).
 - CodeQL analysis passed on the earlier source-code head; a new scan is required after the publication-freshness logic change.
 
-The tests include an end-to-end fictional customer journey and a downside case. This verifies the tested code paths, not the correctness of real-world market assumptions or every possible user journey. The current branch head has additional freshness and evidence-register changes and additional regression tests that still require a new full CI run.
+A later run (#479270) executed 247 tests and exposed three failures on Python 3.11/3.12: one test still treated retrieval time as evidence freshness, one expected the previous Arabic-font error wording, and one exposed incorrect Arabic Unicode-range detection for Arabic text embedded in English reports. The test fixture and PDF detection/error behavior have since been corrected on the branch. These fixes, the dedicated user-assumption register, and the mixed-language PDF regression tests still require a fresh full CI run; do not treat them as validated until then. CodeQL completed successfully for the source head associated with run #479270.
+
+The tests include an end-to-end fictional customer journey and a downside case. This verifies tested code paths, not the correctness of real-world market assumptions or every possible user journey.
 
 ## 7. Product evaluation
 
@@ -95,7 +97,7 @@ These are engineering and product-readiness judgements, not statistical measurem
 | Core financial calculations and validation | 8.5 | Good foundation, documented formulas and meaningful automated tests |
 | Scenario and downside analysis | 8.0 | Useful transparent scenarios; probabilities remain user-supplied |
 | Evidence provenance and source governance | 6.0 | Structure and guardrails exist; live ingestion, source licensing and authority checks remain incomplete |
-| PDF/Excel report capability | 6.5 | Both formats generate and now include risk/readiness content; Arabic visual QA remains open |
+| PDF/Excel report capability | 6.5 | Exports now distinguish user assumptions from sourced evidence and include provenance, risk, and readiness; mixed-language rendering fixes await CI and hosted Arabic visual QA |
 | Customer workflow and ease of use | 6.0 | Useful breadth, but many tabs and manual JSON evidence entry create friction |
 | Commercial / institutional readiness | 4.5 | No persistent customer accounts, live verified market-data feeds, jurisdiction-specific tax/regulatory engine, or external validation yet |
 
