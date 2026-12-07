@@ -1,4 +1,5 @@
 ## Unreleased
+- Persist structured study narratives, linked evidence IDs, and project country in validated versioned JSON project profiles, including import/restore support.
 - Label the manufacturing economics worksheet as a standalone illustrative module, list its own inputs, and disclose that it is not automatically reconciled into core project NPV.
 - Separate the report's executive financial outputs from the user-input register, and classify calculated depreciation as an output rather than an assumption.
 - Explicitly label the standard export as a preliminary financial assessment and disclose that market, technical, operational, legal, and regulatory studies must be separately documented.
