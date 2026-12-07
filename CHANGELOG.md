@@ -5,6 +5,8 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
+- Integrate probability-weighted scenario risk analysis into the Arabic/English scenario tab, with user-entered probability controls, a strict 100% total check, expected NPV, downside probability, NPV standard deviation, and per-scenario NPV results.
+- Add Streamlit smoke coverage for the probability controls and invalid probability-total warning; stabilize NPV dispersion calculations for large finite values.
 - Probability-weighted project risk analysis using explicit user-defined scenario probabilities, reporting expected NPV, probability of negative NPV, NPV dispersion, and best/worst outcomes with strict validation and interpretation limits.
 - Evidence provenance validation distinguishing sourced observations, source estimates, user inputs, assumptions, and AI interpretations, with configurable freshness classification.
 - Curated official-source registry seed for Egypt and Saudi Arabia, with domain-validated metadata and explicit endpoint/license verification states.
