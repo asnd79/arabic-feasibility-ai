@@ -86,6 +86,29 @@ class TestMarketSizing(unittest.TestCase):
                  "serviceable_customers", "obtainable_customers")}, {}, [],
             )
 
+    def test_duplicate_evidence_ids_and_nonfinite_market_values_are_rejected(self):
+        duplicate = [self.evidence[0], self.evidence[0]]
+        with self.assertRaises(ValueError):
+            calculate_market_sizing(
+                "top_down",
+                {"total_market_value": 1, "target_segment_share": 0.5,
+                 "serviceable_geography_share": 0.5, "attainable_share": 0.1},
+                "EGP", "2026",
+                {"total_market_value": "sourced", "target_segment_share": "analyst_assumption",
+                 "serviceable_geography_share": "analyst_assumption", "attainable_share": "analyst_assumption"},
+                {"total_market_value": ["SRC-1"]}, duplicate,
+            )
+        with self.assertRaises(ValueError):
+            calculate_market_sizing(
+                "top_down",
+                {"total_market_value": float("inf"), "target_segment_share": 0.5,
+                 "serviceable_geography_share": 0.5, "attainable_share": 0.1},
+                "EGP", "2026",
+                {"total_market_value": "analyst_assumption", "target_segment_share": "analyst_assumption",
+                 "serviceable_geography_share": "analyst_assumption", "attainable_share": "analyst_assumption"},
+                {}, [],
+            )
+
     def test_invalid_method_and_input_shape_are_rejected(self):
         with self.assertRaises(ValueError):
             calculate_market_sizing("wrong", {}, "EGP", "2026", {}, {}, [])
