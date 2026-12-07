@@ -70,7 +70,7 @@ The customer-journey test creates both report formats and verifies:
 - Separate risk-scenario and decision-readiness worksheets.
 - PDF file signature and non-empty generated output.
 
-The application also includes risk metrics and scenario details in its advanced-model PDF/Excel exports, together with decision-readiness status, evidence freshness counts, review attestations, and limitations. Invalid probability totals are not used to calculate weighted risk. Invalid evidence JSON is labelled as not evaluated.
+The application also includes risk metrics and scenario details in its advanced-model PDF/Excel exports, together with decision-readiness status, evidence freshness counts, review attestations, and a validated evidence/source register containing claim, value, publisher, URL, publication/retrieval dates, update frequency, confidence, and license-review status. The report register is capped at 25 evidence records and discloses when additional records are omitted. Invalid probability totals are not used to calculate weighted risk. Invalid evidence JSON is labelled as not evaluated.
 
 This automated validation does not replace visual inspection of Arabic shaping, page breaks, right-to-left table layout, or the hosted deployment.
 
