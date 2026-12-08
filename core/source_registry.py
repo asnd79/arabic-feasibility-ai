@@ -35,7 +35,7 @@ REQUIRED_SOURCE_FIELDS = {
     "last_verified_on",
     "verification_note",
 }
-OPTIONAL_SOURCE_FIELDS = {"data_page", "policy_page", "update_frequency"}
+OPTIONAL_SOURCE_FIELDS = {"data_page", "policy_page", "update_frequency", "license_terms_url"}
 
 
 def _non_empty_text(value, field):
@@ -131,6 +131,14 @@ def validate_source_registry(registry):
         license_status = _non_empty_text(source["license_status"], f"{prefix}.license_status")
         if license_status not in LICENSE_STATUSES:
             raise ValueError(f"{prefix}.license_status is unsupported.")
+        if license_status == "open_license_verified" and not source.get("license_terms_url"):
+            raise ValueError(f"{prefix}.license_terms_url is required when an open license is marked verified.")
+        if "license_terms_url" in source:
+            _https_url(
+                source["license_terms_url"],
+                f"{prefix}.license_terms_url",
+                required=False,
+            )
 
         verified_text = _non_empty_text(source["last_verified_on"], f"{prefix}.last_verified_on")
         try:
