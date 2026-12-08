@@ -113,6 +113,29 @@ class TestEvidenceQuality(unittest.TestCase):
         self.assertFalse(result["ready"])
         self.assertIn("tax_review_stale", result["flags"])
 
+    def test_tax_profile_rejects_embedded_credentials_and_invalid_ports(self):
+        base = {
+            "jurisdiction": "EG", "tax_rate": 0.225, "tax_basis": "corporate income tax",
+            "effective_from": "2026-01-01", "source_title": "Tax law",
+            "source_publisher": "Egyptian Tax Authority", "source_url": "https://eta.gov.eg/",
+            "reviewed_by": "Qualified reviewer", "reviewed_on": "2026-12-01",
+        }
+        for url in ("https://user:secret@eta.gov.eg/", "https://eta.gov.eg:bad/"):
+            with self.subTest(url=url):
+                result = validate_tax_profile(dict(base, source_url=url), reference_date="2026-12-08")
+                self.assertFalse(result["ready"])
+                self.assertIn("invalid_tax_source_url", result["flags"])
+
+    def test_invalid_reference_date_and_unhashable_section_status_are_handled(self):
+        with self.assertRaisesRegex(ValueError, "reference_date"):
+            validate_tax_profile({}, reference_date=[])
+        with self.assertRaises(ValueError):
+            assess_study_quality(
+                [self.record], tax_profile=None,
+                section_statuses={"market": [], "technical": "draft"},
+                reference_date="2026-12-08",
+            )
+
     def test_tax_rate_must_be_numeric_and_source_url_https(self):
         base = {
             "jurisdiction": "EG", "tax_rate": 0.225, "tax_basis": "corporate income tax",
