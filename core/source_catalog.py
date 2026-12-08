@@ -75,6 +75,15 @@ def ingestion_eligibility(source):
     """
     if not isinstance(source, dict):
         raise ValueError("source must be an object.")
+    # Validate the complete source record before trusting its status flags.
+    # A minimal dict with two optimistic strings must never pass the gate.
+    verified_on = source.get("last_verified_on")
+    validated = validate_source_registry({
+        "schema_version": "1.0",
+        "registry_updated_on": verified_on,
+        "sources": [source],
+    })
+    source = validated["sources"][0]
     reasons = []
     if source.get("endpoint_status") not in {"access_tested", "ingested"}:
         reasons.append("dataset_endpoint_not_access_tested")
