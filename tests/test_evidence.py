@@ -238,14 +238,14 @@ class TestEvidenceProvenance(unittest.TestCase):
             "value": "about 100",
             "unit": "EGP/unit",
             "geography": "Egypt",
-            "evidence_type": "client_input",
+            "evidence_type": "user_input",
             "confidence": 0.4,
             "publisher": "Client",
             "publication_date": "2026-02-01",
             "retrieved_at": "2026-02-02T10:30:00+02:00",
         }
         normalized = validate_evidence_record(record)
-        self.assertEqual(normalized["evidence_type"], "client_input")
+        self.assertEqual(normalized["evidence_type"], "user_input")
         self.assertEqual(freshness_status(record), "not_source_dated")
         record["publication_date"] = "2026-2-1"
         with self.assertRaises(ValueError):
