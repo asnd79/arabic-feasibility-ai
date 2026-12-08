@@ -4,7 +4,7 @@ Evidence records use the canonical schema in core.evidence. This module adds
 freshness, analyst review, reuse-permission, and country-tax checks. It does
 not fetch sources or approve investment decisions.
 """
-from datetime import date
+from datetime import date, datetime
 from math import isfinite
 
 from core.evidence import SOURCED_TYPES, freshness_status, validate_evidence_record
@@ -13,12 +13,51 @@ SUPPORTED_JURISDICTIONS = {"EG", "SA"}
 REQUIRED_STUDY_SECTIONS = ("market", "technical", "operational", "legal", "financial")
 
 
+def _reference_date(value):
+    if value is None:
+        return date.today()
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if not isinstance(value, str):
+        raise ValueError("reference_date must be an ISO date, date, or datetime")
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError("reference_date must use YYYY-MM-DD format") from exc
+    if parsed.isoformat() != value:
+        raise ValueError("reference_date must use YYYY-MM-DD format")
+    return parsed
+
+
+def _is_safe_https_url(value):
+    if not isinstance(value, str) or not value or any(
+        ord(char) < 32 or char.isspace() for char in value
+    ):
+        return False
+    from urllib.parse import urlparse
+    parsed = urlparse(value)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        return False
+    try:
+        parsed.port
+    except ValueError:
+        return False
+    return True
+
+
 def evaluate_evidence_record(record, reference_date=None, max_age_days=730):
     """Validate one canonical evidence record and its analyst review controls."""
     if isinstance(max_age_days, bool) or not isinstance(max_age_days, int) or not 1 <= max_age_days <= 3650:
         raise ValueError("max_age_days must be an integer between 1 and 3650")
     normalized = validate_evidence_record(record)
-    today = date.today() if reference_date is None else date.fromisoformat(reference_date)
+    today = _reference_date(reference_date)
     flags = []
     if normalized["evidence_type"] not in SOURCED_TYPES:
         flags.append("not_sourced_evidence")
@@ -53,7 +92,7 @@ def validate_tax_profile(profile, reference_date=None):
     today = date.today() if reference_date is None else date.fromisoformat(reference_date)
     flags = []
     jurisdiction = profile.get("jurisdiction")
-    if jurisdiction not in SUPPORTED_JURISDICTIONS:
+    if not isinstance(jurisdiction, str) or jurisdiction not in SUPPORTED_JURISDICTIONS:
         flags.append("unsupported_or_missing_jurisdiction")
     rate = profile.get("tax_rate")
     if isinstance(rate, bool) or not isinstance(rate, (int, float)):
@@ -69,10 +108,7 @@ def validate_tax_profile(profile, reference_date=None):
                   "source_url", "reviewed_by", "reviewed_on"):
         if not isinstance(profile.get(field), str) or not profile[field].strip():
             flags.append(f"missing_{field}")
-    from urllib.parse import urlparse
-    url = profile.get("source_url", "")
-    parsed = urlparse(url) if isinstance(url, str) else None
-    if not parsed or parsed.scheme != "https" or not parsed.netloc:
+    if not _is_safe_https_url(profile.get("source_url", "")):
         flags.append("invalid_tax_source_url")
     try:
         effective = date.fromisoformat(profile.get("effective_from", ""))
@@ -117,7 +153,8 @@ def assess_study_quality(evidence_records, tax_profile=None, section_statuses=No
     if eligible_count == 0:
         blockers.append("no_eligible_evidence")
     for section in REQUIRED_STUDY_SECTIONS:
-        if statuses.get(section) not in {"evidence_linked", "evidence_linked_review_required"}:
+        section_status = statuses.get(section)
+        if not isinstance(section_status, str) or section_status not in {"evidence_linked", "evidence_linked_review_required"}:
             blockers.append(f"{section}_section_not_reviewed")
     tax_result = validate_tax_profile(tax_profile, reference_date)
     if not tax_result["ready"]:
