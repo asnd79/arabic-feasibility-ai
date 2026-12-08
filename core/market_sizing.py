@@ -28,14 +28,24 @@ def _number(name, value):
 def calculate_market_sizing(method, inputs, currency, period, input_types,
                             evidence_by_metric, evidence_records):
     """Calculate top-down or bottom-up market size and retain source lineage."""
-    if method not in {"top_down", "bottom_up"}:
+    if not isinstance(method, str) or method not in {"top_down", "bottom_up"}:
         raise ValueError("method must be top_down or bottom_up")
     if not isinstance(inputs, dict) or not isinstance(input_types, dict) or not isinstance(evidence_by_metric, dict):
         raise ValueError("inputs, input_types, and evidence_by_metric must be mappings")
-    if not isinstance(currency, str) or not currency.strip() or len(currency.strip()) > 12:
-        raise ValueError("currency must contain 1 to 12 characters")
-    if not isinstance(period, str) or not period.strip() or len(period.strip()) > 40:
-        raise ValueError("period must contain 1 to 40 characters")
+    if (
+        not isinstance(currency, str)
+        or not currency.strip()
+        or len(currency.strip()) > 12
+        or any(ord(char) < 32 or ord(char) == 127 for char in currency)
+    ):
+        raise ValueError("currency must contain 1 to 12 printable characters")
+    if (
+        not isinstance(period, str)
+        or not period.strip()
+        or len(period.strip()) > 40
+        or any(ord(char) < 32 or ord(char) == 127 for char in period)
+    ):
+        raise ValueError("period must contain 1 to 40 printable characters")
     if not isinstance(evidence_records, (list, tuple)):
         raise ValueError("evidence_records must be a list or tuple")
 
@@ -63,7 +73,7 @@ def calculate_market_sizing(method, inputs, currency, period, input_types,
     eligible_sourced_count = 0
     for metric in required:
         classification = input_types[metric]
-        if classification not in INPUT_TYPES:
+        if not isinstance(classification, str) or classification not in INPUT_TYPES:
             raise ValueError(f"input_types[{metric}] must be sourced, client_input, or analyst_assumption")
         record_ids = evidence_by_metric.get(metric, [])
         if not isinstance(record_ids, list) or any(not isinstance(item, str) or not item.strip() for item in record_ids):
