@@ -179,8 +179,17 @@ def validate_evidence_record(record):
             if field in record and record[field] not in (None, ""):
                 if field == "source_url":
                     parsed_url = urlparse(str(record[field]))
-                    if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
-                        raise ValueError("source_url must be an absolute HTTP(S) URL.")
+                    if (
+                        parsed_url.scheme not in {"http", "https"}
+                        or not parsed_url.hostname
+                        or parsed_url.username is not None
+                        or parsed_url.password is not None
+                    ):
+                        raise ValueError("source_url must be an absolute HTTP(S) URL without embedded credentials.")
+                    try:
+                        parsed_url.port
+                    except ValueError as exc:
+                        raise ValueError("source_url must contain a valid port.") from exc
                 elif field == "publication_date":
                     _iso_date(record[field], field)
                 elif field == "retrieved_at":
