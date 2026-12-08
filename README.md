@@ -26,6 +26,11 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Spreadsheet formula-injection protection for exported text cells / حماية النصوص المصدّرة إلى Excel من التفسير كمعادلات
 - Versioned JSON project profiles with validated import and export / حفظ واستعادة ملفات المشاريع بصيغة JSON مع التحقق من سلامة البيانات
 - Numeric range and overflow checks in financial calculations / التحقق من النطاقات العددية ومنع نتائج الفائض الحسابي
+- Analyst-defined, probability-free downside stress scenarios for revenue, operating costs and replacement capex / اختبارات ضغط افتراضية بلا احتمالات محددة للإيرادات والتكاليف والإحلال الرأسمالي
+- Evidence provenance, freshness and human-review gates for market, technical, operational and legal study sections / توثيق مصادر البيانات وحداثتها وبوابات مراجعة بشرية لأقسام السوق والفنية والتشغيلية والقانونية
+- Transparent top-down and bottom-up TAM/SAM/SOM calculations with sourced/client-input/analyst-assumption classifications / حسابات واضحة لحجم السوق مع تمييز البيانات الموثقة ومدخلات العميل وافتراضات المحلل
+- Study-quality PDF/Excel exports and strict JSON input validation / تقارير جودة الدراسة بصيغتي PDF وExcel والتحقق الصارم من مدخلات JSON
+- Official-source discovery registry for Egypt and Saudi Arabia; registry entries are not live data connectors and reuse permissions remain subject to review / سجل استكشاف للمصادر الرسمية في مصر والسعودية، دون الادعاء بوجود موصلات بيانات حية أو تراخيص إعادة استخدام مؤكدة
 
 ## Run locally | التشغيل محلياً
 
@@ -129,7 +134,7 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 
 This project is an early-stage educational and analytical tool. It is **not** a complete professional feasibility-study system and does not provide investment, legal, tax, or accounting advice.
 
-Project profiles are portable JSON files stored by the user; they are not cloud-synced or stored in a permanent multi-user database. The starter model assumes constant annual operating profit. The separate advanced model supports annual operating taxes, straight-line depreciation, working capital, independently configurable revenue and operating-cost growth, salvage proceeds, and a separate loan amortization schedule. Advanced simple payback is calculated from cumulative undiscounted project cash flows and interpolated within the recovery year; it is not discounted payback. Tax-loss carryforwards, jurisdiction-specific tax rules, inflation, price escalation, and replacement capex are not yet modeled.
+Project profiles are portable JSON files stored by the user; they are not cloud-synced or stored in a permanent multi-user database. The starter model assumes constant annual operating profit. The separate advanced model supports annual operating taxes, straight-line depreciation, working capital, independently configurable revenue and operating-cost growth, salvage proceeds, annual replacement-capex outflows, and a separate loan amortization schedule. Advanced simple payback is calculated from cumulative undiscounted project cash flows and interpolated within the recovery year; it is not discounted payback. Tax-loss carryforwards, jurisdiction-specific tax rules, inflation, price escalation, and the depreciation tax shield for replacement assets are not modeled. Replacement-capex amounts are user-entered cash outflows only.
 
 The PDF export uses an available system DejaVu Sans font for Arabic when present; Arabic glyph shaping and rendering can depend on the deployment environment. The Excel export escapes formula-like untrusted text cells, but exported workbooks should still be reviewed before being shared with third parties. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
 
@@ -151,8 +156,11 @@ All outputs are estimates based on user-provided assumptions. Have the model and
 - [ ] Persistent multi-user project storage
 - [x] Monthly project cash-flow model with explicit working-capital timing and operating-cycle assumptions
 - [ ] More detailed integrated monthly and annual financial model
-- [ ] Sector-specific templates and researched sample datasets
+- [ ] Sector-specific templates and independently researched sample datasets
 - [ ] Visual QA of PDF rendering on the hosted deployment
+- [x] Evidence provenance and study-completeness review foundation (human approval remains mandatory)
+- [x] TAM/SAM/SOM input-based calculation with explicit source lineage
+- [x] Probability-free stress scenarios and replacement-capex cash-flow inputs
 
 ## Contributing | المساهمة
 
