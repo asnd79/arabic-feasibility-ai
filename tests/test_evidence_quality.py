@@ -120,7 +120,7 @@ class TestEvidenceQuality(unittest.TestCase):
             "source_publisher": "Egyptian Tax Authority", "source_url": "https://eta.gov.eg/",
             "reviewed_by": "Qualified reviewer", "reviewed_on": "2026-12-01",
         }
-        for url in ("https://user:secret@eta.gov.eg/", "https://eta.gov.eg:bad/"):
+        for url in ("https://user:secret@eta.gov.eg/", "https://eta.gov.eg:bad/", "https://[broken/"):
             with self.subTest(url=url):
                 result = validate_tax_profile(dict(base, source_url=url), reference_date="2026-12-08")
                 self.assertFalse(result["ready"])
@@ -129,6 +129,8 @@ class TestEvidenceQuality(unittest.TestCase):
     def test_invalid_reference_date_and_unhashable_section_status_are_handled(self):
         with self.assertRaisesRegex(ValueError, "reference_date"):
             validate_tax_profile({}, reference_date=[])
+        with self.assertRaisesRegex(ValueError, "YYYY-MM-DD"):
+            validate_tax_profile({}, reference_date="20261208")
         with self.assertRaises(ValueError):
             assess_study_quality(
                 [self.record], tax_profile=None,
