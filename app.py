@@ -1,7 +1,12 @@
 import json
+from datetime import datetime, timezone
+
 import streamlit as st
 
-from core.reporting import build_excel_report, build_pdf_report
+from core.evidence import EVIDENCE_TYPES, SOURCED_TYPES, validate_evidence_record
+from core.reporting import build_assumption_register_rows, build_excel_report, build_evidence_register_rows, build_financial_interpretation_rows, build_pdf_report
+from core.source_catalog import find_sources, ingestion_readiness_report, load_source_registry
+from core.decision_readiness import REQUIRED_REVIEW_CHECKS, evaluate_decision_readiness
 from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
 from core.agriculture_model import calculate_agriculture_economics
 from core.multi_crop_agriculture import calculate_multi_crop_economics
@@ -28,7 +33,13 @@ from core.financial_engine import (
     calculate_roi,
 )
 from core.scenarios import compare_scenarios
+from core.risk_analysis import analyze_probability_weighted_scenarios
 from core.sensitivity import calculate_project_npv_sensitivity, calculate_sensitivity
+from core.study_sections import (
+    SECTION_DEFINITIONS, SECTION_SOURCE_TOPICS,
+    build_study_section_detail_rows, build_study_section_summary_rows,
+    evaluate_study_sections,
+)
 
 st.set_page_config(
     page_title="Arabic Feasibility AI",
@@ -57,6 +68,17 @@ if st.sidebar.button("استعادة المشروع" if is_ar else "Restore proj
             if field != "mc_crop_plans_json":
                 st.session_state[field] = value
         apply_multi_crop_session_state(st.session_state, restored_values, is_ar=is_ar)
+        restored_study_sections = json.loads(restored_values.get("study_sections_json", "{}"))
+        for section_id, definition in SECTION_DEFINITIONS.items():
+            section_data = restored_study_sections.get(section_id, {})
+            responses = section_data.get("responses", {}) if isinstance(section_data, dict) else {}
+            evidence_by_field = section_data.get("evidence_by_field", {}) if isinstance(section_data, dict) else {}
+            for field_id, _, _ in definition["fields"]:
+                response_key = f"study_{section_id}_{field_id}_response"
+                evidence_key = f"study_{section_id}_{field_id}_evidence"
+                st.session_state[response_key] = responses.get(field_id, "")
+                linked_ids = evidence_by_field.get(field_id, [])
+                st.session_state[evidence_key] = ", ".join(linked_ids) if isinstance(linked_ids, list) else ""
         st.sidebar.success("تمت استعادة بيانات المشروع." if is_ar else "Project inputs restored.")
         st.rerun()
     except ValueError as exc:
@@ -64,6 +86,68 @@ if st.sidebar.button("استعادة المشروع" if is_ar else "Restore proj
 
 def fmt_money(value, currency):
     return f"{value:,.2f} {currency}"
+
+
+def prefill_evidence_source_fields():
+    """Prefill provenance fields from a curated official-source entry."""
+    selected_id = st.session_state.get("evidence_source_choice", "manual")
+    if selected_id == "manual":
+        st.session_state["evidence_source_id"] = ""
+        return
+    try:
+        registry = load_source_registry()
+        selected = next(
+            (item for item in registry["sources"] if item["source_id"] == selected_id),
+            None,
+        )
+        if selected is None:
+            return
+        st.session_state["evidence_source_id"] = selected["source_id"]
+        st.session_state["evidence_publisher"] = selected["institution"]
+        st.session_state["evidence_source_url"] = (
+            selected.get("data_page") or selected["landing_page"]
+        )
+        st.session_state["evidence_update_frequency"] = (
+            selected.get("update_frequency") or ("غير محددة" if is_ar else "Unknown")
+        )
+        st.session_state["evidence_license_status"] = selected["license_status"]
+    except (ValueError, OSError):
+        return
+
+
+def collect_study_sections_from_state():
+    """Collect the latest widget values, falling back to saved JSON on restore."""
+    try:
+        stored = json.loads(st.session_state.get("study_sections_json", "{}"))
+        if not isinstance(stored, dict):
+            stored = {}
+    except (ValueError, TypeError, json.JSONDecodeError):
+        stored = {}
+    sections = {}
+    for section_id, definition in SECTION_DEFINITIONS.items():
+        saved = stored.get(section_id, {})
+        saved_responses = saved.get("responses", {}) if isinstance(saved, dict) else {}
+        saved_links = saved.get("evidence_by_field", {}) if isinstance(saved, dict) else {}
+        responses = {}
+        evidence_by_field = {}
+        for field_id, _, _ in definition["fields"]:
+            response_key = f"study_{section_id}_{field_id}_response"
+            evidence_key = f"study_{section_id}_{field_id}_evidence"
+            responses[field_id] = st.session_state.get(
+                response_key, saved_responses.get(field_id, "")
+            )
+            saved_ids = saved_links.get(field_id, [])
+            saved_text = ", ".join(saved_ids) if isinstance(saved_ids, list) else ""
+            raw_ids = st.session_state.get(evidence_key, saved_text)
+            evidence_by_field[field_id] = [
+                item.strip() for item in raw_ids.split(",") if item.strip()
+            ] if isinstance(raw_ids, str) else []
+        sections[section_id] = {
+            "responses": responses,
+            "evidence_by_field": evidence_by_field,
+        }
+    return sections
+
 
 st.sidebar.header("مدخلات المشروع" if is_ar else "Project inputs")
 currency = st.sidebar.text_input("العملة / Currency", value="USD", key="currency")
@@ -145,9 +229,9 @@ if irr is None and irr_sign_changes > 1:
     )
 
 tabs = st.tabs(
-    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل"]
+    ["التدفقات النقدية", "نقطة التعادل", "تحليل السيناريوهات", "تحليل الحساسية", "النموذج المالي المتقدم", "التدفقات الشهرية", "النموذج الزراعي", "النموذج الصناعي", "الزراعة متعددة المحاصيل", "مصادر البيانات", "جاهزية القرار", "أقسام دراسة الجدوى"]
     if is_ar else
-    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture"]
+    ["Cash flow", "Break-even", "Scenarios", "Sensitivity", "Advanced model", "Monthly cash flow", "Agriculture model", "Manufacturing model", "Multi-crop agriculture", "Data sources", "Decision readiness", "Feasibility study sections"]
 )
 
 with tabs[0]:
@@ -209,6 +293,77 @@ with tabs[2]:
             ("العائد السنوي ROI %" if is_ar else "Annual ROI %"): round(value["roi"], 2) if value["roi"] is not None else None,
         })
     st.dataframe(scenario_rows, use_container_width=True, hide_index=True)
+
+    st.divider()
+    st.subheader("تحليل المخاطر المرجح بالاحتمالات" if is_ar else "Probability-weighted risk analysis")
+    st.caption(
+        "أدخل تقديرك لاحتمال كل سيناريو. هذه الاحتمالات افتراضات منك وليست توقعات يولدها النظام. يجب أن يكون مجموعها 100%."
+        if is_ar else
+        "Enter your estimated probability for each scenario. These are your assumptions, not model-generated forecasts. The total must equal 100%."
+    )
+    probability_cols = st.columns(3)
+    probability_values = {}
+    probability_defaults = {"optimistic": 25, "base": 50, "pessimistic": 25}
+    for col, key in zip(probability_cols, ("optimistic", "base", "pessimistic")):
+        with col:
+            probability_values[key] = st.number_input(
+                f"احتمال {scenario_names[key]} (%)" if is_ar else f"{scenario_names[key]} probability (%)",
+                min_value=0, max_value=100, value=probability_defaults[key], step=5,
+                key=f"risk_probability_{key}",
+            )
+    probability_total = sum(probability_values.values())
+    risk_result = None
+    if probability_total != 100:
+        st.warning(
+            f"مجموع الاحتمالات الحالي {probability_total}%. يجب أن يساوي 100% لإجراء التحليل."
+            if is_ar else
+            f"Current probability total is {probability_total}%. It must equal 100% to run the analysis."
+        )
+    else:
+        risk_scenarios = []
+        for key in ("optimistic", "base", "pessimistic"):
+            scenario = scenarios[key]
+            annual_scenario_profit = scenario["annual_profit"]
+            scenario_cash_flows = calculate_cash_flows(
+                initial_investment, annual_scenario_profit, int(project_years)
+            )
+            risk_scenarios.append({
+                "name": key,
+                "probability": probability_values[key] / 100,
+                "cash_flows": scenario_cash_flows,
+            })
+        try:
+            risk_result = analyze_probability_weighted_scenarios(
+                risk_scenarios, discount_rate
+            )
+            risk_metrics = st.columns(3)
+            risk_metrics[0].metric(
+                "NPV المتوقع" if is_ar else "Expected NPV",
+                fmt_money(risk_result["expected_npv"], currency),
+            )
+            risk_metrics[1].metric(
+                "احتمال NPV سالب" if is_ar else "Probability of negative NPV",
+                f"{risk_result['probability_of_negative_npv']:.1%}",
+            )
+            risk_metrics[2].metric(
+                "الانحراف المعياري لـ NPV" if is_ar else "NPV standard deviation",
+                fmt_money(risk_result["npv_standard_deviation"], currency),
+            )
+            risk_rows = []
+            for result in risk_result["scenarios"]:
+                risk_rows.append({
+                    ("السيناريو" if is_ar else "Scenario"): scenario_names[result["name"]],
+                    ("الاحتمال" if is_ar else "Probability"): f"{result['probability']:.0%}",
+                    ("صافي القيمة الحالية" if is_ar else "Net present value"): round(result["npv"], 2),
+                })
+            st.dataframe(risk_rows, use_container_width=True, hide_index=True)
+            st.caption(
+                "النتائج مشروطة بالتدفقات النقدية ومعدل الخصم والاحتمالات التي أدخلتها؛ لا تمثل ضماناً أو تنبؤاً إحصائياً."
+                if is_ar else
+                "Results are conditional on the supplied cash flows, discount rate, and probabilities; they are not a guarantee or statistical forecast."
+            )
+        except ValueError as exc:
+            st.error(f"تعذر حساب تحليل المخاطر: {exc}" if is_ar else f"Risk analysis could not be calculated: {exc}")
 
 with tabs[3]:
     st.subheader("مصفوفة حساسية الربح الشهري" if is_ar else "Monthly profit sensitivity matrix")
@@ -471,25 +626,22 @@ with tabs[4]:
     if advanced_result is not None:
         report_summary = {
             ("أساس التدفقات" if is_ar else "Cash-flow basis"): "تدفقات المشروع قبل التمويل" if is_ar else "Unlevered project cash flows",
-            ("حالة التقرير" if is_ar else "Report status"): "تقديري مبني على مدخلات المستخدم" if is_ar else "Preliminary estimate based on user inputs",
-            ("مدة المشروع (سنوات)" if is_ar else "Project life (years)"): int(project_years),
-            ("الاستثمار المبدئي" if is_ar else "Initial investment"): initial_investment,
-            ("إيرادات السنة الأولى" if is_ar else "Year 1 revenue"): adv_revenue,
-            ("تكاليف التشغيل للسنة الأولى" if is_ar else "Year 1 operating costs"): adv_costs,
-            ("نمو الإيرادات السنوي" if is_ar else "Annual revenue growth"): f"{adv_growth_pct:.2f}%",
-            ("نمو تكاليف التشغيل السنوي" if is_ar else "Annual operating cost growth"): f"{adv_cost_growth_pct:.2f}%",
-            ("رأس المال العامل (% من الإيرادات)" if is_ar else "Working capital (% of revenue)"): f"{adv_wc_pct:.2f}%",
-            ("معدل الضريبة" if is_ar else "Tax rate"): f"{adv_tax_pct:.2f}%",
-            ("الإهلاك السنوي" if is_ar else "Annual depreciation"): annual_depreciation,
-            ("القيمة التخريدية" if is_ar else "Salvage proceeds"): adv_salvage,
-            ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
+            ("حالة التقرير" if is_ar else "Report status"): "تقييم مالي أولي — مدخلات المستخدم" if is_ar else "Preliminary financial assessment — user inputs",
             ("صافي القيمة الحالية NPV" if is_ar else "Net present value (NPV)"): round(adv_npv, 2),
+            ("الإهلاك السنوي المحسوب" if is_ar else "Calculated annual depreciation"): fmt_money(annual_depreciation, currency),
             ("معدل العائد الداخلي IRR" if is_ar else "Internal rate of return (IRR)"): f"{adv_irr * 100:.2f}%" if adv_irr is not None else ("غير متاح" if is_ar else "N/A"),
             ("فترة الاسترداد البسيطة" if is_ar else "Simple payback period"): f"{adv_payback:.2f} " + ("سنة" if is_ar else "years") if adv_payback is not None else ("غير متاح" if is_ar else "N/A"),
-            ("قيمة القرض" if is_ar else "Loan principal"): loan_principal,
-            ("فائدة القرض السنوية" if is_ar else "Annual loan interest"): f"{loan_rate_pct:.2f}%" if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
-            ("مدة القرض (سنوات)" if is_ar else "Loan term (years)"): int(loan_term) if loan_principal > 0 else ("لا يوجد" if is_ar else "None"),
         }
+        if risk_result is not None:
+            report_summary.update({
+                ("صافي القيمة الحالية المتوقع" if is_ar else "Probability-weighted expected NPV"): round(risk_result["expected_npv"], 2),
+                ("احتمال صافي قيمة حالية سالب" if is_ar else "Probability of negative NPV"): f'{risk_result["probability_of_negative_npv"]:.1%}',
+                ("انحراف NPV المعياري" if is_ar else "NPV standard deviation"): round(risk_result["npv_standard_deviation"], 2),
+                ("تنبيه المخاطر" if is_ar else "Risk interpretation"): (
+                    "الاحتمالات مدخلات المستخدم وليست توقعات." if is_ar else
+                    "Probabilities are user inputs, not forecasts."
+                ),
+            })
         if financing_result is not None:
             report_summary.update({
                 ("معدل عائد حقوق المستثمر Equity IRR" if is_ar else "Equity IRR"): f"{financing_result['equity_irr'] * 100:.2f}%" if financing_result["equity_irr"] is not None else ("غير متاح" if is_ar else "N/A"),
@@ -506,7 +658,7 @@ with tabs[4]:
             st.session_state.get("mfg_variable_cost", 60.0),
             st.session_state.get("mfg_fixed_costs", 200000.0),
         )
-        manufacturing_title = "اقتصاديات التصنيع" if is_ar else "Manufacturing economics"
+        manufacturing_title = "نموذج التصنيع التوضيحي المستقل" if is_ar else "Illustrative standalone manufacturing model"
         manufacturing_rows = [
             {
                 ("المؤشر" if is_ar else "Metric"): label,
@@ -526,6 +678,180 @@ with tabs[4]:
             ]
         ]
         additional_report_tables = {manufacturing_title: manufacturing_rows}
+
+        # Attach structured market/technical/operational/legal sections to both
+        # exports. Invalid evidence input is disclosed rather than guessed.
+        try:
+            stored_study_sections = collect_study_sections_from_state()
+            stored_study_evidence = json.loads(st.session_state.get("decision_evidence_json", "[]"))
+            study_evaluation = evaluate_study_sections(
+                stored_study_sections, stored_study_evidence
+            )
+            study_summary_title = "ملخص أقسام دراسة الجدوى" if is_ar else "Feasibility study section status"
+            study_detail_title = "تفاصيل الدراسة وربط الأدلة" if is_ar else "Study narratives and evidence links"
+            additional_report_tables[study_summary_title] = build_study_section_summary_rows(
+                study_evaluation, is_ar=is_ar
+            )
+            additional_report_tables[study_detail_title] = build_study_section_detail_rows(
+                study_evaluation, is_ar=is_ar
+            )
+            if study_evaluation["overall_status"] == "evidence_linked_review_required":
+                section_status_label = (
+                    "كل الأقسام مرتبطة بأدلة؛ تتطلب مراجعة بشرية"
+                    if is_ar else "All sections are evidence-linked; human review required"
+                )
+            else:
+                section_status_label = (
+                    "توجد أقسام أو محاور تحتاج استكمالاً أو أدلة"
+                    if is_ar else "Sections/topics still need content or evidence"
+                )
+            report_summary.update({
+                ("حالة أقسام الدراسة" if is_ar else "Study-section status"): section_status_label,
+            })
+        except (ValueError, TypeError, json.JSONDecodeError) as study_error:
+            report_summary.update({
+                ("حالة أقسام الدراسة" if is_ar else "Study-section status"): (
+                    "لم يتم التقييم: راجع محتوى الأقسام والأدلة" if is_ar else
+                    "Not evaluated: review section/evidence input"
+                ),
+            })
+            additional_report_tables[
+                "تنبيه أقسام الدراسة" if is_ar else "Study section notice"
+            ] = [{
+                ("التفاصيل" if is_ar else "Details"): str(study_error)
+            }]
+
+        interpretation_title = "قراءة المؤشرات وحدودها" if is_ar else "Indicator interpretation and boundaries"
+        additional_report_tables[interpretation_title] = build_financial_interpretation_rows(
+            adv_npv,
+            discount_rate_pct / 100,
+            irr=adv_irr,
+            payback_years=adv_payback,
+            minimum_dscr=(
+                financing_result["minimum_dscr"]
+                if financing_result is not None else None
+            ),
+            is_ar=is_ar,
+        )
+        limitations_title = "نطاق النموذج والقيود" if is_ar else "Model scope and limitations"
+        additional_report_tables[limitations_title] = (
+            [
+                {"البند": "نطاق الدراسة", "التوضيح": "هذا التصدير يغطي التقييم المالي الأولي؛ لا يغني عن دراسة سوق وفحص فني وتشغيلي وقانوني وتنظيمي موثق."},
+                {"البند": "وحدة التصنيع", "التوضيح": "نموذج التصنيع قسم توضيحي مستقل بمدخلاته الافتراضية/المدخلة؛ لا يُدمج تلقائياً في صافي القيمة الحالية الأساسي."},
+                {"البند": "الضرائب", "التوضيح": "نموذج مبسط وليس تشريعاً ضريبياً لدولة بعينها؛ لا يرحّل الخسائر الضريبية."},
+                {"البند": "الاسترداد", "التوضيح": "فترة الاسترداد المعروضة بسيطة وغير مخصومة."},
+                {"البند": "احتمالات المخاطر", "التوضيح": "احتمالات السيناريوهات مدخلات المستخدم وليست توقعات إحصائية."},
+                {"البند": "مصادر البيانات", "التوضيح": "تسجيل المصدر لا يعني التحقق المستقل من دقته أو ترخيص إعادة استخدامه."},
+                {"البند": "الاعتماد", "التوضيح": "النتائج لا تمثل موافقة تمويلية أو اعتماداً بنكياً أو رأياً قانونياً."},
+            ]
+            if is_ar else
+            [
+                {"Item": "Study scope", "Limitation": "This export covers preliminary financial assessment; it does not replace documented market, technical, operational, legal, or regulatory studies."},
+                {"Item": "Manufacturing module", "Limitation": "The manufacturing model is a standalone illustrative module using entered/default inputs; it is not automatically reconciled into core NPV."},
+                {"Item": "Tax", "Limitation": "Simplified model, not jurisdiction-specific tax law; tax losses are not carried forward."},
+                {"Item": "Payback", "Limitation": "Displayed payback is simple and undiscounted."},
+                {"Item": "Risk probabilities", "Limitation": "Scenario probabilities are user inputs, not statistical forecasts."},
+                {"Item": "Data sources", "Limitation": "Registering a source does not independently verify accuracy or commercial reuse rights."},
+                {"Item": "Reliance", "Limitation": "Outputs are not financing approval, bank certification, or legal advice."},
+            ]
+        )
+
+        # Keep user-entered assumptions separate from calculated outputs and
+        # sourced evidence in the customer-facing report.
+        report_assumptions = {
+            ("مدة المشروع" if is_ar else "Project life"): f"{int(project_years)} " + ("سنوات" if is_ar else "years"),
+            ("الاستثمار المبدئي" if is_ar else "Initial investment"): fmt_money(initial_investment, currency),
+            ("إيرادات السنة الأولى" if is_ar else "Year 1 revenue"): fmt_money(adv_revenue, currency),
+            ("تكاليف التشغيل للسنة الأولى" if is_ar else "Year 1 operating costs"): fmt_money(adv_costs, currency),
+            ("نمو الإيرادات السنوي" if is_ar else "Annual revenue growth"): f"{adv_growth_pct:.2f}%",
+            ("نمو تكاليف التشغيل السنوي" if is_ar else "Annual operating cost growth"): f"{adv_cost_growth_pct:.2f}%",
+            ("رأس المال العامل كنسبة من الإيرادات" if is_ar else "Working capital as % of revenue"): f"{adv_wc_pct:.2f}%",
+            ("معدل الضريبة المفترض" if is_ar else "Assumed tax rate"): f"{adv_tax_pct:.2f}%",
+            ("القيمة التخريدية" if is_ar else "Salvage value"): fmt_money(adv_salvage, currency),
+            ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
+            ("وحدة التصنيع التوضيحية — الطاقة السنوية" if is_ar else "Illustrative manufacturing module — annual capacity"): st.session_state.get("mfg_capacity", 10000.0),
+            ("وحدة التصنيع التوضيحية — استغلال الطاقة" if is_ar else "Illustrative manufacturing module — utilization"): f'{st.session_state.get("mfg_utilization", 75.0):.2f}%',
+            ("وحدة التصنيع التوضيحية — سعر بيع الوحدة" if is_ar else "Illustrative manufacturing module — unit selling price"): fmt_money(st.session_state.get("mfg_price", 100.0), currency),
+            ("وحدة التصنيع التوضيحية — التكلفة المتغيرة للوحدة" if is_ar else "Illustrative manufacturing module — unit variable cost"): fmt_money(st.session_state.get("mfg_variable_cost", 60.0), currency),
+            ("وحدة التصنيع التوضيحية — التكاليف الثابتة السنوية" if is_ar else "Illustrative manufacturing module — annual fixed costs"): fmt_money(st.session_state.get("mfg_fixed_costs", 200000.0), currency),
+        }
+        if loan_principal > 0:
+            report_assumptions.update({
+                ("أصل القرض" if is_ar else "Loan principal"): fmt_money(loan_principal, currency),
+                ("معدل فائدة القرض السنوي" if is_ar else "Annual loan interest rate"): f"{loan_rate_pct:.2f}%",
+                ("مدة القرض" if is_ar else "Loan term"): f"{int(loan_term)} " + ("سنوات" if is_ar else "years"),
+            })
+        if risk_result is not None:
+            for scenario_key in ("optimistic", "base", "pessimistic"):
+                report_assumptions[
+                    (f"احتمال السيناريو {scenario_names[scenario_key]}" if is_ar
+                     else f"{scenario_names[scenario_key]} scenario probability")
+                ] = f"{probability_values[scenario_key]:.0f}%"
+        assumptions_title = "سجل الافتراضات والمدخلات" if is_ar else "Assumptions and user inputs"
+        additional_report_tables[assumptions_title] = build_assumption_register_rows(
+            report_assumptions, is_ar=is_ar
+        )
+        if risk_result is not None:
+            risk_title = "تحليل المخاطر المرجح" if is_ar else "Probability-weighted risk analysis"
+            additional_report_tables[risk_title] = [
+                {
+                    ("السيناريو" if is_ar else "Scenario"): row["name"],
+                    ("الاحتمال" if is_ar else "Probability"): f'{row["probability"]:.0%}',
+                    ("صافي القيمة الحالية" if is_ar else "Net present value"): row["npv"],
+                }
+                for row in risk_result["scenarios"]
+            ]
+
+        # Carry decision-readiness into exports without presenting it as approval.
+        report_review_checks = {
+            key: bool(st.session_state.get(f"decision_check_{key}", False))
+            for key in REQUIRED_REVIEW_CHECKS
+        }
+        try:
+            report_evidence = json.loads(
+                st.session_state.get("decision_evidence_json", "[]")
+            )
+            report_readiness = evaluate_decision_readiness(
+                report_review_checks, report_evidence
+            )
+            readiness_status = {
+                "insufficient_evidence": "أدلة غير كافية للمراجعة" if is_ar else "Insufficient evidence",
+                "conditional": "جاهز بشروط واستكمالات" if is_ar else "Conditional — follow-up required",
+                "ready_for_human_review": "جاهز للعرض على المراجعة البشرية فقط" if is_ar else "Ready for human review only",
+            }[report_readiness["status"]]
+            report_summary.update({
+                ("حالة جاهزية الملف" if is_ar else "Decision-file readiness"): readiness_status,
+                ("الأدلة المصدرية الحديثة" if is_ar else "Current sourced evidence"): report_readiness["evidence_coverage"]["current_sourced"],
+                ("الأدلة المصدرية القديمة" if is_ar else "Stale sourced evidence"): report_readiness["evidence_coverage"]["stale_sourced"],
+            })
+            readiness_title = "مراجعة جاهزية القرار" if is_ar else "Decision-readiness review"
+            additional_report_tables[readiness_title] = [
+                {
+                    ("بند المراجعة" if is_ar else "Review item"): (
+                        ("تمت المراجعة" if report_review_checks[key] else "لم تتم الإشارة للمراجعة")
+                        if is_ar else
+                        ("Reviewed" if report_review_checks[key] else "Not attested")
+                    ),
+                    ("المفتاح" if is_ar else "Check"): key,
+                }
+                for key in REQUIRED_REVIEW_CHECKS
+            ]
+            evidence_register_rows = build_evidence_register_rows(
+                report_evidence, is_ar=is_ar, max_records=25
+            )
+            if evidence_register_rows:
+                evidence_register_title = (
+                    "سجل الأدلة ومصادر البيانات" if is_ar else
+                    "Evidence and source register"
+                )
+                additional_report_tables[evidence_register_title] = evidence_register_rows
+        except (ValueError, TypeError, json.JSONDecodeError):
+            report_summary.update({
+                ("حالة جاهزية الملف" if is_ar else "Decision-file readiness"): (
+                    "تعذر التقييم: بيانات الأدلة غير صالحة" if is_ar else
+                    "Not evaluated: invalid evidence input"
+                ),
+            })
         if financing_result is not None:
             finance_report_title = "التدفقات النقدية للمستثمر وتغطية الدين" if is_ar else "Equity cash flows and debt coverage"
             additional_report_tables[finance_report_title] = [
@@ -611,19 +937,18 @@ with tabs[4]:
                 )
 
         st.markdown("### تنزيل التقارير" if is_ar else "### Download reports")
-        try:
-            pdf_bytes = build_pdf_report(
-                project_name, currency, report_summary,
-                advanced_result["annual_rows"], loan_rows, is_ar=is_ar,
-                additional_tables=additional_report_tables,
-            )
-            excel_bytes = build_excel_report(
-                project_name, currency, report_summary,
-                advanced_result["annual_rows"], loan_rows,
-                additional_tables=additional_report_tables,
-            )
-            pdf_col, excel_col = st.columns(2)
-            with pdf_col:
+        pdf_col, excel_col = st.columns(2)
+        with pdf_col:
+            try:
+                pdf_bytes = build_pdf_report(
+                    project_name, currency, report_summary,
+                    advanced_result["annual_rows"], loan_rows, is_ar=is_ar,
+                    additional_tables=additional_report_tables,
+                    report_metadata={
+                        ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
+                        ("إصدار التقرير" if is_ar else "Report version"): "1.1",
+                    },
+                )
                 st.download_button(
                     "تنزيل تقرير PDF" if is_ar else "Download PDF report",
                     data=pdf_bytes,
@@ -631,7 +956,23 @@ with tabs[4]:
                     mime="application/pdf",
                     use_container_width=True,
                 )
-            with excel_col:
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء تقرير PDF: {exc}" if is_ar else
+                    f"Could not generate PDF report: {exc}"
+                )
+        with excel_col:
+            try:
+                excel_bytes = build_excel_report(
+                    project_name, currency, report_summary,
+                    advanced_result["annual_rows"], loan_rows,
+                    additional_tables=additional_report_tables,
+                    report_metadata={
+                        ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
+                        ("إصدار التقرير" if is_ar else "Report version"): "1.1",
+                    },
+                    is_ar=is_ar,
+                )
                 st.download_button(
                     "تنزيل ملف Excel" if is_ar else "Download Excel workbook",
                     data=excel_bytes,
@@ -639,10 +980,11 @@ with tabs[4]:
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True,
                 )
-        except Exception as exc:
-            st.error(
-                f"تعذر إنشاء التقرير: {exc}" if is_ar else f"Could not generate reports: {exc}"
-            )
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء ملف Excel: {exc}" if is_ar else
+                    f"Could not generate Excel workbook: {exc}"
+                )
 
 
 with tabs[5]:
@@ -1018,39 +1360,560 @@ with tabs[8]:
             ("هامش المساهمة" if is_ar else "Contribution margin"): row["contribution_margin"],
         } for row in multi_crop["crop_rows"]]
         report_name = st.session_state.get("report_project_name", "مشروعي" if is_ar else "My project")
-        pdf_bytes = build_pdf_report(
-            report_name, currency, report_summary, [],
-            is_ar=is_ar,
-            additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
-        )
-        excel_bytes = build_excel_report(
-            report_name, currency, report_summary, [],
-            additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
-        )
         report_col1, report_col2 = st.columns(2)
         with report_col1:
-            st.download_button(
-                "تنزيل تقرير PDF" if is_ar else "Download PDF report",
-                data=pdf_bytes, file_name="multi_crop_feasibility_report.pdf",
-                mime="application/pdf", key="mc_pdf_report", use_container_width=True,
-            )
+            try:
+                pdf_bytes = build_pdf_report(
+                    report_name, currency, report_summary, [],
+                    is_ar=is_ar,
+                    additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
+                    report_metadata={
+                        ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
+                        ("إصدار التقرير" if is_ar else "Report version"): "1.1",
+                    },
+                )
+                st.download_button(
+                    "تنزيل تقرير PDF" if is_ar else "Download PDF report",
+                    data=pdf_bytes, file_name="multi_crop_feasibility_report.pdf",
+                    mime="application/pdf", key="mc_pdf_report", use_container_width=True,
+                )
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء تقرير PDF للمحاصيل: {exc}" if is_ar else
+                    f"Could not generate the crop PDF report: {exc}"
+                )
         with report_col2:
-            st.download_button(
-                "تنزيل تقرير Excel" if is_ar else "Download Excel report",
-                data=excel_bytes, file_name="multi_crop_feasibility_report.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                key="mc_excel_report", use_container_width=True,
-            )
-    except ValueError as exc:
+            try:
+                excel_bytes = build_excel_report(
+                    report_name, currency, report_summary, [],
+                    additional_tables={("اقتصاديات المحاصيل" if is_ar else "Crop economics"): crop_report_rows},
+                    report_metadata={
+                        ("حالة الوثيقة" if is_ar else "Document status"): ("مسودة أولية" if is_ar else "Preliminary draft"),
+                        ("إصدار التقرير" if is_ar else "Report version"): "1.1",
+                    },
+                    is_ar=is_ar,
+                )
+                st.download_button(
+                    "تنزيل تقرير Excel" if is_ar else "Download Excel report",
+                    data=excel_bytes, file_name="multi_crop_feasibility_report.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    key="mc_excel_report", use_container_width=True,
+                )
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء ملف Excel للمحاصيل: {exc}" if is_ar else
+                    f"Could not generate the crop Excel workbook: {exc}"
+                )
+    except (ValueError, RuntimeError) as exc:
         st.error(
-            f"تعذر حساب نموذج المحاصيل: {exc}" if is_ar else
-            f"Multi-crop model could not be calculated: {exc}"
+            f"تعذر حساب النموذج أو إنشاء التقرير: {exc}" if is_ar else
+            f"Could not calculate the model or generate its report: {exc}"
         )
     st.warning(
         "هذا نموذج تشغيلي سنوي أولي، ولا يستنتج توافق الدورة الزراعية أو مواعيد الزراعة أو المياه أو التربة أو تفاعل الغلة أو التخزين أو الفاقد أو موسمية الأسعار أو الضرائب أو التمويل أو الإنفاق الرأسمالي."
         if is_ar else
         "This is an annual operating model. It does not infer crop rotation, planting calendars, water, soil, yield interactions, storage, post-harvest losses, price seasonality, taxes, financing, or capital expenditure."
     )
+
+with tabs[9]:
+    st.subheader("مصادر البيانات والأدلة" if is_ar else "Data sources and evidence")
+    st.caption(
+        "كتالوج أولي لمصادر مؤسسية رسمية. وجود المصدر لا يعني أن بياناته جرى استيرادها أو التحقق من صلاحية استخدامها التجاري."
+        if is_ar else
+        "An initial catalog of official institutional sources. Listing a source does not mean its datasets have been ingested or cleared for commercial reuse."
+    )
+    try:
+        source_registry = load_source_registry()
+        readiness = {
+            item["source_id"]: item
+            for item in ingestion_readiness_report(source_registry)
+        }
+        countries = ["الكل", "مصر", "السعودية"] if is_ar else ["All", "Egypt", "Saudi Arabia"]
+        country_choice = st.selectbox(
+            "الدولة" if is_ar else "Country",
+            countries,
+            key="source_country_filter",
+        )
+        country_code = (
+            None if country_choice in {"الكل", "All"}
+            else ("EG" if country_choice in {"مصر", "Egypt"} else "SA")
+        )
+        all_topics = sorted({
+            topic
+            for source in source_registry["sources"]
+            for topic in source["topics"]
+        })
+        topic_choice = st.selectbox(
+            "مجال البيانات" if is_ar else "Data topic",
+            (["كل المجالات"] if is_ar else ["All topics"]) + all_topics,
+            key="source_topic_filter",
+        )
+        topic_filter = None if topic_choice in {"كل المجالات", "All topics"} else topic_choice
+        visible_sources = find_sources(
+            source_registry,
+            country=country_code,
+            topic=topic_filter,
+        )
+        ready_count = sum(
+            1 for source in visible_sources
+            if readiness[source["source_id"]]["eligible"]
+        )
+        summary_cols = st.columns(3)
+        summary_cols[0].metric(
+            "المصادر المعروضة" if is_ar else "Sources shown",
+            len(visible_sources),
+        )
+        summary_cols[1].metric(
+            "جاهز للاستيراد" if is_ar else "Ingestion-ready",
+            ready_count,
+        )
+        summary_cols[2].metric(
+            "يحتاج تحققاً إضافياً" if is_ar else "Needs further verification",
+            len(visible_sources) - ready_count,
+        )
+        rows = []
+        for source in visible_sources:
+            status = readiness[source["source_id"]]
+            rows.append({
+                ("المؤسسة" if is_ar else "Institution"): source["institution"],
+                ("الدولة" if is_ar else "Country"): source["country"],
+                ("الموضوعات" if is_ar else "Topics"): ", ".join(source["topics"]),
+                ("حالة الوصول" if is_ar else "Access status"): source["endpoint_status"],
+                ("حالة الترخيص" if is_ar else "License status"): source["license_status"],
+                ("جاهزية الاستيراد" if is_ar else "Ingestion eligible"): (
+                    "نعم" if status["eligible"] else "لا"
+                ) if is_ar else ("Yes" if status["eligible"] else "No"),
+                ("رابط المصدر" if is_ar else "Source URL"): source["landing_page"],
+            })
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+        for source in visible_sources:
+            with st.expander(source["institution"]):
+                st.markdown(f"[{source['landing_page']}]({source['landing_page']})")
+                st.write(
+                    ("تاريخ آخر مراجعة للسجل: " if is_ar else "Registry last reviewed: ")
+                    + source["last_verified_on"]
+                )
+                st.write(source["verification_note"])
+                gate = readiness[source["source_id"]]
+                if gate["eligible"]:
+                    st.success("اجتاز بوابتي الوصول والترخيص." if is_ar else "Passed access and license gates.")
+                else:
+                    st.warning(
+                        "لم يُعتمد للاستيراد بعد: " + "، ".join(gate["reasons"])
+                        if is_ar else
+                        "Not approved for ingestion yet: " + ", ".join(gate["reasons"])
+                    )
+        st.info(
+            "لا توجد حتى الآن موصلات تجلب بيانات مباشرة من هذه الجهات. لا تستخدم أي رقم من هذا الكتالوج كمدخل سوقي؛ أدخل بيانات المشروع بعد التحقق من مصدرها وتاريخها ووحدتها."
+            if is_ar else
+            "No live data connectors are active yet. Do not use this catalog itself as market data; enter project figures only after verifying their source, date, and unit."
+        )
+    except (ValueError, OSError) as exc:
+        st.error(
+            f"تعذر تحميل سجل المصادر: {exc}" if is_ar else
+            f"Could not load the source registry: {exc}"
+        )
+
+with tabs[10]:
+    st.subheader("جاهزية ملف القرار الاستثماري" if is_ar else "Investment decision-file readiness")
+    st.caption(
+        "قائمة تحقق شفافة لتنظيم الملف قبل عرضه على مختص. لا تمثل موافقة استثمارية أو ضماناً للجدوى."
+        if is_ar else
+        "A transparent checklist to organize the file before qualified review. It is not investment approval or a feasibility guarantee."
+    )
+    check_labels = {
+        "project_inputs_reviewed": ("تمت مراجعة مدخلات المشروع" if is_ar else "Project inputs reviewed"),
+        "market_evidence_reviewed": ("تمت مراجعة أدلة السوق" if is_ar else "Market evidence reviewed"),
+        "regulatory_assumptions_reviewed": ("تمت مراجعة الافتراضات التنظيمية" if is_ar else "Regulatory assumptions reviewed"),
+        "downside_scenarios_reviewed": ("تمت مراجعة سيناريوهات الهبوط" if is_ar else "Downside scenarios reviewed"),
+        "implementation_plan_reviewed": ("تمت مراجعة خطة التنفيذ" if is_ar else "Implementation plan reviewed"),
+    }
+    review_checks = {}
+    review_columns = st.columns(2)
+    for index, key in enumerate(REQUIRED_REVIEW_CHECKS):
+        with review_columns[index % 2]:
+            review_checks[key] = st.checkbox(
+                check_labels[key],
+                value=False,
+                key=f"decision_check_{key}",
+            )
+    st.caption(
+        "هذه الإشارات إقرارات من المستخدم وليست تحققاً آلياً من حدوث المراجعة أو جودتها."
+        if is_ar else
+        "These are user attestations, not automated verification that the reviews occurred or were adequate."
+    )
+    # Guided evidence entry keeps structured provenance accessible to non-technical users.
+    st.session_state.setdefault("decision_evidence_json", "[]")
+    try:
+        existing_evidence = json.loads(st.session_state["decision_evidence_json"])
+        evidence_count = len(existing_evidence) if isinstance(existing_evidence, list) else 0
+        existing_evidence_ids = {
+            item.get("record_id") for item in existing_evidence
+            if isinstance(item, dict) and isinstance(item.get("record_id"), str)
+        }
+    except (ValueError, TypeError, json.JSONDecodeError):
+        evidence_count = 0
+        existing_evidence_ids = set()
+    next_evidence_number = 1
+    while f"EVID-{next_evidence_number:03d}" in existing_evidence_ids:
+        next_evidence_number += 1
+    suggested_evidence_id = f"EVID-{next_evidence_number:03d}"
+    evidence_type_labels = {
+        "verified_observation": "ملاحظة من مصدر — غير متحقق منها مستقلاً" if is_ar else "Source-reported observation — not independently verified",
+        "source_estimate": "تقدير منشور من مصدر" if is_ar else "Published source estimate",
+        "technical_reference": "مرجع فني/مواصفة أو مستند هندسي" if is_ar else "Technical reference / specification",
+        "official_regulatory_reference": "مرجع قانوني/تنظيمي رسمي" if is_ar else "Official legal/regulatory reference",
+        "user_input": "مدخل من العميل" if is_ar else "Client-provided input",
+        "model_assumption": "افتراض في النموذج" if is_ar else "Model assumption",
+        "ai_interpretation": "تفسير مولّد بالذكاء الاصطناعي" if is_ar else "AI interpretation",
+    }
+    with st.expander("إضافة دليل جديد" if is_ar else "Add an evidence record", expanded=True):
+        try:
+            evidence_source_registry = load_source_registry()
+            selected_project_country = st.session_state.get("study_country_code", "EG")
+            evidence_source_by_id = {
+                item["source_id"]: item
+                for item in evidence_source_registry["sources"]
+                if item["country"] == selected_project_country
+            }
+            evidence_source_options = ["manual"] + sorted(evidence_source_by_id)
+            if st.session_state.get("evidence_source_choice", "manual") not in evidence_source_options:
+                st.session_state["evidence_source_choice"] = "manual"
+                st.session_state["evidence_source_id"] = ""
+                st.session_state["evidence_publisher"] = ""
+                st.session_state["evidence_source_url"] = ""
+                st.session_state["evidence_update_frequency"] = (
+                    "غير محددة" if is_ar else "Unknown"
+                )
+                st.session_state["evidence_license_status"] = "not_reviewed"
+            st.selectbox(
+                "اختيار مصدر رسمي مسجل (اختياري)" if is_ar else "Choose a registered official source (optional)",
+                options=evidence_source_options,
+                format_func=lambda value: (
+                    "إدخال يدوي" if is_ar else "Manual entry"
+                ) if value == "manual" else (
+                    f'{evidence_source_by_id[value]["institution"]} ({evidence_source_by_id[value]["country"]})'
+                ),
+                key="evidence_source_choice",
+                on_change=prefill_evidence_source_fields,
+            )
+            chosen_source_id = st.session_state.get("evidence_source_choice", "manual")
+            if chosen_source_id in evidence_source_by_id:
+                chosen_source = evidence_source_by_id[chosen_source_id]
+                chosen_url = chosen_source.get("data_page") or chosen_source["landing_page"]
+                st.caption(
+                    ("مصدر للاستكشاف فقط؛ لم يتم جلب البيانات أو التحقق من ترخيص إعادة الاستخدام. " if is_ar else "Discovery entry only; data has not been ingested and reuse terms are not verified. ")
+                    + chosen_source["endpoint_status"] + " · " + chosen_source["license_status"]
+                )
+                st.markdown(
+                    f'[فتح صفحة المصدر الرسمية]({chosen_url})'
+                    if is_ar else f'[Open official source page]({chosen_url})'
+                )
+        except (ValueError, OSError):
+            st.warning("تعذر تحميل دليل المصادر الرسمية." if is_ar else "Official source directory could not be loaded.")
+        with st.form("guided_evidence_entry", clear_on_submit=False):
+            evidence_type = st.selectbox(
+                "نوع الدليل" if is_ar else "Evidence type",
+                options=list(EVIDENCE_TYPES),
+                format_func=lambda item: evidence_type_labels[item],
+            )
+            evidence_cols = st.columns(2)
+            with evidence_cols[0]:
+                evidence_id = st.text_input(
+                    "معرّف السجل" if is_ar else "Record ID",
+                    value=suggested_evidence_id,
+                    key=f"evidence_id_{suggested_evidence_id}",
+                )
+                evidence_claim = st.text_input(
+                    "ما المعلومة التي يدعمها الدليل؟" if is_ar else "What claim does this evidence support?",
+                    placeholder="مثال: متوسط سعر البيع للوحدة" if is_ar else "e.g. Average selling price per unit",
+                )
+                evidence_value_text = st.text_input(
+                    "القيمة" if is_ar else "Value",
+                    placeholder="مثال: 1250" if is_ar else "e.g. 1250",
+                )
+                evidence_unit = st.text_input(
+                    "الوحدة" if is_ar else "Unit",
+                    placeholder="جنيه/وحدة" if is_ar else "EGP/unit",
+                )
+            with evidence_cols[1]:
+                evidence_geography = st.text_input(
+                    "النطاق الجغرافي" if is_ar else "Geography",
+                    placeholder="مصر - القاهرة" if is_ar else "Egypt - Cairo",
+                )
+                evidence_confidence = st.slider(
+                    "درجة الثقة التقديرية" if is_ar else "Estimated confidence",
+                    min_value=0.0, max_value=1.0, value=0.7, step=0.05,
+                    help="تقدير إدخال المستخدم، وليس درجة موثوقية محسوبة آلياً." if is_ar else "User-entered estimate, not an automatically calculated reliability score.",
+                )
+                evidence_methodology = st.text_input(
+                    "المنهجية (اختياري)" if is_ar else "Methodology (optional)",
+                )
+            st.caption(
+                "للدليل المنشور، أضف الناشر والرابط وتاريخ النشر ودورية التحديث وحالة الترخيص. لا يعني إدخال الرابط أن محتواه أو حقوق استخدامه قد تم التحقق منها."
+                if is_ar else
+                "For published evidence, provide publisher, URL, publication date, update frequency, and reuse-terms status. Entering a URL does not verify its contents or reuse rights."
+            )
+            source_cols = st.columns(2)
+            with source_cols[0]:
+                evidence_publisher = st.text_input("الجهة الناشرة" if is_ar else "Publisher", key="evidence_publisher")
+                evidence_source_url = st.text_input("رابط المصدر" if is_ar else "Source URL", key="evidence_source_url")
+            with source_cols[1]:
+                evidence_publication_date = st.text_input(
+                    "تاريخ النشر (YYYY-MM-DD)" if is_ar else "Publication date (YYYY-MM-DD)",
+                    value=datetime.now(timezone.utc).date().isoformat(),
+                )
+                evidence_update_frequency = st.text_input(
+                    "دورية تحديث البيانات (أو غير محددة)" if is_ar else "Dataset update frequency (or unknown)",
+                    value="غير محددة" if is_ar else "Unknown",
+                    key="evidence_update_frequency",
+                )
+                evidence_license_status = st.selectbox(
+                    "حالة الترخيص/شروط الاستخدام" if is_ar else "License / reuse terms status",
+                    options=["not_reviewed", "terms_review_required", "permission_required", "open_license_verified", "restricted"],
+                    format_func=lambda value: {
+                        "not_reviewed": "لم تراجع" if is_ar else "Not reviewed",
+                        "terms_review_required": "تتطلب مراجعة الشروط" if is_ar else "Terms review required",
+                        "permission_required": "يتطلب إذناً" if is_ar else "Permission required",
+                        "open_license_verified": "ترخيص مفتوح تم التحقق منه" if is_ar else "Open license verified",
+                        "restricted": "مقيد" if is_ar else "Restricted",
+                    }[value],
+                    key="evidence_license_status",
+                )
+                evidence_license_url = st.text_input(
+                    "رابط شروط الاستخدام/الترخيص (اختياري)" if is_ar else "License / terms URL (optional)",
+                    key="evidence_license_url",
+                )
+                evidence_notes = st.text_input("ملاحظات (اختياري)" if is_ar else "Notes (optional)")
+            evidence_submitted = st.form_submit_button(
+                "إضافة السجل والتحقق منه" if is_ar else "Add and validate record",
+                use_container_width=True,
+            )
+        if evidence_submitted:
+            try:
+                existing_records = json.loads(st.session_state["decision_evidence_json"])
+                if not isinstance(existing_records, list):
+                    raise ValueError("يجب أن تكون سجلات الأدلة قائمة." if is_ar else "Evidence records must be a list.")
+                evidence_value = evidence_value_text.strip()
+                try:
+                    normalized_value = float(evidence_value)
+                except ValueError:
+                    normalized_value = evidence_value
+                new_record = {
+                    "record_id": evidence_id.strip(),
+                    "claim": evidence_claim.strip(),
+                    "value": normalized_value,
+                    "unit": evidence_unit.strip(),
+                    "geography": evidence_geography.strip(),
+                    "evidence_type": evidence_type,
+                    "confidence": evidence_confidence,
+                }
+                if evidence_methodology.strip():
+                    new_record["methodology"] = evidence_methodology.strip()
+                if evidence_notes.strip():
+                    new_record["notes"] = evidence_notes.strip()
+                if evidence_type in SOURCED_TYPES:
+                    selected_registry_id = st.session_state.get("evidence_source_id", "")
+                    if selected_registry_id:
+                        new_record["source_id"] = selected_registry_id
+                    new_record.update({
+                        "publisher": evidence_publisher.strip(),
+                        "source_url": evidence_source_url.strip(),
+                        "publication_date": evidence_publication_date.strip(),
+                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                        "update_frequency": evidence_update_frequency.strip(),
+                        "license_status": evidence_license_status,
+                    })
+                    if evidence_license_url.strip():
+                        new_record["license_terms_url"] = evidence_license_url.strip()
+                normalized_record = validate_evidence_record(new_record)
+                existing_records.append(normalized_record)
+                st.session_state["decision_evidence_json"] = json.dumps(
+                    existing_records, ensure_ascii=False, indent=2
+                )
+                st.success("تمت إضافة الدليل والتحقق من بنيته." if is_ar else "Evidence record added and structurally validated.")
+                st.rerun()
+            except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                st.error(f"تعذر إضافة الدليل: {exc}" if is_ar else f"Evidence record could not be added: {exc}")
+
+    with st.expander("عرض/تحرير سجلات JSON (للمستخدم المتقدم)" if is_ar else "View/edit evidence JSON (advanced)", expanded=False):
+        st.text_area(
+            "سجلات الأدلة" if is_ar else "Evidence records",
+            height=180,
+            key="decision_evidence_json",
+            help="يمكنك مراجعة السجلات أو تعديلها مباشرة. ستتم إعادة التحقق منها عند تقييم الجاهزية." if is_ar else "Review or edit records directly. They are revalidated when readiness is evaluated.",
+        )
+    evidence_json = st.session_state["decision_evidence_json"]
+    try:
+        evidence_records = json.loads(evidence_json)
+        readiness_result = evaluate_decision_readiness(
+            review_checks, evidence_records
+        )
+        status_labels = {
+            "insufficient_evidence": "أدلة غير كافية للمراجعة" if is_ar else "Insufficient evidence",
+            "conditional": "جاهز بشروط واستكمالات" if is_ar else "Conditional — follow-up required",
+            "ready_for_human_review": "جاهز للعرض على المراجعة البشرية" if is_ar else "Ready for human review",
+        }
+        status = readiness_result["status"]
+        if status == "ready_for_human_review":
+            st.success(status_labels[status])
+        elif status == "conditional":
+            st.warning(status_labels[status])
+        else:
+            st.error(status_labels[status])
+        coverage = readiness_result["evidence_coverage"]
+        evidence_cols = st.columns(4)
+        evidence_cols[0].metric("إجمالي السجلات" if is_ar else "Total records", coverage["total"])
+        evidence_cols[1].metric("أدلة مصدرية حديثة" if is_ar else "Current sourced records", coverage["current_sourced"])
+        evidence_cols[2].metric("أدلة مصدرية قديمة" if is_ar else "Stale sourced records", coverage["stale_sourced"])
+        evidence_cols[3].metric("جهات نشر مختلفة" if is_ar else "Distinct publishers", coverage["distinct_publishers"])
+        if readiness_result["blockers"]:
+            st.write("نقاط تحتاج معالجة:" if is_ar else "Items requiring attention:")
+            st.write([
+                check_labels.get(item, (
+                    "لا توجد أدلة مصدرية حديثة" if is_ar else "No current sourced evidence"
+                ))
+                for item in readiness_result["blockers"]
+            ])
+        if readiness_result["stale_record_ids"]:
+            st.warning(
+                ("معرّفات السجلات القديمة: " if is_ar else "Stale record IDs: ")
+                + ", ".join(readiness_result["stale_record_ids"])
+            )
+        st.info(
+            "حتى عند ظهور حالة الجاهزية، فهذا يعني تنظيم الملف للمراجعة البشرية فقط. لا يثبت موثوقية المصدر أو كفاية الأدلة أو الامتثال أو صلاحية الاستثمار."
+            if is_ar else
+            "Even a ready status means only that the file is organized for human review. It does not certify source authority, evidence sufficiency, compliance, or investment merit."
+        )
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        st.error(
+            f"تعذر تقييم الجاهزية: {exc}" if is_ar else
+            f"Readiness could not be evaluated: {exc}"
+        )
+
+with tabs[11]:
+    st.subheader("أقسام دراسة الجدوى وربط الادعاءات بالأدلة" if is_ar else "Feasibility study sections and claim-level evidence")
+    st.caption(
+        "أدخل محتوى خاصاً بمشروعك لكل محور، ثم اربط كل ادعاء بمعرّف دليل مصدري أُضيف في تبويب جاهزية القرار. لا تُحتسب مدخلات العميل أو افتراضات النموذج كأدلة سوق/قانونية."
+        if is_ar else
+        "Enter project-specific analysis for each topic and link each claim to a sourced evidence-record ID added in Decision readiness. Client inputs and model assumptions do not count as market/legal evidence."
+    )
+    country_code = st.selectbox(
+        "دولة المشروع" if is_ar else "Project country",
+        options=["EG", "SA"],
+        format_func=lambda value: ("مصر" if value == "EG" else "السعودية") if is_ar else ("Egypt" if value == "EG" else "Saudi Arabia"),
+        key="study_country_code",
+    )
+    try:
+        stored_sections = json.loads(st.session_state.get("study_sections_json", "{}"))
+        if not isinstance(stored_sections, dict):
+            stored_sections = {}
+    except (ValueError, TypeError, json.JSONDecodeError):
+        stored_sections = {}
+    for section_id, definition in SECTION_DEFINITIONS.items():
+        saved_section = stored_sections.get(section_id, {})
+        saved_responses = saved_section.get("responses", {}) if isinstance(saved_section, dict) else {}
+        saved_links = saved_section.get("evidence_by_field", {}) if isinstance(saved_section, dict) else {}
+        with st.expander(
+            definition["title_ar"] if is_ar else definition["title_en"],
+            expanded=(section_id == "market"),
+        ):
+            st.markdown(
+                "**مصادر رسمية مقترحة للاستكشاف**" if is_ar else "**Suggested official sources to explore**"
+            )
+            try:
+                registry = load_source_registry()
+                country_sources = find_sources(registry, country=country_code)
+                relevant_topics = set(SECTION_SOURCE_TOPICS[section_id])
+                suggested = {
+                    source["source_id"]: source
+                    for source in country_sources
+                    if relevant_topics.intersection(source["topics"])
+                }
+                if suggested:
+                    for source in suggested.values():
+                        source_entry_url = source.get("data_page") or source["landing_page"]
+                        st.markdown(
+                            f'- [{source["institution"]}]({source_entry_url}) · '
+                            f'{source["endpoint_status"]} · {source["license_status"]}'
+                        )
+                else:
+                    st.caption("لا توجد جهة مسجلة لهذا الموضوع في الدولة المختارة؛ يلزم بحث مصدر رسمي مناسب." if is_ar else "No registered source is mapped to this topic for the selected country; identify an appropriate official source.")
+            except (ValueError, OSError):
+                st.warning("تعذر تحميل دليل المصادر الرسمي." if is_ar else "The official source directory could not be loaded.")
+            for field_id, label_ar, label_en in definition["fields"]:
+                response_key = f"study_{section_id}_{field_id}_response"
+                evidence_key = f"study_{section_id}_{field_id}_evidence"
+                if response_key not in st.session_state:
+                    st.session_state[response_key] = saved_responses.get(field_id, "")
+                if evidence_key not in st.session_state:
+                    saved_ids = saved_links.get(field_id, [])
+                    st.session_state[evidence_key] = ", ".join(saved_ids) if isinstance(saved_ids, list) else ""
+                st.text_area(
+                    label_ar if is_ar else label_en,
+                    key=response_key,
+                    height=85,
+                    placeholder="أدخل نتائج التحليل، مع تحديد النطاق والفترة والوحدات عند الحاجة." if is_ar else "Enter project-specific findings, including geography, period, and units where relevant.",
+                )
+                st.text_input(
+                    "معرّفات الأدلة المصدرية المرتبطة (افصل بينها بفواصل)" if is_ar else "Linked sourced evidence IDs (comma-separated)",
+                    key=evidence_key,
+                    placeholder="EVID-001, EVID-002",
+                )
+
+    sections_payload = {}
+    for section_id, definition in SECTION_DEFINITIONS.items():
+        responses = {}
+        evidence_by_field = {}
+        for field_id, _, _ in definition["fields"]:
+            responses[field_id] = st.session_state.get(f"study_{section_id}_{field_id}_response", "")
+            raw_ids = st.session_state.get(f"study_{section_id}_{field_id}_evidence", "")
+            evidence_by_field[field_id] = [item.strip() for item in raw_ids.split(",") if item.strip()]
+        sections_payload[section_id] = {
+            "responses": responses,
+            "evidence_by_field": evidence_by_field,
+        }
+    st.session_state["study_sections_json"] = json.dumps(sections_payload, ensure_ascii=False)
+    try:
+        current_evidence = json.loads(st.session_state.get("decision_evidence_json", "[]"))
+        study_evaluation = evaluate_study_sections(sections_payload, current_evidence)
+        summary_rows = build_study_section_summary_rows(study_evaluation, is_ar=is_ar)
+        st.dataframe(summary_rows, use_container_width=True, hide_index=True)
+        linked_fields = sum(item["sourced_fields"] for item in study_evaluation["sections"].values())
+        completed_fields = sum(item["completed_fields"] for item in study_evaluation["sections"].values())
+        st.metric(
+            "المحاور المكتملة والمربوطة بمصدر حديث" if is_ar else "Completed topics linked to a current source",
+            f"{linked_fields}/24",
+            help="الربط لا يثبت أن المصدر يدعم الادعاء؛ يلزم فحص المحتوى والمنهجية والترخيص." if is_ar else "A link does not prove the source supports the claim; content, methodology, and reuse rights still require review.",
+        )
+        st.caption(
+            f"تم إدخال محتوى في {completed_fields}/24 محوراً. كل الأقسام تظل بحاجة إلى مراجعة بشرية متخصصة."
+            if is_ar else
+            f"Content entered for {completed_fields}/24 topics. Every section still requires qualified human review."
+        )
+        for section_id, item in study_evaluation["sections"].items():
+            if item["unsupported_evidence_ids"]:
+                st.warning(
+                    f'{item["title_ar"] if is_ar else item["title_en"]}: '
+                    + (("معرّفات غير صالحة أو ليست أدلة مصدرية: " if is_ar else "Invalid or non-sourced evidence IDs: "))
+                    + ", ".join(item["unsupported_evidence_ids"])
+                )
+            if item["stale_evidence_ids"]:
+                st.warning(
+                    f'{item["title_ar"] if is_ar else item["title_en"]}: '
+                    + (("أدلة قديمة: " if is_ar else "Stale evidence: "))
+                    + ", ".join(item["stale_evidence_ids"])
+                )
+        st.info(
+            "دليل المصادر المقترح فهرس استكشافي فقط؛ لم يتم جلب البيانات آلياً أو التحقق من كل رابط/ترخيص. استخدم سجلاً موثقاً لكل رقم أو ادعاء."
+            if is_ar else
+            "The suggested-source directory is for discovery only; data has not been ingested automatically and every URL/license is not verified. Create a traceable evidence record for each material claim."
+        )
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        st.error(
+            f"تعذر تقييم أقسام الدراسة: {exc}" if is_ar else
+            f"Study sections could not be evaluated: {exc}"
+        )
 
 with st.expander("الافتراضات والقيود" if is_ar else "Assumptions and limitations"):
     limitations = [
@@ -1086,6 +1949,7 @@ project_profile = {
         "mcf_wc_method", "mcf_wc", "mcf_receivables_days",
         "mcf_inventory_days", "mcf_payable_days", "report_project_name",
         "mc_crop_count", "mc_available_land", "mc_shared_fixed",
+        "study_country_code", "study_sections_json", "decision_evidence_json",
     )
     if field in st.session_state
 }
