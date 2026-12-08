@@ -30,7 +30,13 @@ class TestSourceRegistry(unittest.TestCase):
     def test_rejects_http_instead_of_https(self):
         registry = json.loads(json.dumps(self.registry))
         registry["sources"][0]["landing_page"] = "http://example.gov"
-        with self.assertRaisesRegex(ValueError, "HTTPS"):
+        with self.assertRaisesRegex(ValueError, "absolute HTTPS"):
+            validate_source_registry(registry)
+
+    def test_rejects_embedded_url_credentials(self):
+        registry = json.loads(json.dumps(self.registry))
+        registry["sources"][0]["landing_page"] = "https://user:secret@capmas.gov.eg/"
+        with self.assertRaisesRegex(ValueError, "without embedded credentials"):
             validate_source_registry(registry)
 
     def test_rejects_url_outside_official_domain(self):
@@ -77,4 +83,10 @@ class TestSourceRegistry(unittest.TestCase):
         registry = json.loads(json.dumps(self.registry))
         registry["unreviewed"] = True
         with self.assertRaisesRegex(ValueError, "only schema_version"):
+            validate_source_registry(registry)
+
+    def test_rejects_source_verification_after_registry_update(self):
+        registry = json.loads(json.dumps(self.registry))
+        registry["sources"][0]["last_verified_on"] = "2026-12-09"
+        with self.assertRaisesRegex(ValueError, "cannot be after registry_updated_on"):
             validate_source_registry(registry)
