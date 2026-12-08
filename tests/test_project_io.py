@@ -347,6 +347,25 @@ class TestProjectProfiles(unittest.TestCase):
         with self.assertRaises(ValueError):
             import_project(b" " * 256001)
 
+    def test_stress_scenarios_reject_invalid_records(self):
+        invalid_payloads = (
+            '[{}]',
+            '[{"name":"x","revenue_change":-1.01}]',
+            '[{"name":"x","operating_cost_change":NaN}]',
+            '[{"name":"x"},{"name":"x"}]',
+            '[{"name":"x","unexpected":1}]',
+            '[1]',
+            '[' + ','.join('{"name":"case-%s"}' % i for i in range(13)) + ']',
+        )
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload):
+                with self.assertRaises(ValueError):
+                    export_project({"adv_stress_scenarios_json": payload})
+
+    def test_empty_stress_scenario_list_remains_valid_for_project_profiles(self):
+        restored = import_project(export_project({"adv_stress_scenarios_json": "[]"}))
+        self.assertEqual(restored["adv_stress_scenarios_json"], "[]")
+
 
 if __name__ == "__main__":
     unittest.main()
