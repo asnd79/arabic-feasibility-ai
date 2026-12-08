@@ -7,7 +7,7 @@ class TestOfficialSourceRegistry(unittest.TestCase):
     def test_source_ids_are_unique_and_each_record_discloses_license_review(self):
         path = Path(__file__).resolve().parents[1] / "data" / "source_registry.json"
         registry = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(registry["schema_version"], 1)
+        self.assertEqual(str(registry["schema_version"]), "1.0")
         sources = registry["sources"]
         ids = [item["source_id"] for item in sources]
         self.assertEqual(len(ids), len(set(ids)))
