@@ -168,6 +168,12 @@ def _validated_values(values):
         evaluate_study_sections(study_sections, evidence_records)
     except (TypeError, ValueError) as exc:
         raise ValueError(f"Invalid quality study sections: {exc}") from exc
+    if market_sizing:
+        try:
+            from core.market_sizing import calculate_market_sizing
+            calculate_market_sizing(**market_sizing, evidence_records=evidence_records)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid quality market-sizing inputs: {exc}") from exc
     crop_payload = cleaned["mc_crop_plans_json"]
     try:
         crop_plans = json.loads(crop_payload, object_pairs_hook=_reject_duplicate_keys)
