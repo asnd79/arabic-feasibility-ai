@@ -80,6 +80,7 @@ def calculate_market_sizing(method, inputs, currency, period, input_types,
             raise ValueError(f"evidence_by_metric[{metric}] must be a list of evidence IDs")
         if len(record_ids) != len(set(record_ids)):
             raise ValueError(f"evidence_by_metric[{metric}] contains duplicate IDs")
+        record_ids = list(record_ids)
         if classification == "sourced":
             if not record_ids:
                 raise ValueError(f"{metric} is labeled sourced but has no linked evidence")
