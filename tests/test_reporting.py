@@ -155,6 +155,8 @@ class TestReportExports(unittest.TestCase):
         self.assertFalse(_is_safe_http_url("file:///etc/passwd"))
         self.assertFalse(_is_safe_http_url("https://user:pass@example.com/data"))
         self.assertFalse(_is_safe_http_url("https://example.com/path with spaces"))
+        self.assertFalse(_is_safe_http_url("https://example.com:invalid/data"))
+        self.assertTrue(_is_safe_http_url("https://example.com:8443/data"))
 
     def test_excel_report_includes_document_metadata_sheet(self):
         workbook_bytes = build_excel_report(
