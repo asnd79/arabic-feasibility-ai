@@ -200,8 +200,6 @@ def validate_evidence_record(record):
 def freshness_status(record, as_of=None, max_age_days=365):
     """Classify a validated record as current, stale, or not source-dated."""
     normalized = validate_evidence_record(record)
-    if normalized["evidence_type"] not in SOURCED_TYPES:
-        return "not_source_dated"
     if isinstance(max_age_days, bool) or not isinstance(max_age_days, int) or max_age_days < 0:
         raise ValueError("max_age_days must be a non-negative integer.")
     if as_of is None:
@@ -210,6 +208,8 @@ def freshness_status(record, as_of=None, max_age_days=365):
         as_of = as_of.date()
     elif not isinstance(as_of, date):
         raise ValueError("as_of must be a date or datetime.")
+    if normalized["evidence_type"] not in SOURCED_TYPES:
+        return "not_source_dated"
     retrieved = _iso_datetime(normalized["retrieved_at"], "retrieved_at").date()
     if retrieved > as_of:
         raise ValueError("retrieved_at cannot be in the future relative to as_of.")
