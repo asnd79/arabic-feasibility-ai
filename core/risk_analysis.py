@@ -21,8 +21,8 @@ def _shock(name, value):
         result = float(value)
     except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError(f"{name} must be a finite number") from exc
-    if not isfinite(result) or result <= -1:
-        raise ValueError(f"{name} must be finite and greater than -100%")
+    if not isfinite(result) or result < -1:
+        raise ValueError(f"{name} must be finite and at least -100%")
     return result
 
 
