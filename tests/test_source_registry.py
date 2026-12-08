@@ -96,3 +96,21 @@ class TestSourceRegistry(unittest.TestCase):
         registry["sources"][0]["last_verified_on"] = "2026-12-09"
         with self.assertRaisesRegex(ValueError, "cannot be after registry_updated_on"):
             validate_source_registry(registry)
+
+    def test_open_license_requires_a_terms_url(self):
+        registry = json.loads(json.dumps(self.registry))
+        registry["sources"][0]["license_status"] = "open_license_verified"
+        with self.assertRaisesRegex(ValueError, "license_terms_url is required"):
+            validate_source_registry(registry)
+
+    def test_open_license_accepts_https_terms_url(self):
+        registry = json.loads(json.dumps(self.registry))
+        registry["sources"][0]["license_status"] = "open_license_verified"
+        registry["sources"][0]["license_terms_url"] = "https://www.capmas.gov.eg/license"
+        validate_source_registry(registry)
+
+    def test_rejects_unsafe_license_terms_url(self):
+        registry = json.loads(json.dumps(self.registry))
+        registry["sources"][0]["license_terms_url"] = "https://user:secret@licenses.example/terms"
+        with self.assertRaisesRegex(ValueError, "without embedded credentials"):
+            validate_source_registry(registry)
