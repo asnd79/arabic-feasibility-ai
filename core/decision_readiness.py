@@ -61,10 +61,15 @@ def evaluate_decision_readiness(
         "distinct_publishers": 0,
     }
     publishers = set()
+    seen_record_ids = set()
     stale_record_ids = []
     for index, raw_record in enumerate(evidence_records):
         try:
             record = validate_evidence_record(raw_record)
+            record_id = record["record_id"]
+            if record_id in seen_record_ids:
+                raise ValueError(f"Duplicate evidence record_id: {record_id}.")
+            seen_record_ids.add(record_id)
             freshness = freshness_status(
                 record, as_of=as_of, max_age_days=max_age_days
             )
