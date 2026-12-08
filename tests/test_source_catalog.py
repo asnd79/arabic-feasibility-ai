@@ -80,7 +80,7 @@ class TestSourceCatalog(unittest.TestCase):
             "endpoint_status": "access_tested",
             "license_status": "open_license_verified",
         }
-        with self.assertRaisesRegex(ValueError, "missing fields"):
+        with self.assertRaisesRegex(ValueError, "last_verified_on"):
             ingestion_eligibility(source)
 
     def test_catalogued_source_is_not_ingestion_ready(self):
