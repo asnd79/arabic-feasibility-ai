@@ -78,6 +78,8 @@ def ingestion_eligibility(source):
     # Validate the complete source record before trusting its status flags.
     # A minimal dict with two optimistic strings must never pass the gate.
     verified_on = source.get("last_verified_on")
+    if not isinstance(verified_on, str) or not verified_on.strip():
+        raise ValueError("source must include last_verified_on before ingestion eligibility can be evaluated.")
     validated = validate_source_registry({
         "schema_version": "1.0",
         "registry_updated_on": verified_on,
