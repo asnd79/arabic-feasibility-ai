@@ -8,6 +8,10 @@ Timing convention:
   capital relative to the prior month.
 - All remaining working capital is released in the final operating month.
 
+The revenue-percentage working-capital method applies the percentage to each
+month's revenue (not annualized revenue). Normalize the percentage base before
+comparing its results with an annual model.
+
 This module excludes debt, equity distributions, depreciation and taxes. It
 keeps those items out until separately specified and validated.
 """
