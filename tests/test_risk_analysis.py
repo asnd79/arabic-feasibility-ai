@@ -1,6 +1,6 @@
 import unittest
 
-from core.risk_analysis import calculate_project_stress_scenarios
+from core.risk_analysis import calculate_project_stress_scenarios, validate_stress_scenarios
 
 
 class TestProjectStressScenarios(unittest.TestCase):
@@ -78,6 +78,22 @@ class TestProjectStressScenarios(unittest.TestCase):
             calculate_project_stress_scenarios(
                 self.base, [{"name": "case"}, {"name": " case "}], 0.1
             )
+
+    def test_scenario_names_are_unique_case_insensitively(self):
+        with self.assertRaisesRegex(ValueError, "case-insensitive"):
+            validate_stress_scenarios([{"name": "Downside"}, {"name": "downside"}])
+
+    def test_scenario_names_collapse_repeated_whitespace(self):
+        normalized = validate_stress_scenarios([{"name": "  Revenue   shock  "}])
+        self.assertEqual(normalized[0]["name"], "Revenue shock")
+
+    def test_non_string_scenario_field_names_raise_value_error(self):
+        with self.assertRaisesRegex(ValueError, "field names must be strings"):
+            validate_stress_scenarios([{"name": "case", 7: "unexpected"}])
+
+    def test_scenario_names_reject_embedded_control_characters(self):
+        with self.assertRaisesRegex(ValueError, "control characters"):
+            validate_stress_scenarios([{"name": "case\nforged"}])
 
 
 if __name__ == "__main__":
