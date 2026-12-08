@@ -177,7 +177,7 @@ class TestEvidenceProvenance(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_evidence_record(invalid)
         record = self.sourced_record()
-        record["claim"] = "claim\\x00with-control"
+        record["claim"] = "claim\x00with-control"
         with self.assertRaisesRegex(ValueError, "control characters"):
             validate_evidence_record(record)
 
