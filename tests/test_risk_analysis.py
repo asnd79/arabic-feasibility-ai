@@ -40,9 +40,16 @@ class TestProjectStressScenarios(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     calculate_project_stress_scenarios(self.base, cases, 0.1)
 
+    def test_total_loss_scenario_is_supported(self):
+        result = calculate_project_stress_scenarios(
+            self.base, [{"name": "Revenue stops", "revenue_change": -1.0}], 0.1
+        )
+        self.assertEqual(result["scenarios"][0]["cash_flows"][1:], [-500.0, -600.0, -500.0])
+        self.assertTrue(result["scenarios"][0]["negative_npv"])
+
     def test_shocks_below_total_loss_and_nonfinite_values_are_rejected(self):
         for field, value in (
-            ("revenue_change", -1.0),
+            ("revenue_change", -1.01),
             ("operating_cost_change", float("nan")),
             ("replacement_capex_change", True),
         ):
