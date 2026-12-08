@@ -162,8 +162,17 @@ def validate_evidence_record(record):
         if record.get("license_terms_url"):
             license_url = _required_text(record, "license_terms_url")
             parsed_license_url = urlparse(license_url)
-            if parsed_license_url.scheme != "https" or not parsed_license_url.netloc:
-                raise ValueError("license_terms_url must be an absolute HTTPS URL.")
+            if (
+                parsed_license_url.scheme != "https"
+                or not parsed_license_url.hostname
+                or parsed_license_url.username is not None
+                or parsed_license_url.password is not None
+            ):
+                raise ValueError("license_terms_url must be an absolute HTTPS URL without embedded credentials.")
+            try:
+                parsed_license_url.port
+            except ValueError as exc:
+                raise ValueError("license_terms_url must contain a valid port.") from exc
             normalized["license_terms_url"] = license_url
     else:
         for field in ("source_url", "publisher", "publication_date", "retrieved_at"):
