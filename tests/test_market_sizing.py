@@ -32,18 +32,19 @@ class TestMarketSizing(unittest.TestCase):
         self.assertIn("reuse_permission_unverified", result["evidence_review"]["total_market_value"][0]["flags"])
 
     def test_result_lineage_does_not_share_mutable_input_lists(self):
-        evidence_links = {}
+        linked_ids = ["SRC-1"]
+        evidence_links = {"total_market_value": linked_ids}
         result = calculate_market_sizing(
             "top_down",
             {"total_market_value": 100, "target_segment_share": 0.5,
              "serviceable_geography_share": 0.5, "attainable_share": 0.1},
             "EGP", "2026",
-            {"total_market_value": "analyst_assumption", "target_segment_share": "analyst_assumption",
+            {"total_market_value": "sourced", "target_segment_share": "analyst_assumption",
              "serviceable_geography_share": "analyst_assumption", "attainable_share": "analyst_assumption"},
-            evidence_links, [],
+            evidence_links, self.evidence,
         )
-        evidence_links["total_market_value"] = ["LATE-CHANGE"]
-        self.assertEqual(result["input_lineage"]["total_market_value"]["evidence_ids"], [])
+        linked_ids.append("LATE-CHANGE")
+        self.assertEqual(result["input_lineage"]["total_market_value"]["evidence_ids"], ["SRC-1"])
 
     def test_bottom_up_market_size(self):
         result = calculate_market_sizing(
