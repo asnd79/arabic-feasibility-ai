@@ -77,6 +77,31 @@ class TestProjectProfiles(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     export_project({field: payload})
 
+    def test_market_sizing_backup_is_validated_with_evidence_lineage(self):
+        valid = {
+            "method": "top_down", "currency": "EGP", "period": "FY2026",
+            "inputs": {
+                "total_market_value": 1000000,
+                "target_segment_share": 0.5,
+                "serviceable_geography_share": 0.5,
+                "attainable_share": 0.1,
+            },
+            "input_types": {
+                "total_market_value": "analyst_assumption",
+                "target_segment_share": "analyst_assumption",
+                "serviceable_geography_share": "analyst_assumption",
+                "attainable_share": "analyst_assumption",
+            },
+            "evidence_by_metric": {},
+        }
+        restored = import_project(export_project({
+            "quality_market_sizing_json": json.dumps(valid)
+        }))
+        self.assertEqual(json.loads(restored["quality_market_sizing_json"]), valid)
+        invalid = dict(valid, method="unknown")
+        with self.assertRaises(ValueError):
+            export_project({"quality_market_sizing_json": json.dumps(invalid)})
+
     def test_quality_project_fields_reject_wrong_json_shapes_and_bool_types(self):
         for field, value in (("quality_evidence_json", "{}"), ("quality_sections_json", "[]"),
                              ("quality_market_sizing_json", "[]"), ("quality_tax_profile_json", "[]"),
