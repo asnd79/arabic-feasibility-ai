@@ -262,6 +262,25 @@ class TestEvidenceProvenance(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "as_of"):
                     freshness_status(record, as_of=as_of)
 
+    def test_freshness_validates_options_for_non_sourced_records(self):
+        record = {
+            "record_id": "user-price-validation",
+            "claim": "Expected selling price",
+            "value": 125,
+            "unit": "EGP/unit",
+            "geography": "Egypt",
+            "evidence_type": "user_input",
+            "confidence": 0.5,
+        }
+        for max_age in (-1, True, 1.5, "30"):
+            with self.subTest(max_age=max_age):
+                with self.assertRaisesRegex(ValueError, "max_age_days"):
+                    freshness_status(record, max_age_days=max_age)
+        for as_of in ("2026-02-10", 20260210):
+            with self.subTest(as_of=as_of):
+                with self.assertRaisesRegex(ValueError, "as_of"):
+                    freshness_status(record, as_of=as_of)
+
     def test_freshness_accepts_datetime_reference_date(self):
         record = self.sourced_record()
         from datetime import datetime, timezone
