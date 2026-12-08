@@ -132,8 +132,11 @@ def _validated_values(values):
         )
     except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("adv_stress_scenarios_json must contain valid JSON.") from exc
-    if not isinstance(stress_scenarios, list) or len(stress_scenarios) > 12:
-        raise ValueError("adv_stress_scenarios_json must be a list of at most 12 scenarios.")
+    try:
+        from core.risk_analysis import validate_stress_scenarios
+        validate_stress_scenarios(stress_scenarios, allow_empty=True)
+    except ValueError as exc:
+        raise ValueError(f"Invalid saved stress scenarios: {exc}") from exc
     try:
         evidence_records = json.loads(
             cleaned["quality_evidence_json"], object_pairs_hook=_reject_duplicate_keys,
