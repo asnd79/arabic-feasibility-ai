@@ -37,7 +37,10 @@ def _is_safe_https_url(value):
     ):
         return False
     from urllib.parse import urlparse
-    parsed = urlparse(value)
+    try:
+        parsed = urlparse(value)
+    except ValueError:
+        return False
     if (
         parsed.scheme != "https"
         or not parsed.hostname
@@ -89,7 +92,7 @@ def validate_tax_profile(profile, reference_date=None):
         return {"ready": False, "flags": ["tax_profile_not_configured"], "jurisdiction": None}
     if not isinstance(profile, dict):
         raise ValueError("tax profile must be a mapping")
-    today = date.today() if reference_date is None else date.fromisoformat(reference_date)
+    today = _reference_date(reference_date)
     flags = []
     jurisdiction = profile.get("jurisdiction")
     if not isinstance(jurisdiction, str) or jurisdiction not in SUPPORTED_JURISDICTIONS:
