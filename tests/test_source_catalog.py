@@ -67,17 +67,24 @@ class TestSourceCatalog(unittest.TestCase):
             get_source(self.registry, "unknown")
 
     def test_ingestion_requires_tested_endpoint_and_verified_license(self):
+        source = dict(
+            self.registry["sources"][0],
+            endpoint_status="access_tested",
+            license_status="open_license_verified",
+            license_terms_url="https://www.capmas.gov.eg/license",
+        )
+        self.assertEqual(ingestion_eligibility(source), {"eligible": True, "reasons": []})
+
+    def test_rejects_incomplete_source_before_ingestion_eligibility(self):
         source = {
             "endpoint_status": "access_tested",
             "license_status": "open_license_verified",
         }
-        self.assertEqual(ingestion_eligibility(source), {"eligible": True, "reasons": []})
+        with self.assertRaisesRegex(ValueError, "missing fields"):
+            ingestion_eligibility(source)
 
     def test_catalogued_source_is_not_ingestion_ready(self):
-        source = {
-            "endpoint_status": "landing_page_verified",
-            "license_status": "terms_review_required",
-        }
+        source = dict(self.registry["sources"][0])
         result = ingestion_eligibility(source)
         self.assertFalse(result["eligible"])
         self.assertEqual(
