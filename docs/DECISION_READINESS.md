@@ -20,7 +20,7 @@ These are user attestations. The software does not independently verify that the
 
 ## Evidence coverage
 
-The evaluator validates each evidence record and reports counts for sourced records, current/stale sourced records, user inputs, model assumptions, AI interpretations, and distinct publishers. It fails closed on malformed records rather than silently dropping them.
+The evaluator validates each evidence record and reports counts for sourced records, current/stale sourced records, user inputs, model assumptions, AI interpretations, and distinct publishers. It fails closed on malformed records rather than silently dropping them. Evidence record IDs must be unique within a decision file; duplicate IDs are rejected so repeated copies cannot inflate evidence coverage or publisher counts.
 
 A current record is not necessarily authoritative, representative, accurate, sufficient, or licensed for commercial reuse. Publisher count is descriptive, not a quality score. Freshness is based on source publication date and a configurable age threshold; re-downloading old data does not make it current. Sector-specific freshness policies may need to be stricter.
 
