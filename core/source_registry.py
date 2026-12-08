@@ -35,11 +35,7 @@ REQUIRED_SOURCE_FIELDS = {
     "last_verified_on",
     "verification_note",
 }
-OPTIONAL_SOURCE_FIELDS = {
-    "data_page",
-    "policy_page",
-    "update_frequency",
-}
+OPTIONAL_SOURCE_FIELDS = {"data_page", "policy_page", "update_frequency"}
 
 
 def _non_empty_text(value, field):
@@ -53,8 +49,13 @@ def _https_url(value, field, required=True, official_domain=None):
         return
     value = _non_empty_text(value, field)
     parsed = urlparse(value)
-    if parsed.scheme != "https" or not parsed.hostname:
-        raise ValueError(f"{field} must be an absolute HTTPS URL.")
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise ValueError(f"{field} must be an absolute HTTPS URL without embedded credentials.")
     if official_domain:
         host = parsed.hostname.lower()
         domain = official_domain.lower()
@@ -134,6 +135,8 @@ def validate_source_registry(registry):
             raise ValueError(f"{prefix}.last_verified_on must use YYYY-MM-DD format.") from exc
         if parsed_date.isoformat() != verified_text:
             raise ValueError(f"{prefix}.last_verified_on must use YYYY-MM-DD format.")
+        if parsed_date > updated:
+            raise ValueError(f"{prefix}.last_verified_on cannot be after registry_updated_on.")
 
         _non_empty_text(source["verification_note"], f"{prefix}.verification_note")
         if "update_frequency" in source and source["update_frequency"] is not None:
