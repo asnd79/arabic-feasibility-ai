@@ -5,6 +5,15 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
+- Evidence provenance and study-quality gates covering market, technical, operational, legal, and financial review status, evidence freshness, source-access/methodology attestations, reuse-permission status, and dated Egypt/Saudi tax-profile metadata; automated investment approval remains disabled.
+- Top-down and bottom-up TAM/SAM/SOM calculations with explicit sourced, client-input, and analyst-assumption classifications and evidence lineage.
+- Analyst-defined, probability-free stress scenarios for revenue, operating-cost, and replacement-capex shocks, including a complete revenue-loss case.
+- Annual replacement-capex cash-flow schedules with horizon-aware project-profile defaults and validation.
+- Official-source discovery registry for 13 Egyptian and Saudi institutions; entries explicitly remain discovery metadata, not verified live feeds or blanket reuse permissions.
+- Strict JSON parsing that rejects duplicate object keys and non-standard NaN/Infinity constants in quality, stress, and project-backup inputs.
+- Persistence and validation of evidence records, study-section narratives, market-sizing inputs, tax-profile metadata, and financial-review attestations in portable project profiles.
+- Study-quality PDF/Excel exports with evidence and section traceability, plus safe serialization of nested metadata.
+- Validation and launch acceptance checklist separating unit-test success from security, country-specific legal/tax review, hosted Arabic PDF QA, and multi-customer production readiness.
 - Persist multi-crop assumptions in versioned project files and export crop economics to PDF and Excel, with backward-compatible version 1 imports.
 - Bilingual multi-crop agriculture tab supporting up to 12 crop plans, consolidated farm KPIs, crop-level results, and available-land validation.
 - Multi-crop annual farm economics engine with crop-level production and variable costs, shared fixed costs counted once, available-land validation, and consolidated farm contribution margin and break-even revenue.
