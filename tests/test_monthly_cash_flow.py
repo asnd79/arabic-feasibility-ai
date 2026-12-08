@@ -46,6 +46,19 @@ class TestMonthlyCashFlow(unittest.TestCase):
         )
         self.assertEqual(sum(result["cash_flows"]), -250)
 
+    def test_percentage_working_capital_uses_each_month_revenue_as_its_base(self):
+        result = build_monthly_project_cash_flows(
+            initial_investment=1000,
+            monthly_revenues=[1000, 2000, 3000],
+            monthly_operating_costs=[500, 1000, 1500],
+            working_capital_pct_revenue=0.10,
+        )
+        self.assertEqual(
+            [row["working_capital"] for row in result["monthly_rows"]],
+            [100, 200, 300],
+        )
+        self.assertEqual(result["initial_working_capital"], 100)
+
     def test_no_working_capital_matches_operating_cash_flow(self):
         result = build_monthly_project_cash_flows(
             500, [100, 120], [60, 70]
