@@ -40,18 +40,25 @@ def validate_stress_scenarios(scenarios, allow_empty=False):
     for index, scenario in enumerate(scenarios, start=1):
         if not isinstance(scenario, dict):
             raise ValueError(f"scenarios[{index}] must be a mapping")
+        if any(not isinstance(key, str) for key in scenario):
+            raise ValueError(f"scenarios[{index}] field names must be strings")
         unknown = set(scenario) - allowed_fields
         if unknown:
             raise ValueError(
                 f"scenarios[{index}] has unsupported fields: {', '.join(sorted(unknown))}"
             )
-        name = scenario.get("name")
-        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
+        raw_name = scenario.get("name")
+        if not isinstance(raw_name, str):
             raise ValueError(f"scenarios[{index}].name must contain 1 to 80 characters")
-        name = name.strip()
-        if name in seen_names:
-            raise ValueError("scenario names must be unique")
-        seen_names.add(name)
+        name = " ".join(raw_name.split())
+        if not name or len(name) > 80:
+            raise ValueError(f"scenarios[{index}].name must contain 1 to 80 characters")
+        if any(ord(character) < 32 or ord(character) == 127 for character in name):
+            raise ValueError(f"scenarios[{index}].name cannot contain control characters")
+        normalized_name = name.casefold()
+        if normalized_name in seen_names:
+            raise ValueError("scenario names must be unique (case-insensitive)")
+        seen_names.add(normalized_name)
         normalized.append({
             "name": name,
             "revenue_change": _shock(f"{name}.revenue_change", scenario.get("revenue_change", 0.0)),
