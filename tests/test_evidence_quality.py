@@ -113,6 +113,34 @@ class TestEvidenceQuality(unittest.TestCase):
         self.assertFalse(result["ready"])
         self.assertIn("tax_review_stale", result["flags"])
 
+    def test_tax_rate_must_be_numeric_and_source_url_https(self):
+        base = {
+            "jurisdiction": "EG", "tax_rate": 0.225, "tax_basis": "corporate income tax",
+            "effective_from": "2026-01-01", "source_title": "Tax law",
+            "source_publisher": "Egyptian Tax Authority", "source_url": "https://eta.gov.eg/",
+            "reviewed_by": "Qualified reviewer", "reviewed_on": "2026-12-01",
+        }
+        self.assertTrue(validate_tax_profile(base, reference_date="2026-12-08")["ready"])
+        for changes in ({"tax_rate": "0.225"}, {"source_url": "http://eta.gov.eg/"}):
+            with self.subTest(changes=changes):
+                result = validate_tax_profile(dict(base, **changes), reference_date="2026-12-08")
+                self.assertFalse(result["ready"])
+
+    def test_duplicate_evidence_ids_are_rejected_in_quality_assessment(self):
+        with self.assertRaises(ValueError):
+            assess_study_quality(
+                [self.record, dict(self.record)],
+                tax_profile=None,
+                section_statuses={},
+                reference_date="2026-12-08",
+            )
+
+    def test_falsey_non_mapping_section_statuses_are_rejected(self):
+        for statuses in ([], "", ()):
+            with self.subTest(statuses=statuses):
+                with self.assertRaises(ValueError):
+                    assess_study_quality([], tax_profile=None, section_statuses=statuses)
+
     def test_tax_profile_rejects_unsupported_country_or_invalid_rate(self):
         for profile in (
             {"jurisdiction": "XX", "tax_rate": 0.2},
