@@ -142,6 +142,26 @@ class TestEvidenceProvenance(unittest.TestCase):
         self.assertEqual(validate_evidence_record(record)["evidence_type"], "user_input")
         self.assertEqual(freshness_status(record), "not_source_dated")
 
+    def test_freshness_arguments_are_validated_for_non_sourced_evidence(self):
+        record = {
+            "record_id": "user-price-1",
+            "claim": "Expected selling price",
+            "value": 125,
+            "unit": "EGP/unit",
+            "geography": "Egypt",
+            "evidence_type": "user_input",
+            "confidence": 0.5,
+        }
+        for invalid_max_age in (-1, True, 1.5, "30"):
+            with self.subTest(max_age_days=invalid_max_age):
+                with self.assertRaisesRegex(ValueError, "max_age_days"):
+                    freshness_status(record, max_age_days=invalid_max_age)
+
+        for invalid_as_of in ("2026-12-08", 20261208, object()):
+            with self.subTest(as_of=repr(invalid_as_of)):
+                with self.assertRaisesRegex(ValueError, "as_of"):
+                    freshness_status(record, as_of=invalid_as_of)
+
 
 if __name__ == "__main__":
     unittest.main()
