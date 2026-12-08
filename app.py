@@ -790,7 +790,7 @@ with tabs[5]:
     )
     if m_wc_method == 0:
         m_wc = st.number_input(
-            "رأس المال العامل (% من الإيراد)" if is_ar else "Working capital (% of revenue)",
+            "رأس المال العامل (% من الإيراد الشهري)" if is_ar else "Working capital (% of monthly revenue)",
             min_value=0.0, max_value=100.0, value=10.0, key="mcf_wc",
         )
         m_receivables_days = m_inventory_days = m_payable_days = 0.0
@@ -833,9 +833,9 @@ with tabs[5]:
             )
             st.dataframe(m_result["monthly_rows"], use_container_width=True, hide_index=True)
             st.caption(
-                "في طريقة دورة التشغيل: رأس المال العامل = الذمم المدينة + المخزون − الذمم الدائنة. معدل الخصم الشهري مكافئ للمعدل السنوي؛ تظهر الموسمية فقط عند إدخال جدول شهري مخصص."
+                "نسبة رأس المال العامل تُطبّق على إيراد كل شهر، وليست على إجمالي إيرادات السنة. عند مقارنة النتائج بالنموذج السنوي، وحّد أساس النسبة. في طريقة دورة التشغيل: رأس المال العامل = الذمم المدينة + المخزون − الذمم الدائنة. معدل الخصم الشهري مكافئ للمعدل السنوي؛ تظهر الموسمية فقط عند إدخال جدول شهري مخصص."
                 if is_ar else
-                "Operating-cycle working capital = receivables + inventory − payables. The monthly discount rate is equivalent to the annual rate; seasonality is reflected only when you provide a custom monthly schedule."
+                "The working-capital percentage is applied to each month’s revenue, not total annual revenue. Normalize the percentage base before comparing with the annual model. In operating-cycle mode, working capital = receivables + inventory − payables. The monthly discount rate is equivalent to the annual rate; seasonality is reflected only when you provide a custom monthly schedule."
             )
         except ValueError as exc:
             st.error(str(exc))
