@@ -13,12 +13,18 @@ def _is_safe_http_url(value):
         return False
     try:
         parsed = urlsplit(value)
-        return (
-            parsed.scheme.lower() in {"http", "https"}
-            and bool(parsed.hostname)
-            and parsed.username is None
-            and parsed.password is None
-        )
+        if (
+            parsed.scheme.lower() not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            return False
+        try:
+            parsed.port
+        except ValueError:
+            return False
+        return True
     except ValueError:
         return False
 
