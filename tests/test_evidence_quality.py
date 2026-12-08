@@ -131,12 +131,12 @@ class TestEvidenceQuality(unittest.TestCase):
             validate_tax_profile({}, reference_date=[])
         with self.assertRaisesRegex(ValueError, "YYYY-MM-DD"):
             validate_tax_profile({}, reference_date="20261208")
-        with self.assertRaises(ValueError):
-            assess_study_quality(
-                [self.record], tax_profile=None,
-                section_statuses={"market": [], "technical": "draft"},
-                reference_date="2026-12-08",
-            )
+        assessment = assess_study_quality(
+            [self.record], tax_profile=None,
+            section_statuses={"market": [], "technical": "draft"},
+            reference_date="2026-12-08",
+        )
+        self.assertIn("market_section_not_reviewed", assessment["blocking_issues"])
 
     def test_tax_rate_must_be_numeric_and_source_url_https(self):
         base = {
