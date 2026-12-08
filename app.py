@@ -441,7 +441,7 @@ with tabs[4]:
             height=130,
         )
         try:
-            stress_cases = json.loads(stress_json)
+            stress_cases = loads_strict_json(stress_json, "Stress scenarios")
             stress_result = calculate_project_stress_scenarios(
                 {
                     "initial_investment": initial_investment,
