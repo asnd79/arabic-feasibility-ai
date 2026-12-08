@@ -71,6 +71,26 @@ class TestEvidenceProvenance(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_evidence_record(record)
 
+    def test_rejects_embedded_credentials_in_source_and_license_urls(self):
+        for field, value in (
+            ("source_url", "https://analyst:secret@example.gov.eg/data"),
+            ("source_url", "https://@example.gov.eg/data"),
+            ("license_terms_url", "https://user:password@example.gov.eg/license"),
+        ):
+            with self.subTest(field=field, value=value):
+                record = self.sourced_record()
+                if field == "license_terms_url":
+                    record["license_status"] = "permission_granted"
+                record[field] = value
+                with self.assertRaisesRegex(ValueError, "without embedded credentials"):
+                    validate_evidence_record(record)
+
+    def test_rejects_invalid_url_port(self):
+        record = self.sourced_record()
+        record["source_url"] = "https://example.gov.eg:invalid/data"
+        with self.assertRaisesRegex(ValueError, "invalid port"):
+            validate_evidence_record(record)
+
     def test_rejects_invalid_confidence_and_boolean(self):
         for confidence in (-0.1, 1.1, float("nan"), True, 10**10000):
             with self.subTest(confidence=confidence):
