@@ -68,6 +68,10 @@ def _reject_duplicate_keys(pairs):
     return result
 
 
+def _reject_nonstandard_constant(value):
+    raise ValueError(f"Non-standard JSON numeric constant is not allowed: {value}")
+
+
 def _validated_values(values):
     if not isinstance(values, dict):
         raise ValueError("Project data must be a JSON object.")
@@ -124,6 +128,7 @@ def _validated_values(values):
         stress_scenarios = json.loads(
             cleaned["adv_stress_scenarios_json"],
             object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_nonstandard_constant,
         )
     except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("adv_stress_scenarios_json must contain valid JSON.") from exc
@@ -131,16 +136,20 @@ def _validated_values(values):
         raise ValueError("adv_stress_scenarios_json must be a list of at most 12 scenarios.")
     try:
         evidence_records = json.loads(
-            cleaned["quality_evidence_json"], object_pairs_hook=_reject_duplicate_keys
+            cleaned["quality_evidence_json"], object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_nonstandard_constant,
         )
         study_sections = json.loads(
-            cleaned["quality_sections_json"], object_pairs_hook=_reject_duplicate_keys
+            cleaned["quality_sections_json"], object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_nonstandard_constant,
         )
         market_sizing = json.loads(
-            cleaned["quality_market_sizing_json"], object_pairs_hook=_reject_duplicate_keys
+            cleaned["quality_market_sizing_json"], object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_nonstandard_constant,
         )
         tax_profile = json.loads(
-            cleaned["quality_tax_profile_json"], object_pairs_hook=_reject_duplicate_keys
+            cleaned["quality_tax_profile_json"], object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_nonstandard_constant,
         )
     except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("Quality/evidence project fields must contain valid JSON.") from exc
