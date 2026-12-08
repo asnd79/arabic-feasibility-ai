@@ -113,7 +113,22 @@ class TestMarketSizing(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate_market_sizing("wrong", {}, "EGP", "2026", {}, {}, [])
         with self.assertRaises(ValueError):
+            calculate_market_sizing([], {}, "EGP", "2026", {}, {}, [])
+        with self.assertRaises(ValueError):
             calculate_market_sizing("top_down", {}, "EGP", "2026", {}, {}, [])
+
+    def test_rejects_non_string_classification_and_control_characters(self):
+        inputs = {"total_market_value": 100, "target_segment_share": 0.5,
+                  "serviceable_geography_share": 0.5, "attainable_share": 0.1}
+        types = {key: "analyst_assumption" for key in inputs}
+        types["total_market_value"] = []
+        with self.assertRaisesRegex(ValueError, "input_types"):
+            calculate_market_sizing("top_down", inputs, "EGP", "2026", types, {}, [])
+        types["total_market_value"] = "analyst_assumption"
+        with self.assertRaisesRegex(ValueError, "currency"):
+            calculate_market_sizing("top_down", inputs, "EGP\\n", "2026", types, {}, [])
+        with self.assertRaisesRegex(ValueError, "period"):
+            calculate_market_sizing("top_down", inputs, "EGP", "2026\\tQ1", types, {}, [])
 
 
 if __name__ == "__main__":
