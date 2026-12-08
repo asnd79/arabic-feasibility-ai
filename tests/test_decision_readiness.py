@@ -87,6 +87,15 @@ class TestDecisionReadiness(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "evidence_records\\[0\\]"):
             evaluate_decision_readiness(self.checks, [{"bad": "record"}])
 
+    def test_rejects_duplicate_evidence_record_ids(self):
+        duplicate = dict(self.current_record)
+        with self.assertRaisesRegex(ValueError, "Duplicate evidence record_id"):
+            evaluate_decision_readiness(
+                self.checks,
+                [self.current_record, duplicate],
+                as_of=date(2026, 2, 10),
+            )
+
     def test_interpretation_avoids_claiming_investment_approval(self):
         result = evaluate_decision_readiness(
             self.checks, [self.current_record], as_of=date(2026, 2, 10)
