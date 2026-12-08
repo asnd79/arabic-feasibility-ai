@@ -31,7 +31,7 @@ These statuses must not be promoted without evidence. A working website does not
 
 ## Reuse and licensing: important restrictions
 
-Every source remains `terms_review_required` unless a specific license or reuse permission has been checked and recorded. Public availability is not, by itself, permission for unrestricted commercial redistribution.
+Every source remains `terms_review_required` unless a specific license or reuse permission has been checked and recorded. Public availability is not, by itself, permission for unrestricted commercial redistribution. An entry may use `open_license_verified` only when it includes an HTTPS `license_terms_url` pointing to the terms reviewed; that URL is metadata evidence, not an automated legal determination.
 
 - **CAPMAS:** its Central Data Catalog distinguishes between data that are unavailable and licensed data files. Review the access status and conditions for each dataset; do not assume every catalog item is downloadable or reusable.
 - **GASTAT:** its published dissemination policy states that entities wishing to publish official statistical data from surveys or administrative records need prior coordination and written permission/official email approval. Treat commercial redistribution or republishing as permission-required unless the relevant permission is documented.
@@ -42,13 +42,13 @@ Review copyright, terms of use, attribution, privacy, API limits, registration, 
 
 ## Registry fields
 
-Each entry records institution, country, official domain, landing page, optional data and policy pages, topics, access methods, update-frequency information where known, endpoint status, license status, verification date, and a note explaining what was actually checked. A null update frequency means it has not been established at institution level. Frequencies may differ by dataset.
+Each entry records institution, country, official domain, landing page, optional data, policy and license-terms pages, topics, access methods, update-frequency information where known, endpoint status, license status, verification date, and a note explaining what was actually checked. A null update frequency means it has not been established at institution level. Frequencies may differ by dataset.
 
 ## Programmatic discovery and ingestion gate
 
 Use `core.source_catalog.load_source_registry()` to load and validate the default registry. Use `find_sources(registry, country="EG", topic="prices")` for exact country/topic filtering and `get_source(registry, "sa_sama")` for stable-ID lookup.
 
-`ingestion_readiness_report(registry)` explains why each source is or is not ready for ingestion. The gate requires both a tested dataset endpoint (`access_tested` or `ingested`) and a verified open reuse license (`open_license_verified`). The seed sources are intentionally not ingestion-ready.
+`ingestion_readiness_report(registry)` explains why each source is or is not ready for ingestion. The gate validates the complete source record, then requires both a tested dataset endpoint (`access_tested` or `ingested`) and a verified open reuse license (`open_license_verified`) supported by an HTTPS `license_terms_url`. The seed sources are intentionally not ingestion-ready.
 
 The catalog module performs no network requests and does not ingest data. A future connector must separately record the exact dataset, endpoint, access timestamp, response status, dataset publication/update date, schema, units, geography, license evidence, and quality checks. Do not mark an entire institution as ingested when only one dataset has passed those checks.
 
