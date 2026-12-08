@@ -56,10 +56,13 @@ def validate_tax_profile(profile, reference_date=None):
     if jurisdiction not in SUPPORTED_JURISDICTIONS:
         flags.append("unsupported_or_missing_jurisdiction")
     rate = profile.get("tax_rate")
-    try:
-        numeric_rate = float(rate) if not isinstance(rate, bool) else float("nan")
-    except (TypeError, ValueError, OverflowError):
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)):
         numeric_rate = float("nan")
+    else:
+        try:
+            numeric_rate = float(rate)
+        except (TypeError, ValueError, OverflowError):
+            numeric_rate = float("nan")
     if not isfinite(numeric_rate) or not 0 <= numeric_rate <= 1:
         flags.append("invalid_tax_rate")
     for field in ("tax_basis", "effective_from", "source_title", "source_publisher",
@@ -69,7 +72,7 @@ def validate_tax_profile(profile, reference_date=None):
     from urllib.parse import urlparse
     url = profile.get("source_url", "")
     parsed = urlparse(url) if isinstance(url, str) else None
-    if not parsed or parsed.scheme not in {"http", "https"} or not parsed.netloc:
+    if not parsed or parsed.scheme != "https" or not parsed.netloc:
         flags.append("invalid_tax_source_url")
     try:
         effective = date.fromisoformat(profile.get("effective_from", ""))
@@ -95,13 +98,17 @@ def assess_study_quality(evidence_records, tax_profile=None, section_statuses=No
     """Return transparent blockers; a passed gate still requires human sign-off."""
     if not isinstance(evidence_records, (list, tuple)):
         raise ValueError("evidence_records must be a list or tuple")
-    statuses = section_statuses or {}
+    statuses = {} if section_statuses is None else section_statuses
     if not isinstance(statuses, dict):
         raise ValueError("section_statuses must be a mapping")
-    evidence_results = [
-        evaluate_evidence_record(record, reference_date, max_evidence_age_days)
-        for record in evidence_records
-    ]
+    evidence_results = []
+    seen_record_ids = set()
+    for record in evidence_records:
+        result = evaluate_evidence_record(record, reference_date, max_evidence_age_days)
+        if result["record_id"] in seen_record_ids:
+            raise ValueError("evidence record IDs must be unique in a study quality assessment")
+        seen_record_ids.add(result["record_id"])
+        evidence_results.append(result)
     eligible_count = sum(1 for item in evidence_results if item["eligible"])
     coverage = eligible_count / len(evidence_results) if evidence_results else 0.0
     blockers = []
