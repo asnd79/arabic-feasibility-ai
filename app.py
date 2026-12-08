@@ -31,6 +31,7 @@ from core.financial_engine import (
 from core.scenarios import compare_scenarios
 from core.risk_analysis import calculate_project_stress_scenarios
 from core.market_sizing import calculate_market_sizing
+from core.json_utils import loads_strict_json
 from core.evidence_quality import assess_study_quality
 from core.study_sections import (
     evaluate_study_sections,
@@ -1175,10 +1176,10 @@ with tabs[9]:
     )
     if st.button("تقييم جودة ملف الدراسة" if is_ar else "Assess study quality", key="run_quality_assessment"):
         try:
-            evidence_records = json.loads(evidence_json)
-            tax_profile = json.loads(tax_profile_json)
-            study_sections = json.loads(sections_json)
-            market_sizing_payload = json.loads(market_sizing_json)
+            evidence_records = loads_strict_json(evidence_json, "Evidence register")
+            tax_profile = loads_strict_json(tax_profile_json, "Tax profile")
+            study_sections = loads_strict_json(sections_json, "Study sections")
+            market_sizing_payload = loads_strict_json(market_sizing_json, "Market sizing")
             market_sizing_result = None
             if market_sizing_payload:
                 market_sizing_result = calculate_market_sizing(
