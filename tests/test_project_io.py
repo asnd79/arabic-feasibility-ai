@@ -109,6 +109,10 @@ class TestProjectProfiles(unittest.TestCase):
             with self.subTest(field=field):
                 with self.assertRaises(ValueError):
                     export_project({field: value})
+    def test_crop_plan_json_rejects_nonstandard_numeric_constants(self):
+        with self.assertRaises(ValueError):
+            export_project({"mc_crop_plans_json": '[{"crop_name":"Crop","area":NaN}]'})
+
     def test_multi_crop_inputs_round_trip_and_validate(self):
         import json
         plans = [
