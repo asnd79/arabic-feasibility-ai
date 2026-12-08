@@ -67,6 +67,18 @@ class TestProjectStressScenarios(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate_project_stress_scenarios(self.base, [{"name": "x"}], 10**10000)
 
+    def test_unknown_scenario_fields_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "unsupported fields"):
+            calculate_project_stress_scenarios(
+                self.base, [{"name": "case", "revenue_change": -0.1, "probability": 0.9}], 0.1
+            )
+
+    def test_scenario_names_are_normalized_before_duplicate_check(self):
+        with self.assertRaisesRegex(ValueError, "unique"):
+            calculate_project_stress_scenarios(
+                self.base, [{"name": "case"}, {"name": " case "}], 0.1
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
