@@ -56,6 +56,10 @@ def _https_url(value, field, required=True, official_domain=None):
         or parsed.password is not None
     ):
         raise ValueError(f"{field} must be an absolute HTTPS URL without embedded credentials.")
+    try:
+        parsed.port
+    except ValueError as exc:
+        raise ValueError(f"{field} must contain a valid port.") from exc
     if official_domain:
         host = parsed.hostname.lower()
         domain = official_domain.lower()
