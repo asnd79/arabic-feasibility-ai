@@ -33,6 +33,12 @@ class TestSourceRegistry(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "absolute HTTPS"):
             validate_source_registry(registry)
 
+    def test_rejects_malformed_port_in_official_source_url(self):
+        registry = json.loads(json.dumps(self.registry))
+        registry["sources"][0]["landing_page"] = "https://capmas.gov.eg:invalid/"
+        with self.assertRaisesRegex(ValueError, "valid port"):
+            validate_source_registry(registry)
+
     def test_rejects_embedded_url_credentials(self):
         registry = json.loads(json.dumps(self.registry))
         registry["sources"][0]["landing_page"] = "https://user:secret@capmas.gov.eg/"
