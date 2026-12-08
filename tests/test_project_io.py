@@ -261,6 +261,17 @@ class TestProjectProfiles(unittest.TestCase):
         self.assertEqual(factory_profile["mfg_capacity"], 100000)
         self.assertEqual(factory_profile["mfg_utilization"], 70)
 
+    def test_import_rejects_nonstandard_root_numeric_constants(self):
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(constant=constant):
+                raw = (
+                    '{"format":"arabic-feasibility-ai-project",'
+                    '"schema_version":1,"project":{"initial_investment":'
+                    + constant + '}}'
+                )
+                with self.assertRaisesRegex(ValueError, "Invalid project JSON file"):
+                    import_project(raw)
+
     def test_invalid_json_is_rejected(self):
         with self.assertRaises(ValueError):
             import_project(b"{not-json")
