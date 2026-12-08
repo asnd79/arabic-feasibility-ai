@@ -170,5 +170,105 @@ class TestEvidenceProvenance(unittest.TestCase):
         self.assertEqual(freshness_status(record), "not_source_dated")
 
 
+
+    def test_rejects_invalid_record_shapes_and_field_names(self):
+        for invalid in (None, [], "record", {1: "bad"}):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    validate_evidence_record(invalid)
+        record = self.sourced_record()
+        record["claim"] = "claim\\x00with-control"
+        with self.assertRaisesRegex(ValueError, "control characters"):
+            validate_evidence_record(record)
+
+    def test_rejects_unsupported_evidence_type_and_invalid_value_types(self):
+        record = self.sourced_record()
+        record["evidence_type"] = "unverified_guess"
+        with self.assertRaisesRegex(ValueError, "evidence_type"):
+            validate_evidence_record(record)
+        for value in (None, True, [], {"amount": 2}):
+            with self.subTest(value=value):
+                record = self.sourced_record()
+                record["value"] = value
+                with self.assertRaises(ValueError):
+                    validate_evidence_record(record)
+
+    def test_rejects_invalid_source_dates_and_malformed_timestamp(self):
+        for field, value in (
+            ("publication_date", "2026-2-1"),
+            ("publication_date", "not-a-date"),
+            ("retrieved_at", "2026-02-02T10:30:00ZZ"),
+            ("retrieved_at", "2026-02-02T10:30:00+99:99"),
+        ):
+            with self.subTest(field=field, value=value):
+                record = self.sourced_record()
+                record[field] = value
+                with self.assertRaises(ValueError):
+                    validate_evidence_record(record)
+
+    def test_rejects_invalid_license_status_and_non_https_terms_url(self):
+        record = self.sourced_record()
+        record["license_status"] = "approved"
+        with self.assertRaisesRegex(ValueError, "license_status"):
+            validate_evidence_record(record)
+        record = self.sourced_record()
+        record["license_status"] = "open_license_verified"
+        record["license_terms_url"] = "http://example.gov.eg/license"
+        with self.assertRaisesRegex(ValueError, "absolute HTTPS"):
+            validate_evidence_record(record)
+
+    def test_rejects_invalid_optional_metadata_and_review_flags(self):
+        for field, value in (
+            ("source_access_checked", "yes"),
+            ("methodology_reviewed", 1),
+            ("license_reviewed", None),
+            ("methodology", 42),
+            ("notes", []),
+        ):
+            with self.subTest(field=field):
+                record = self.sourced_record()
+                record[field] = value
+                with self.assertRaises(ValueError):
+                    validate_evidence_record(record)
+
+    def test_non_sourced_metadata_is_validated_without_becoming_a_source(self):
+        record = {
+            "record_id": "INPUT-2",
+            "claim": "Client-provided price",
+            "value": "about 100",
+            "unit": "EGP/unit",
+            "geography": "Egypt",
+            "evidence_type": "client_input",
+            "confidence": 0.4,
+            "publisher": "Client",
+            "publication_date": "2026-02-01",
+            "retrieved_at": "2026-02-02T10:30:00+02:00",
+        }
+        normalized = validate_evidence_record(record)
+        self.assertEqual(normalized["evidence_type"], "client_input")
+        self.assertEqual(freshness_status(record), "not_source_dated")
+        record["publication_date"] = "2026-2-1"
+        with self.assertRaises(ValueError):
+            validate_evidence_record(record)
+
+    def test_freshness_rejects_invalid_age_and_reference_date(self):
+        record = self.sourced_record()
+        for max_age in (-1, True, 1.5, "30"):
+            with self.subTest(max_age=max_age):
+                with self.assertRaisesRegex(ValueError, "max_age_days"):
+                    freshness_status(record, as_of=date(2026, 2, 10), max_age_days=max_age)
+        for as_of in ("2026-02-10", 20260210):
+            with self.subTest(as_of=as_of):
+                with self.assertRaisesRegex(ValueError, "as_of"):
+                    freshness_status(record, as_of=as_of)
+
+    def test_freshness_accepts_datetime_reference_date(self):
+        record = self.sourced_record()
+        from datetime import datetime, timezone
+        self.assertEqual(
+            freshness_status(record, as_of=datetime(2026, 2, 10, 23, 0, tzinfo=timezone.utc)),
+            "current",
+        )
+
 if __name__ == "__main__":
     unittest.main()
