@@ -56,6 +56,27 @@ def _required_text(record, field):
     return value.strip()
 
 
+def _validated_url(value, field, require_https=False):
+    """Validate an absolute web URL without embedded credentials."""
+    value = _required_text({"value": value}, "value")
+    parsed = urlparse(value)
+    allowed_schemes = {"https"} if require_https else {"http", "https"}
+    if (
+        parsed.scheme not in allowed_schemes
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or any(character.isspace() for character in parsed.netloc)
+    ):
+        protocol = "HTTPS" if require_https else "HTTP(S)"
+        raise ValueError(f"{field} must be an absolute {protocol} URL without embedded credentials.")
+    try:
+        parsed.port
+    except ValueError as exc:
+        raise ValueError(f"{field} contains an invalid port.") from exc
+    return value
+
+
 def _iso_date(value, field):
     if not isinstance(value, str):
         raise ValueError(f"{field} must be an ISO 8601 date.")
@@ -140,10 +161,7 @@ def validate_evidence_record(record):
                 raise ValueError(f"{field} contains unsupported control characters.")
 
     if normalized["evidence_type"] in SOURCED_TYPES:
-        source_url = _required_text(record, "source_url")
-        parsed_url = urlparse(source_url)
-        if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
-            raise ValueError("source_url must be an absolute HTTP(S) URL.")
+        source_url = _validated_url(record.get("source_url"), "source_url")
         normalized["source_url"] = source_url
         normalized["publisher"] = _required_text(record, "publisher")
         _iso_date(record.get("publication_date"), "publication_date")
@@ -161,18 +179,15 @@ def validate_evidence_record(record):
             raise ValueError("license_terms_url is required when reuse permission is marked verified.")
         normalized["license_status"] = license_status
         if record.get("license_terms_url"):
-            license_url = _required_text(record, "license_terms_url")
-            parsed_license_url = urlparse(license_url)
-            if parsed_license_url.scheme != "https" or not parsed_license_url.netloc:
-                raise ValueError("license_terms_url must be an absolute HTTPS URL.")
+            license_url = _validated_url(
+                record["license_terms_url"], "license_terms_url", require_https=True
+            )
             normalized["license_terms_url"] = license_url
     else:
         for field in ("source_url", "publisher", "publication_date", "retrieved_at"):
             if field in record and record[field] not in (None, ""):
                 if field == "source_url":
-                    parsed_url = urlparse(str(record[field]))
-                    if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
-                        raise ValueError("source_url must be an absolute HTTP(S) URL.")
+                    _validated_url(record[field], "source_url")
                 elif field == "publication_date":
                     _iso_date(record[field], field)
                 elif field == "retrieved_at":
