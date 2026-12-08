@@ -126,9 +126,9 @@ class TestMarketSizing(unittest.TestCase):
             calculate_market_sizing("top_down", inputs, "EGP", "2026", types, {}, [])
         types["total_market_value"] = "analyst_assumption"
         with self.assertRaisesRegex(ValueError, "currency"):
-            calculate_market_sizing("top_down", inputs, "EGP\\n", "2026", types, {}, [])
+            calculate_market_sizing("top_down", inputs, "EGP\n", "2026", types, {}, [])
         with self.assertRaisesRegex(ValueError, "period"):
-            calculate_market_sizing("top_down", inputs, "EGP", "2026\\tQ1", types, {}, [])
+            calculate_market_sizing("top_down", inputs, "EGP", "2026\tQ1", types, {}, [])
 
 
 if __name__ == "__main__":
