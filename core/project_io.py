@@ -176,7 +176,11 @@ def _validated_values(values):
             raise ValueError(f"Invalid quality market-sizing inputs: {exc}") from exc
     crop_payload = cleaned["mc_crop_plans_json"]
     try:
-        crop_plans = json.loads(crop_payload, object_pairs_hook=_reject_duplicate_keys)
+        crop_plans = json.loads(
+            crop_payload,
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_nonstandard_constant,
+        )
     except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("mc_crop_plans_json must contain valid JSON.") from exc
     if not isinstance(crop_plans, list) or len(crop_plans) not in (0, cleaned["mc_crop_count"]):
