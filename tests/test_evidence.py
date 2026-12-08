@@ -89,6 +89,20 @@ class TestEvidenceProvenance(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "valid port"):
             validate_evidence_record(record)
 
+    def test_rejects_credentials_in_optional_user_input_source_url(self):
+        record = {
+            "record_id": "user-input-1",
+            "claim": "Client-provided reference link",
+            "value": "Reference",
+            "unit": "text",
+            "geography": "Egypt",
+            "evidence_type": "user_input",
+            "confidence": 0.5,
+            "source_url": "https://user:secret@example.com/reference",
+        }
+        with self.assertRaisesRegex(ValueError, "without embedded credentials"):
+            validate_evidence_record(record)
+
     def test_rejects_invalid_confidence_and_boolean(self):
         for confidence in (-0.1, 1.1, float("nan"), True):
             with self.subTest(confidence=confidence):
