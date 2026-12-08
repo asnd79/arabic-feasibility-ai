@@ -68,6 +68,15 @@ class TestProjectProfiles(unittest.TestCase):
         self.assertEqual(json.loads(restored["quality_sections_json"]), sections)
         self.assertTrue(restored["quality_financial_reviewed"])
 
+    def test_project_json_rejects_nonstandard_numeric_constants(self):
+        for field, payload in (
+            ("adv_stress_scenarios_json", '[{"name":"bad","revenue_change":NaN}]'),
+            ("quality_market_sizing_json", '{"inputs":{"tam":Infinity}}'),
+        ):
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError):
+                    export_project({field: payload})
+
     def test_quality_project_fields_reject_wrong_json_shapes_and_bool_types(self):
         for field, value in (("quality_evidence_json", "{}"), ("quality_sections_json", "[]"),
                              ("quality_market_sizing_json", "[]"), ("quality_tax_profile_json", "[]"),
