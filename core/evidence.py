@@ -132,8 +132,17 @@ def validate_evidence_record(record):
     if normalized["evidence_type"] in SOURCED_TYPES:
         source_url = _required_text(record, "source_url")
         parsed_url = urlparse(source_url)
-        if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
-            raise ValueError("source_url must be an absolute HTTP(S) URL.")
+        if (
+            parsed_url.scheme not in {"http", "https"}
+            or not parsed_url.hostname
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+        ):
+            raise ValueError("source_url must be an absolute HTTP(S) URL without embedded credentials.")
+        try:
+            parsed_url.port
+        except ValueError as exc:
+            raise ValueError("source_url must contain a valid port.") from exc
         normalized["source_url"] = source_url
         normalized["publisher"] = _required_text(record, "publisher")
         _iso_date(record.get("publication_date"), "publication_date")
