@@ -126,7 +126,7 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
             if value != 0
         ]
         scale = max(term_log for term_log, _ in terms)
-        return sum(sign * exp(term_log - scale) for term_log, sign in terms)
+        return fsum(sign * exp(term_log - scale) for term_log, sign in terms)
 
     # With exactly one cash-flow sign change, Descartes' rule guarantees
     # exactly one positive discount-factor root. Bracket it adaptively rather
