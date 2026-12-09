@@ -90,3 +90,20 @@
 - This handoff documentation update changes the branch head and requires fresh CI on the resulting head. Do not treat the above runs as validation of the docs-only successor commit.
 - Hosted Arabic PDF visual QA remains outstanding. The source catalogue is still discovery metadata, not live data ingestion or a commercial data license.
 - Keep PR #92 draft and unmerged; no merge or deployment was performed.
+
+
+## Latest continuation — 2026-12-09 (bilingual DSCR presentation)
+- Rechecked PR #92, main, and existing workflows before continuing. The PR remains open, draft, unmerged; base main is `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`; prior branch head `37cd386c40e2c01dba529edb92f8ea88b8bce3ec` had 48 commits ahead and 0 behind.
+- Followed the previously added `aggregate_dscr` into the actual customer-facing Streamlit view and found that the UI and exported report summary still showed only average DSCR. This meant the new calculation was not visible to a client.
+- Updated `app.py` to display four financing metrics, with distinct bilingual labels for:
+  - Minimum DSCR.
+  - Average annual DSCR (arithmetic mean).
+  - Period aggregate DSCR (total CFADS / total debt service).
+- Added explanatory Arabic/English captions that define both averages and preserve the lender-specific CFADS caveat.
+- Added aggregate DSCR and clarified average DSCR labels to the financial report summary, which feeds the PDF/Excel exports.
+- Added an AppTest smoke regression intended to verify both metric labels and their definitions in Arabic and English when a loan is entered.
+- Commits: `03b0268e7f77db422ef6887a5f39e15ca35303eb` (UI and report summary), `4127b4946ab3c03d87842ac2552e429fdc7821be` (bilingual UI regression test).
+- README financing documentation updated to describe both DSCR outputs and their current level-payment equivalence.
+- This change is awaiting CI on the exact updated PR head. Do not claim the new AppTest has passed until its workflow completes and the logs are inspected.
+- Hosted Arabic PDF visual QA remains outstanding; no hosted visual verification was performed.
+- No merge, deployment, external contact, or financial/legal commitment was made.
