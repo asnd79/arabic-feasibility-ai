@@ -48,23 +48,24 @@ class TestFinancingModel(unittest.TestCase):
         self.assertAlmostEqual(result["average_dscr"], 1000 / 600 / 1)
         self.assertAlmostEqual(result["aggregate_dscr"], 1000 / 600)
 
-        # Unequal debt service: arithmetic mean of annual ratios is not
-        # the same as total CFADS divided by total debt service.
-        uneven = calculate_financing_metrics(
+        # The current model uses level-payment amortization, so aggregate
+        # DSCR and the arithmetic mean coincide. Keep both explicit in the
+        # output so future variable debt schedules can distinguish them.
+        level_payment = calculate_financing_metrics(
             project_cash_flows=[-1000, 100, 900],
             loan_principal=600,
             annual_interest_rate=0.10,
             loan_term_years=2,
             cfads_cash_flows=[100, 900],
         )
-        annual = uneven["annual_rows"]
+        annual = level_payment["annual_rows"]
         expected_average = sum(row["dscr"] for row in annual) / len(annual)
         expected_aggregate = sum(row["cfads"] for row in annual) / sum(
             row["debt_service"] for row in annual
         )
-        self.assertAlmostEqual(uneven["average_dscr"], expected_average)
-        self.assertAlmostEqual(uneven["aggregate_dscr"], expected_aggregate)
-        self.assertNotAlmostEqual(uneven["average_dscr"], uneven["aggregate_dscr"])
+        self.assertAlmostEqual(level_payment["average_dscr"], expected_average)
+        self.assertAlmostEqual(level_payment["aggregate_dscr"], expected_aggregate)
+        self.assertAlmostEqual(level_payment["average_dscr"], level_payment["aggregate_dscr"])
 
     def test_no_debt_has_no_dscr_and_equity_equals_project(self):
         result = calculate_financing_metrics(
