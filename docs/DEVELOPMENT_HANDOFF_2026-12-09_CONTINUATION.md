@@ -54,3 +54,21 @@
 - Commits: `b80758bd671ada4029b77ae27bc991fddc757ae6` (engine) and `dc3d14bf9c2a621c1ebbe2ce6ec5894d59eaefe6` (regression test).
 - **Validation pending for these new commits:** do not infer success from the prior head's CI. Check the latest PR head and require fresh Python matrix, coverage, dependency audit, and CodeQL runs.
 - Hosted Arabic PDF visual QA remains a separate outstanding release gate. Keep PR #92 draft and unmerged until all release gates pass.
+
+
+## Latest continuation — 2026-12-09 (cancellation-safe NPV/IRR)
+- Rechecked the live repository, PR #92, branch comparison, and CI before this continuation. PR #92 remains open, draft, unmerged; main SHA is `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`.
+- The previous attempt to fix IRR with `fsum` alone was **not sufficient**. Fresh CI exposed the weakness: log-domain terms computed as `log(abs(cash_flow)) - year * log_factor` lost the tiny difference between nearly equal large values, and `exp(mid) - 1` lost precision for rates near zero.
+- Reworked the shared NPV/IRR summation:
+  - Normalize cash flows by their largest absolute value before applying discount factors.
+  - For normalized exponential terms close to one, split `exp(delta)` into `1 + expm1(delta)` and pass the parts to `fsum`, preserving the small correction during near-cancellation.
+  - Calculate NPV magnitude in log space after the stable signed sum, retaining overflow protection.
+  - Convert the solved log discount factor to IRR with `expm1`, avoiding cancellation in `exp(x)-1` for very small rates.
+- Regression case `[-1e16, 1.0, 1e16]` now asserts an IRR close to `5e-17` and a near-zero NPV at the returned rate.
+- Code commits: `d76000e967bb3b838fd0086aa10ca152a752a428` (stable shared NPV/IRR evaluator) and `1544317fada673035424ac54c27e966741351193` (regression assertions).
+- CI for exact code head `1544317fada673035424ac54c27e966741351193`:
+  - Tests run [#972](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48349736480): **303 tests passed** on Python 3.11, 3.12, and 3.13; dependency audit and compilation passed; core branch coverage **89%**, above the configured 85% gate.
+  - CodeQL run [#529](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48349736565): **success**.
+- This handoff update is documentation-only; it will create a new PR head and must itself receive fresh CI before being treated as the fully validated latest head.
+- Hosted Arabic PDF visual QA remains outstanding. Automated tests do not verify Arabic shaping, bidi ordering, page breaks, fonts, or deployed visual rendering. Source catalog remains discovery metadata, not live data ingestion.
+- Keep PR #92 draft and unmerged; no deployment or merge has been performed.
