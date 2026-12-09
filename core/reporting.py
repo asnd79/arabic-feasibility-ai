@@ -574,8 +574,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
             data.append([
                 (
                     para_link(value)
-                    if key.lower().replace(" ", "_") in {"source_url", "license_terms_url"}
-                    and _is_safe_http_url(value)
+                    if _is_safe_http_url(value)
                     else para(
                         f"{value:,.2f}"
                         if isinstance(value, (int, float)) and not isinstance(value, bool)
