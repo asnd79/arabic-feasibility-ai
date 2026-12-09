@@ -201,6 +201,33 @@ class TestStreamlitAppSmoke(unittest.TestCase):
         self.assertTrue(any(button.key == "mc_pdf_report" for button in app.get("download_button")))
         self.assertTrue(any(button.key == "mc_excel_report" for button in app.get("download_button")))
 
+    def test_financing_view_explains_both_dscr_aggregations_in_arabic_and_english(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path)).run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+
+        app.number_input(key="adv_loan").set_value(10000.0)
+        app.run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        arabic_metric_labels = [metric.label for metric in app.get("metric")]
+        self.assertIn("متوسط DSCR السنوي (متوسط حسابي)", arabic_metric_labels)
+        self.assertIn("DSCR الإجمالي للفترة", arabic_metric_labels)
+        self.assertTrue(any(
+            "مجموع CFADS مقسوماً على مجموع خدمة الدين" in element.value
+            for element in app.caption
+        ))
+
+        app.sidebar.selectbox[0].set_value("English")
+        app.run(timeout=15)
+        self.assertFalse(app.exception, msg=str(app.exception))
+        english_metric_labels = [metric.label for metric in app.get("metric")]
+        self.assertIn("Average annual DSCR (arithmetic mean)", english_metric_labels)
+        self.assertIn("Period aggregate DSCR", english_metric_labels)
+        self.assertTrue(any(
+            "total CFADS divided by total debt service" in element.value
+            for element in app.caption
+        ))
+
     def test_financing_view_renders_when_a_loan_is_entered(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run(timeout=10)
