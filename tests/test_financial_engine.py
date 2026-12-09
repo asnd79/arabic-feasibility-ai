@@ -79,6 +79,19 @@ class TestFinancialEngine(unittest.TestCase):
                 self.assertIsNotNone(irr)
                 self.assertAlmostEqual(calculate_npv(flows, irr), 0.0, delta=1e-7 * max(abs(v) for v in flows))
 
+    def test_irr_uses_compensated_summation_for_near_cancelling_cash_flows(self):
+        # Ordinary summation loses the small positive year-1 cash flow here:
+        # -1e16 + 1 + 1e16 rounds to zero, falsely reporting a zero IRR.
+        flows = [-1e16, 1.0, 1e16]
+        irr = calculate_irr(flows)
+        self.assertIsNotNone(irr)
+        self.assertGreater(irr, 0.0)
+        self.assertAlmostEqual(
+            calculate_npv(flows, irr),
+            0.0,
+            delta=1e-12,
+        )
+
     def test_irr_is_invariant_to_positive_cash_flow_scaling(self):
         flows = [-1000, 300, 400, 500]
         self.assertAlmostEqual(
