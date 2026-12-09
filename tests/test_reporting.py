@@ -140,6 +140,11 @@ class TestReportExports(unittest.TestCase):
             "Factory project", "EGP", {"NPV": 1000}, [],
             is_ar=False, additional_tables=tables,
         )
+        # A URL can appear in the evidence register's generic Details column,
+        # not only in a column literally named Source URL. Verify the PDF
+        # contains a real URI link annotation (outside compressed page streams).
+        self.assertIn(b"/Annots", pdf_data)
+        self.assertIn(b"/URI", pdf_data)
         self.assertIn(source_url.encode("ascii"), pdf_data)
 
         workbook_data = build_excel_report(
@@ -151,6 +156,14 @@ class TestReportExports(unittest.TestCase):
         self.assertEqual(evidence_sheet["C2"].hyperlink.target, source_url)
 
     def test_non_http_source_values_are_not_exported_as_clickable_links(self):
+        unsafe_pdf = build_pdf_report(
+            "Factory project", "EGP", {"NPV": 1000}, [],
+            is_ar=False,
+            additional_tables={"Evidence register": [
+                {"Record ID": "E-2", "Field": "Source URL", "Details": "javascript:alert(1)"}
+            ]},
+        )
+        self.assertNotIn(b"/URI", unsafe_pdf)
         self.assertFalse(_is_safe_http_url("javascript:alert(1)"))
         self.assertFalse(_is_safe_http_url("file:///etc/passwd"))
         self.assertFalse(_is_safe_http_url("https://user:pass@example.com/data"))
