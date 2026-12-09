@@ -1,0 +1,45 @@
+# Development handoff — 2026-12-09 continuation
+
+## Governing principle
+«كل يوم يجب أن يصبح Arabic Feasibility AI أفضل تقنياً، وأكثر موثوقية بالبيانات، وأقرب إلى عميل يدفع أكثر مقابل استخدامه.»
+
+## Live state at start
+- Repository default branch: `main`.
+- Active PR: [#92](https://github.com/asnd79/arabic-feasibility-ai/pull/92), open, draft, unmerged.
+- Base SHA: `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`.
+- Before this run, PR head was `5c4bfebfe0249cb8eda813ccb123783b07dea654`.
+- PR #92 compared to main: 35 commits ahead, 0 behind at start.
+- Main's latest observed commit remained `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`.
+- PR #91 remains closed/unmerged; do not revive it.
+
+## Root cause found from CI logs
+- Workflow run [Tests #960](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48245518074) failed on Python 3.11, 3.12, and 3.13.
+- Each matrix job ran 302 tests and failed the same assertion in `tests/test_reporting.py::test_evidence_source_urls_are_clickable_in_pdf_and_excel`.
+- The failing fixture puts a URL in the generic `Details` column of an evidence-register table. The PDF renderer only made cells clickable when the column key was literally `Source URL` or `License / terms URL`.
+- This is a real customer-facing bug: the evidence register is emitted as `Record ID / Field / Details`, so the actual source URL sits in `Details` and was not clickable.
+- The old test also assumed the URL must appear as uncompressed raw bytes in a PDF page stream. ReportLab compresses page content; raw-byte presence alone is not a robust PDF-link assertion.
+
+## Changes made
+1. `core/reporting.py` now creates a PDF link annotation for any table cell whose complete value passes the strict `_is_safe_http_url` validator, regardless of the column label. Unsafe values remain ordinary escaped text.
+2. `tests/test_reporting.py` now asserts the generated PDF contains `/Annots`, `/URI`, and the expected URI value, and adds a regression case ensuring a `javascript:` value does not create a URI annotation.
+3. No financial calculations, source statuses, persistence formats, or main-branch files were changed.
+
+## Commits from this continuation
+- `6f9d346acaf05c6f92aba4dae62d48bfddc9b61f` — link safe evidence URLs wherever they appear in PDF tables.
+- `ff1b7795f8311356c92ba7599506a203ed3578f2` — test real PDF URI annotations and reject unsafe links.
+
+## Validation status — do not overstate
+- Prior head `5c4bfebfe0249cb8eda813ccb123783b07dea654`: CodeQL succeeded; Tests failed on all three Python versions for the evidence URL regression above.
+- New head after this continuation: `ff1b7795f8311356c92ba7599506a203ed3578f2`.
+- At the last check, GitHub returned no workflow runs and no combined status entries for the new head. Therefore the new fix is **not CI-validated yet**.
+- PR mergeability was observed as transiently false and then true; current PR remains draft. Recheck live state.
+- No merge or deployment was performed. Main remains untouched.
+
+## Next actions
+1. Recheck PR head SHA and Actions for this exact head.
+2. If no workflow starts, investigate whether the connected GitHub integration's write mechanism suppresses push-triggered Actions; do not claim CI success or rely on prior-head runs.
+3. When CI is available, inspect all matrix logs and require all tests and CodeQL to pass on the exact head.
+4. Review the resulting PDF annotations using a PDF parser or rendered output; automated marker checks are not visual QA.
+5. Continue review of the 34-file PR for scope, financial-engine regressions, backward compatibility, and customer-facing RTL.
+6. Hosted Arabic PDF QA remains outstanding. Source catalog remains discovery metadata only; no data ingestion or commercial reuse is certified.
+7. Keep PR #92 draft and unmerged until the release gates are satisfied.
