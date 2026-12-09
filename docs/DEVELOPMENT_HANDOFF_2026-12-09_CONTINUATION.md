@@ -43,3 +43,14 @@
 5. Continue review of the 34-file PR for scope, financial-engine regressions, backward compatibility, and customer-facing RTL.
 6. Hosted Arabic PDF QA remains outstanding. Source catalog remains discovery metadata only; no data ingestion or commercial reuse is certified.
 7. Keep PR #92 draft and unmerged until the release gates are satisfied.
+
+
+## Continuation update — 2026-12-09 (IRR precision)
+- Rechecked live PR #92, main, latest commits, and CI before making changes. PR remained open/draft/unmerged; main SHA remained `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`; the then-current PR head was `f2e92e6ae7af66d9eb5542cc55a07dd98c6a6a65`.
+- Confirmed the exact then-current head had successful GitHub Actions Tests on Python 3.11/3.12/3.13 and successful CodeQL. These results do not validate subsequent commits.
+- Found a floating-point cancellation weakness in the IRR root evaluator: it used ordinary `sum` despite the module already importing `math.fsum` and using it for NPV. For cash flows `[-1e16, 1.0, 1e16]`, ordinary summation can erase the small positive term and incorrectly classify the NPV at a zero discount rate as exactly zero.
+- Changed the log-scaled IRR evaluator to use compensated `fsum`.
+- Added regression test `test_irr_uses_compensated_summation_for_near_cancelling_cash_flows`, asserting a positive non-zero IRR and near-zero NPV at the returned rate.
+- Commits: `b80758bd671ada4029b77ae27bc991fddc757ae6` (engine) and `dc3d14bf9c2a621c1ebbe2ce6ec5894d59eaefe6` (regression test).
+- **Validation pending for these new commits:** do not infer success from the prior head's CI. Check the latest PR head and require fresh Python matrix, coverage, dependency audit, and CodeQL runs.
+- Hosted Arabic PDF visual QA remains a separate outstanding release gate. Keep PR #92 draft and unmerged until all release gates pass.
