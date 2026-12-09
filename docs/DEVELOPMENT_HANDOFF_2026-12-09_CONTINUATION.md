@@ -72,3 +72,21 @@
 - This handoff update is documentation-only; it will create a new PR head and must itself receive fresh CI before being treated as the fully validated latest head.
 - Hosted Arabic PDF visual QA remains outstanding. Automated tests do not verify Arabic shaping, bidi ordering, page breaks, fonts, or deployed visual rendering. Source catalog remains discovery metadata, not live data ingestion.
 - Keep PR #92 draft and unmerged; no deployment or merge has been performed.
+
+
+## Latest continuation — 2026-12-09 (DSCR transparency)
+- Rechecked the live repository and PR #92 before editing. PR remains open, draft, unmerged; main SHA remains `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`.
+- Identified a decision-reporting gap in `core/financing_model.py`: the output exposed the arithmetic mean of annual DSCR ratios as `average_dscr`, but did not separately expose the period-wide ratio of total CFADS to total debt service.
+- Added backward-compatible output fields:
+  - `aggregate_dscr`: total CFADS over years with scheduled debt service divided by total scheduled debt service; `None` when no debt service is scheduled.
+  - `average_dscr_method`: explicitly documents that `average_dscr` is the arithmetic mean of annual DSCR ratios.
+- The current debt schedule is level-payment amortizing, so the arithmetic mean and aggregate ratio coincide when the same years are included. The two outputs are intentionally explicit to avoid semantic ambiguity and to support future variable-payment schedules without changing the existing field's meaning.
+- Added regression tests for both definitions, the level-payment equivalence, and the documented method string.
+- Commits: `0cafbb962af4e2d885d0f691f71929cbfd9b360f` (financing output), `77321fbb201ce83b08beeb3278320a337aa70a5d` (initial test addition), `7a5ae626ba731d51bb37ee1735dc1cac221529b2` (final corrected test semantics).
+- Exact code head `7a5ae626ba731d51bb37ee1735dc1cac221529b2` validation:
+  - Push Tests run [#979](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48351035661): **304 tests passed** on Python 3.11, 3.12, and 3.13; dependency audit and compilation passed; core branch coverage **89%** against the 85% gate.
+  - Push CodeQL run [#536](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48351035702): **success**.
+  - Per-version logs confirm 304 tests and 89% coverage on all three versions.
+- This handoff documentation update changes the branch head and requires fresh CI on the resulting head. Do not treat the above runs as validation of the docs-only successor commit.
+- Hosted Arabic PDF visual QA remains outstanding. The source catalogue is still discovery metadata, not live data ingestion or a commercial data license.
+- Keep PR #92 draft and unmerged; no merge or deployment was performed.
