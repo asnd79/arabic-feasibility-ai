@@ -188,6 +188,16 @@ def calculate_financing_metrics(
         )
         if dscr_values else None
     )
+    total_cfads_for_debt_service = _finite_sum(
+        "total CFADS for debt service",
+        (row["cfads"] for row in annual_rows if row["debt_service"] > 0),
+    )
+    aggregate_dscr = (
+        total_cfads_for_debt_service / total_debt_service
+        if total_debt_service > 0 else None
+    )
+    if aggregate_dscr is not None and not isfinite(aggregate_dscr):
+        raise ValueError("Aggregate DSCR exceeds the supported numeric range")
 
     return {
         "project_irr": calculate_irr(flows),
@@ -197,7 +207,11 @@ def calculate_financing_metrics(
         "loan_schedule": loan_schedule,
         "annual_rows": annual_rows,
         "minimum_dscr": min(dscr_values) if dscr_values else None,
+        # Arithmetic mean of annual ratios; distinct from the period-wide
+        # aggregate ratio, which weights years by their debt-service amounts.
         "average_dscr": average_dscr,
+        "average_dscr_method": "arithmetic_mean_of_annual_ratios",
+        "aggregate_dscr": aggregate_dscr,
         "debt_service_years": len(dscr_values),
         "total_debt_service": total_debt_service,
         "total_interest": total_interest,
