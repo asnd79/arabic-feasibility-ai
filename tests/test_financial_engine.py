@@ -86,11 +86,8 @@ class TestFinancialEngine(unittest.TestCase):
         irr = calculate_irr(flows)
         self.assertIsNotNone(irr)
         self.assertGreater(irr, 0.0)
-        self.assertAlmostEqual(
-            calculate_npv(flows, irr),
-            0.0,
-            delta=1e-12,
-        )
+        self.assertAlmostEqual(irr, 5e-17, delta=1e-17)
+        self.assertAlmostEqual(calculate_npv(flows, irr), 0.0, delta=1e-12)
 
     def test_irr_is_invariant_to_positive_cash_flow_scaling(self):
         flows = [-1000, 300, 400, 500]
