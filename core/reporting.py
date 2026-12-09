@@ -571,7 +571,20 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         keys = list(rows[0].keys())
         data = [[para(key) for key in keys]]
         for row in rows:
-            data.append([para(f"{row.get(key, ''):,.2f}" if isinstance(row.get(key), (int, float)) and not isinstance(row.get(key), bool) else row.get(key, "")) for key in keys])
+            data.append([
+                (
+                    para_link(value)
+                    if key.lower().replace(" ", "_") in {"source_url", "license_terms_url"}
+                    and _is_safe_http_url(value)
+                    else para(
+                        f"{value:,.2f}"
+                        if isinstance(value, (int, float)) and not isinstance(value, bool)
+                        else value
+                    )
+                )
+                for key in keys
+                for value in [row.get(key, "")]
+            ])
         usable_width = A4[0] - 32 * mm
         col_width = usable_width / max(1, len(keys))
         table = Table(data, colWidths=[col_width] * len(keys), repeatRows=1)
