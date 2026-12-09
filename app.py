@@ -560,7 +560,7 @@ with tabs[4]:
             )
             loan_rows = financing_result["loan_schedule"]
             st.markdown("**تحليل التمويل وعائد المستثمر**" if is_ar else "**Financing and equity-return analysis**")
-            finance_metrics = st.columns(3)
+            finance_metrics = st.columns(4)
             finance_metrics[0].metric(
                 "عائد حقوق المستثمر Equity IRR" if is_ar else "Equity IRR",
                 f"{financing_result['equity_irr'] * 100:,.2f}%" if financing_result["equity_irr"] is not None else ("غير متاح" if is_ar else "N/A"),
@@ -570,13 +570,17 @@ with tabs[4]:
                 f"{financing_result['minimum_dscr']:.2f}x" if financing_result["minimum_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
             )
             finance_metrics[2].metric(
-                "متوسط تغطية خدمة الدين" if is_ar else "Average DSCR",
+                "متوسط DSCR السنوي (متوسط حسابي)" if is_ar else "Average annual DSCR (arithmetic mean)",
                 f"{financing_result['average_dscr']:.2f}x" if financing_result["average_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
             )
+            finance_metrics[3].metric(
+                "DSCR الإجمالي للفترة" if is_ar else "Period aggregate DSCR",
+                f"{financing_result['aggregate_dscr']:.2f}x" if financing_result["aggregate_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
+            )
             st.caption(
-                "يُحسب DSCR من التدفق التشغيلي المتاح لخدمة الدين بعد الضريبة وتغير رأس المال العامل، مع استبعاد حصيلة بيع الأصل والتحرير النهائي لرأس المال العامل؛ وقد تختلف المعالجة حسب شروط الممول."
+                "يُحسب DSCR من التدفق التشغيلي المتاح لخدمة الدين بعد الضريبة وتغير رأس المال العامل، مع استبعاد حصيلة بيع الأصل والتحرير النهائي لرأس المال العامل؛ المتوسط السنوي متوسط حسابي للنسب السنوية، أما الإجمالي فهو مجموع CFADS مقسوماً على مجموع خدمة الدين. وقد تختلف المعالجة حسب شروط الممول."
                 if is_ar else
-                "DSCR uses operating cash available for debt service after operating tax and working-capital movements, excluding salvage proceeds and terminal working-capital release; lender definitions may differ."
+                "DSCR uses operating cash available for debt service after operating tax and working-capital movements, excluding salvage proceeds and terminal working-capital release. Average annual DSCR is the arithmetic mean of annual ratios; aggregate DSCR is total CFADS divided by total debt service. Lender definitions may differ."
             )
             equity_signs = [1 if value > 0 else -1 for value in financing_result["equity_cash_flows"] if value != 0]
             equity_sign_changes = sum(
@@ -646,7 +650,8 @@ with tabs[4]:
             report_summary.update({
                 ("معدل عائد حقوق المستثمر Equity IRR" if is_ar else "Equity IRR"): f"{financing_result['equity_irr'] * 100:.2f}%" if financing_result["equity_irr"] is not None else ("غير متاح" if is_ar else "N/A"),
                 ("أدنى DSCR" if is_ar else "Minimum DSCR"): f"{financing_result['minimum_dscr']:.2f}x" if financing_result["minimum_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
-                ("متوسط DSCR" if is_ar else "Average DSCR"): f"{financing_result['average_dscr']:.2f}x" if financing_result["average_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
+                ("متوسط DSCR السنوي (متوسط حسابي)" if is_ar else "Average annual DSCR (arithmetic mean)"): f"{financing_result['average_dscr']:.2f}x" if financing_result["average_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
+                ("DSCR الإجمالي للفترة" if is_ar else "Period aggregate DSCR"): f"{financing_result['aggregate_dscr']:.2f}x" if financing_result["aggregate_dscr"] is not None else ("غير متاح" if is_ar else "N/A"),
                 ("إجمالي الفوائد" if is_ar else "Total interest"): round(financing_result["total_interest"], 2),
             })
         # Include the sector model in client exports, using the same
