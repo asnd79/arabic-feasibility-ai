@@ -104,6 +104,6 @@
 - Added an AppTest smoke regression intended to verify both metric labels and their definitions in Arabic and English when a loan is entered.
 - Commits: `03b0268e7f77db422ef6887a5f39e15ca35303eb` (UI and report summary), `4127b4946ab3c03d87842ac2552e429fdc7821be` (bilingual UI regression test).
 - README financing documentation updated to describe both DSCR outputs and their current level-payment equivalence.
-- This change is awaiting CI on the exact updated PR head. Do not claim the new AppTest has passed until its workflow completes and the logs are inspected.
+- Exact PR head `398790fa7dd383ea21dbcc9089a392dd93a984ac` validation completed: PR Tests run [#988](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48363148059) and matching push Tests run [#987](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48363138852) each passed **305 tests** on Python 3.11, 3.12, and 3.13, with **89% core branch coverage** (85% minimum); dependency audit and compile passed. PR CodeQL [#545](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48363148126) and push CodeQL [#544](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48363139210) both succeeded. The new bilingual AppTest is included in the 305 passing tests.
 - Hosted Arabic PDF visual QA remains outstanding; no hosted visual verification was performed.
 - No merge, deployment, external contact, or financial/legal commitment was made.
