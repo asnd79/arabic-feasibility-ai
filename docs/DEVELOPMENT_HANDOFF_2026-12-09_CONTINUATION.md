@@ -131,3 +131,30 @@
 3. If hosted QA finds a defect, reproduce it in a deterministic unit/integration test, fix it on the PR branch, and require fresh CI for the resulting exact head.
 4. If visual QA cannot be performed because hosted app access or a generated report is unavailable, keep PR #92 draft and unmerged; record the precise missing artifact/access rather than weakening the release gate.
 5. After release gate completion, review all PR changes and exact-head CI, then compare again and verify head SHA immediately before any authorized merge. Confirm fresh CI on main afterward.
+
+
+
+## Evening continuation — 2026-12-10
+
+### Live audit and exact-head CI
+- Rechecked open PR inventory, recent commits, branch comparison, README, deployment guide, hosted PDF QA checklist, PR reviews, and Actions.
+- PR #92 remains open, draft, mergeable, and unmerged. Base `main`: `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`. Comparison: 54 commits ahead, 0 behind.
+- Current PR head at audit: `45ca0bb16083ff1ce8d469482dcedd00c100d1ab`.
+- Exact-head push Tests run [#991](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48490839012) succeeded. All three Python matrix jobs (3.11, 3.12, 3.13) completed, including dependency audit, compilation, unit tests, and coverage gate.
+- Exact-head push CodeQL run [#548](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48490839003) succeeded. Job details were inspected; all jobs/steps completed successfully.
+- Main's latest observed push CI remains Tests #774 and CodeQL #452, both successful. No main code changes were made.
+- PR #92 description was refreshed with the current 54-commit comparison, exact head/base SHAs, exact-head workflow links, and explicit data/licensing boundaries. The description-only update did not change the code head.
+
+### Review findings and release gate
+- No submitted PR reviews or inline review threads were present at this check.
+- Re-read `docs/ARABIC_PDF_HOSTED_QA.md` and `docs/STREAMLIT_DEPLOYMENT.md`. The hosted app procedure requires an actual generated synthetic Arabic PDF, opening it in a PDF reader, and recording visual outcomes for shaping, bidi order, mixed-script values, digits, clipping, pagination, embedded DejaVu Sans, and English layout.
+- Browser-control capability for opening the deployed app and downloading a report was not available in this run. Therefore no hosted PDF was generated or visually inspected; this gate remains open.
+- Source registry remains discovery metadata, not live data ingestion. Dataset reuse permissions remain unverified per dataset.
+- No merge, deployment, external message, payment, or licensing assertion was made.
+
+### Next-run instructions
+1. Recheck live PR #92 head and main before any action; prior SHA values are historical until verified.
+2. Complete hosted PDF visual QA only with an actual synthetic-data PDF from the deployed app. Save a redacted QA record; do not mark complete from CI alone.
+3. If hosted browser/report access remains unavailable, document the precise access limitation and keep the PR draft.
+4. Once visual QA passes, perform a full PR diff review, confirm exact-head CI, verify head/base SHA immediately before merge, then confirm fresh CI on main.
+5. Do not duplicate the financial-engine, DSCR, evidence provenance, or customer-journey work already present in this PR without a newly reproduced defect.
