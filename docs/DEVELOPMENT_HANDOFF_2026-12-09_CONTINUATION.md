@@ -107,3 +107,27 @@
 - Exact PR head `398790fa7dd383ea21dbcc9089a392dd93a984ac` validation completed: PR Tests run [#988](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48363148059) and matching push Tests run [#987](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48363138852) each passed **305 tests** on Python 3.11, 3.12, and 3.13, with **89% core branch coverage** (85% minimum); dependency audit and compile passed. PR CodeQL [#545](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48363148126) and push CodeQL [#544](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48363139210) both succeeded. The new bilingual AppTest is included in the 305 passing tests.
 - Hosted Arabic PDF visual QA remains outstanding; no hosted visual verification was performed.
 - No merge, deployment, external contact, or financial/legal commitment was made.
+
+
+
+## Morning continuation — 2026-12-10
+
+### Live repository audit
+- Repository is public, MIT-licensed, default branch `main`; observed current main SHA: `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`.
+- Latest open PR is #92, still draft, open, mergeable, and unmerged. Head: `e62280d08a1fa8ba11abc43c0420df9705789263`; base: `main` at the SHA above.
+- PR #92 is 53 commits ahead and 0 behind according to the PR description's latest recorded comparison; re-run compare before any release decision.
+- Latest exact-head Actions observed for `e62280d08a1fa8ba11abc43c0420df9705789263`: Tests run #989 and CodeQL run #546 completed successfully. The immediately preceding head also had successful runs. Main's current CI status must be checked independently before merge.
+- Main's recent history includes validated operating CFADS and asset useful-life/depreciation corrections. Do not duplicate these changes without a new failing case.
+
+### Priority decision
+- The PR already contains a substantial evidence provenance and decision-readiness workflow, country-filtered official source discovery metadata, finance/risk and reporting changes, and extensive regression coverage. Its source registry remains discovery metadata, not live data ingestion.
+- The highest release blocker remains hosted Arabic PDF visual QA. Automated tests do not establish Arabic shaping, bidi order, font availability, pagination, or hosted rendering. This cannot be honestly closed by code inspection alone.
+- The PR description records 305 passing tests across Python 3.11/3.12/3.13, 89% core branch coverage against an 85% gate, and successful dependency audit/compilation and CodeQL on the exact current head. These are CI-reported outcomes, not tests rerun locally in this session.
+- No merge, deployment, external communication, data ingestion, or licensing assertion was made.
+
+### Next-run instructions
+1. Recheck main, PR #92 head SHA, open PR inventory, compare counts, and exact-head Tests/CodeQL before changing anything.
+2. Obtain a real hosted PDF generated from clearly synthetic Arabic and mixed Arabic/English content. Inspect rendered pages for glyph shaping, RTL order, table alignment, clipping, font substitution, page breaks, and clickable safe URLs; record screenshots or a reviewer checklist without exposing customer data.
+3. If hosted QA finds a defect, reproduce it in a deterministic unit/integration test, fix it on the PR branch, and require fresh CI for the resulting exact head.
+4. If visual QA cannot be performed because hosted app access or a generated report is unavailable, keep PR #92 draft and unmerged; record the precise missing artifact/access rather than weakening the release gate.
+5. After release gate completion, review all PR changes and exact-head CI, then compare again and verify head SHA immediately before any authorized merge. Confirm fresh CI on main afterward.
