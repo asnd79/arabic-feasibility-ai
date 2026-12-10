@@ -191,3 +191,33 @@
 5. Avoid repeating the already reviewed financing/CFADS, DSCR, project persistence, and evidence-provenance work unless a new reproducible defect is found.
 
 No merge, deployment, external communication, payment, data ingestion, or licensing assertion was made in this session.
+
+
+
+## Midday continuation — 2026-12-10
+
+### Live state and CI verification
+- Rechecked repository metadata, default branch, main ref, active branch ref, open PR inventory, PR #92 metadata, hosted PDF QA checklist, and the latest handoff before this run.
+- Repository remains public with default branch `main`; current main SHA: `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`.
+- PR #92 remains open, draft, mergeable, and unmerged. Current branch: `feature/evidence-provenance-main-sync-20261208`; exact head at audit: `bcfba739c158a1d42c505b908f601adbc4cc46d2`; base SHA unchanged. The live PR metadata reports 55 commits ahead; branch ref was independently checked against the same head SHA.
+- Exact-head push workflows for `bcfba739c158a1d42c505b908f601adbc4cc46d2`: Tests run #993 and CodeQL run #550 both completed successfully. This confirms those two workflows on the exact head, not hosted visual PDF correctness.
+- Open PR inventory returned PR #92 as the active open PR. The previously closed PR #91 remains closed and was not reopened.
+
+### Technical review performed
+- Re-read `core/reporting.py`, `tests/test_reporting.py`, `requirements.txt`, `docs/ARABIC_PDF_HOSTED_QA.md`, and the app's report-generation call sites at the current PR branch.
+- Confirmed existing automated coverage for: safe clickable HTTP(S) evidence URLs and rejection of unsafe schemes; Excel formula-injection protection including Unicode whitespace; Arabic dependency/font failure handling; Arabic text detection inside English reports; PDF generation and multi-page schedules; Excel RTL worksheet metadata; evidence provenance and licensing-status export; and financial interpretation input validation.
+- No new deterministic defect was established by this read-only review. No speculative source or financial-model changes were made merely to increase commit count.
+- No tests were executed locally in this run. CI results above are GitHub-reported exact-head workflow outcomes.
+
+### Release blocker and access limitation
+- Re-read the hosted QA procedure. It requires an actual synthetic-data PDF generated from the deployed Streamlit app and inspection in a PDF reader for Arabic shaping, bidi ordering, mixed Arabic/Latin strings, digit rendering, table wrapping, clipping, pagination, embedded DejaVu Sans, and English layout.
+- Attempted to use the connected browser context, but the browser service returned: `Browser access requires the originating browser context. Open ChatGPT in the browser with the connected extension and try again.`
+- Consequently, no hosted PDF was generated, downloaded, opened, or visually inspected. The visual QA gate remains **not completed**. Do not infer it from CI or source inspection.
+- PR #92 remains draft and unmerged. No deployment, external communication, payment, live-data ingestion, or licensing claim was made.
+
+### Next-run handoff
+1. Recheck current PR #92 head/base refs and exact-head CI; the SHA above is historical after any subsequent push.
+2. Complete hosted PDF QA with the connected browser context or an actual generated synthetic-data PDF supplied through an accessible route. Record actual pass/fail observations; do not mark complete without opening the file in a PDF reader.
+3. If QA reveals a reproducible rendering defect, add a deterministic regression test, fix on the PR branch, and require fresh Tests and CodeQL on the resulting exact head.
+4. If visual access remains unavailable, keep PR #92 draft and unmerged and preserve this exact blocker.
+5. After the release gate is closed, perform a full PR diff review and recheck comparison/head SHA immediately before any merge; verify fresh CI on main afterward.
