@@ -37,22 +37,22 @@ class TestProbabilityWeightedRiskAnalysis(unittest.TestCase):
 
     def test_large_finite_npvs_do_not_overflow_dispersion_calculation(self):
         scenarios = [
-            {"name": "positive", "probability": 0.5, "cash_flows": [1e308, 0]},
+            {"name": "positive", "probability": 0.5, "cash_flows": [-1e307, 1e308]},
             {"name": "negative", "probability": 0.5, "cash_flows": [-1e308, 0]},
         ]
         result = analyze_probability_weighted_scenarios(scenarios, 0.0)
-        self.assertEqual(result["expected_npv"], 0.0)
-        self.assertTrue(math.isclose(result["npv_standard_deviation"], 1e308, rel_tol=1e-12))
+        self.assertTrue(math.isclose(result["expected_npv"], -5e306, rel_tol=1e-12))
+        self.assertTrue(math.isclose(result["npv_standard_deviation"], 9.5e307, rel_tol=1e-12))
 
     def test_extreme_opposite_sign_npvs_keep_finite_weighted_dispersion(self):
         scenarios = [
-            {"name": "positive", "probability": 0.1, "cash_flows": [1e308, 0]},
+            {"name": "positive", "probability": 0.1, "cash_flows": [-1e307, 1e308]},
             {"name": "negative", "probability": 0.9, "cash_flows": [-1e308, 0]},
         ]
         result = analyze_probability_weighted_scenarios(scenarios, 0.0)
         self.assertTrue(math.isfinite(result["npv_standard_deviation"]))
-        self.assertTrue(math.isclose(result["expected_npv"], -8e307, rel_tol=1e-12))
-        self.assertTrue(math.isclose(result["npv_standard_deviation"], 6e307, rel_tol=1e-12))
+        self.assertTrue(math.isclose(result["expected_npv"], -8.1e307, rel_tol=1e-12))
+        self.assertTrue(math.isclose(result["npv_standard_deviation"], 5.7e307, rel_tol=1e-12))
 
     def test_rejects_probabilities_that_do_not_sum_to_one(self):
         invalid = [
@@ -98,6 +98,43 @@ class TestProbabilityWeightedRiskAnalysis(unittest.TestCase):
         for scenarios in cases:
             with self.subTest(scenarios=scenarios), self.assertRaises(ValueError):
                 analyze_probability_weighted_scenarios(scenarios, 0.1)
+
+
+    def test_tolerance_normalizes_probabilities_without_losing_entered_values(self):
+        scenarios = [
+            {"name": "base", "probability": 0.5, "cash_flows": [-100, 200]},
+            {"name": "upside", "probability": 0.5000000005, "cash_flows": [-100, 200]},
+        ]
+        result = analyze_probability_weighted_scenarios(scenarios, 0.0)
+
+        self.assertAlmostEqual(result["probability_total"], 1.0000000005)
+        self.assertAlmostEqual(sum(item["probability"] for item in result["scenarios"]), 1.0)
+        self.assertEqual(
+            [item["entered_probability"] for item in result["scenarios"]],
+            [0.5, 0.5000000005],
+        )
+        self.assertAlmostEqual(result["expected_npv"], 100.0)
+
+    def test_scenarios_require_a_negative_initial_investment(self):
+        invalid_flows = ([0, 100], [100, 200])
+        for flows in invalid_flows:
+            scenarios = [
+                {"name": "invalid", "probability": 0.5, "cash_flows": list(flows)},
+                {"name": "valid", "probability": 0.5, "cash_flows": [-100, 200]},
+            ]
+            with self.subTest(initial_cash_flow=flows[0]), self.assertRaisesRegex(
+                ValueError, "negative initial investment"
+            ):
+                analyze_probability_weighted_scenarios(scenarios, 0.0)
+
+    def test_scenario_horizon_is_bounded_to_one_hundred_operating_years(self):
+        too_long = [-100] + [1] * 101
+        scenarios = [
+            {"name": "long", "probability": 0.5, "cash_flows": too_long},
+            {"name": "base", "probability": 0.5, "cash_flows": too_long},
+        ]
+        with self.assertRaisesRegex(ValueError, "1 to 100 future periods"):
+            analyze_probability_weighted_scenarios(scenarios, 0.0)
 
     def test_rejects_invalid_scenario_collections_and_tolerance(self):
         for scenarios in ([], [self.scenarios[0]], "not a list", [*self.scenarios] * 17):
