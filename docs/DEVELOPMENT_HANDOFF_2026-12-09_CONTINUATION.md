@@ -158,3 +158,36 @@
 3. If hosted browser/report access remains unavailable, document the precise access limitation and keep the PR draft.
 4. Once visual QA passes, perform a full PR diff review, confirm exact-head CI, verify head/base SHA immediately before merge, then confirm fresh CI on main.
 5. Do not duplicate the financial-engine, DSCR, evidence provenance, or customer-journey work already present in this PR without a newly reproduced defect.
+
+
+## Morning continuation — 2026-12-10 (live audit and release-gate verification)
+
+### Live repository audit
+- Repository metadata confirms public repository `asnd79/arabic-feasibility-ai`, default branch `main`, and admin/maintain/push permissions for the connected account.
+- Open PR inventory: PR #92 only. It remains open, draft, mergeable, and unmerged.
+- PR head: `bcfba739c158a1d42c505b908f601adbc4cc46d2`; base/main: `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`.
+- Fresh comparison: 55 commits ahead, 0 behind. No new commits were found on main; latest main commit remains `ff57f3d`.
+
+### Exact-head CI verification
+- Push Tests run #993: success on Python 3.11, 3.12, and 3.13. Each matrix job completed dependency audit, Python compilation, unit tests, and core branch coverage reporting.
+- Push CodeQL run #550: success; analysis job and all steps completed.
+- PR Tests run #994: success on Python 3.11, 3.12, and 3.13; all matrix steps completed.
+- PR CodeQL run #551: success; analysis job and all steps completed.
+- These four runs are tied to the exact PR head above. Main's latest observed push runs remain Tests #774 and CodeQL #452, both successful; no main code change was made.
+
+### Engineering review and unresolved gate
+- Re-read the hosted PDF QA checklist, financial-model assumptions, financing model and tests, project import/export implementation, and project schema.
+- Confirmed the financing view passes operating CFADS derived from NOPAT + depreciation − change in working capital, excluding salvage proceeds and final working-capital release; post-project debt service is represented with zero project CFADS rather than omitted.
+- Confirmed project JSON import/export remains bounded, allow-listed, rejects duplicate keys, and accepts schema versions 1 and 2 with migration defaults. No compatibility regression was identified in this read-only review.
+- The hosted PDF checklist requires an actual synthetic Arabic/English report opened in a PDF reader and visual checks of glyph shaping, bidi order, mixed-script labels, digits, wrapping, clipping, page breaks, embedded font, and English layout.
+- Attempted to use the connected browser tab context, but browser access failed because the originating browser context was unavailable. No hosted PDF was generated or visually inspected. This remains a release blocker; do not mark it passed from CI.
+- Source registry remains discovery metadata only. Dataset endpoint access and commercial reuse rights remain unverified; do not ingest or redistribute based on the catalogue alone.
+
+### Decisions and next run
+1. Keep PR #92 draft and unmerged; do not weaken the hosted PDF visual QA gate.
+2. Obtain browser access in the originating connected browser context or another authorized test route, generate a synthetic-data PDF from the deployed Streamlit app, and record actual visual outcomes.
+3. If visual QA reveals a defect, reproduce it in a deterministic test, fix it on the PR branch, and require fresh CI on the resulting exact head.
+4. After hosted QA passes, perform a full diff review and exact-head check; immediately before merge, verify head/base SHAs and all required checks, then verify fresh CI on main.
+5. Avoid repeating the already reviewed financing/CFADS, DSCR, project persistence, and evidence-provenance work unless a new reproducible defect is found.
+
+No merge, deployment, external communication, payment, data ingestion, or licensing assertion was made in this session.
