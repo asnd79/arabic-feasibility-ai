@@ -58,8 +58,8 @@ def analyze_probability_weighted_scenarios(scenarios, discount_rate, tolerance=1
             raise ValueError(f"scenarios[{index}].probability must be between 0 and 1")
 
         cash_flows = scenario["cash_flows"]
-        if not isinstance(cash_flows, (list, tuple)) or len(cash_flows) < 2:
-            raise ValueError(f"scenarios[{index}].cash_flows must contain period zero and at least one future period")
+        if not isinstance(cash_flows, (list, tuple)) or not 2 <= len(cash_flows) <= 101:
+            raise ValueError(f"scenarios[{index}].cash_flows must contain period zero and 1 to 100 future periods")
         if period_count is None:
             period_count = len(cash_flows)
         elif len(cash_flows) != period_count:
@@ -69,11 +69,15 @@ def analyze_probability_weighted_scenarios(scenarios, discount_rate, tolerance=1
             _finite_number(f"scenarios[{index}].cash_flows[{period}]", flow)
             for period, flow in enumerate(cash_flows)
         ]
+        if normalized_flows[0] >= 0:
+            raise ValueError(
+                f"scenarios[{index}].cash_flows[0] must be a negative initial investment"
+            )
         npv = calculate_npv(normalized_flows, rate)
         probabilities.append(probability)
-        expected_terms.append(probability * npv)
         scenario_results.append({
             "name": name,
+            "entered_probability": probability,
             "probability": probability,
             "npv": npv,
         })
@@ -81,6 +85,13 @@ def analyze_probability_weighted_scenarios(scenarios, discount_rate, tolerance=1
     probability_total = fsum(probabilities)
     if abs(probability_total - 1.0) > tol:
         raise ValueError("Scenario probabilities must sum to 1 within the configured tolerance")
+
+    # The tolerance accepts floating-point representation noise only. Normalize
+    # accepted inputs so expected values and downside probabilities still use
+    # a mathematically valid probability distribution summing to exactly one.
+    for result in scenario_results:
+        result["probability"] = result["entered_probability"] / probability_total
+        expected_terms.append(result["probability"] * result["npv"])
 
     try:
         expected_npv = fsum(expected_terms)
