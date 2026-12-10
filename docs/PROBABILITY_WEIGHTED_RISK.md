@@ -8,11 +8,17 @@ using the shared, validated NPV calculation.
 Each scenario contains:
 - A unique, non-empty name.
 - A probability between 0 and 1.
-- A cash-flow series beginning at period zero (normally the initial investment)
-  and containing the same number of periods as every other scenario.
+- A cash-flow series beginning with a strictly negative initial investment,
+  followed by 1 to 100 operating-year cash flows. All scenarios must use the
+  same number of periods.
 
 Scenario probabilities must sum to 1 within a configurable numeric tolerance.
-The discount rate must be greater than -100%.
+When the total differs from 1 only within that tolerance, the engine normalizes
+the accepted weights before calculating expected NPV, dispersion, and downside
+probability. Each result preserves both the original `entered_probability`
+and the normalized `probability` used in the calculations. The reported
+`probability_total` remains the sum of the originally entered weights for
+auditability. The discount rate must be greater than -100%.
 
 ## Outputs
 
