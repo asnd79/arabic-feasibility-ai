@@ -118,9 +118,13 @@ def validate_evidence_record(record):
     confidence = record.get("confidence")
     if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
         raise ValueError("confidence must be a number between 0 and 1.")
-    if not math.isfinite(float(confidence)) or not 0 <= confidence <= 1:
+    try:
+        confidence = float(confidence)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("confidence must be a number between 0 and 1.") from exc
+    if not math.isfinite(confidence) or not 0 <= confidence <= 1:
         raise ValueError("confidence must be a number between 0 and 1.")
-    normalized["confidence"] = float(confidence)
+    normalized["confidence"] = confidence
 
     for field in ("methodology", "notes"):
         if field in record and record[field] is not None:
