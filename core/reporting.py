@@ -35,6 +35,12 @@ def _display(value, currency):
     return str(value)
 
 
+def _pdf_table_row(cells, is_ar):
+    """Place the first logical field at the right edge of Arabic PDF tables."""
+    values = list(cells)
+    return list(reversed(values)) if is_ar else values
+
+
 def _excel_safe(value):
     """Prevent untrusted text from being interpreted as an Excel formula."""
     if isinstance(value, str):
@@ -509,18 +515,20 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         textColor=colors.HexColor("#526579"), spaceAfter=18,
     )
     cover_rows = [
-        [para("اسم المشروع" if is_ar else "Project", body_style), para(project_name, body_style)],
-        [para("العملة" if is_ar else "Currency", body_style), para(currency, body_style)],
-        [para("تاريخ الإصدار" if is_ar else "Issue date", body_style), para(generated_at, body_style)],
-        [para("حالة الوثيقة" if is_ar else "Document status", body_style), para(metadata.get("document_status", "مسودة أولية" if is_ar else "Preliminary draft"), body_style)],
-        [para("إصدار التقرير" if is_ar else "Report version", body_style), para(metadata.get("report_version", "1.0"), body_style)],
+        _pdf_table_row([para("اسم المشروع" if is_ar else "Project", body_style), para(project_name, body_style)], is_ar),
+        _pdf_table_row([para("العملة" if is_ar else "Currency", body_style), para(currency, body_style)], is_ar),
+        _pdf_table_row([para("تاريخ الإصدار" if is_ar else "Issue date", body_style), para(generated_at, body_style)], is_ar),
+        _pdf_table_row([para("حالة الوثيقة" if is_ar else "Document status", body_style), para(metadata.get("document_status", "مسودة أولية" if is_ar else "Preliminary draft"), body_style)], is_ar),
+        _pdf_table_row([para("إصدار التقرير" if is_ar else "Report version", body_style), para(metadata.get("report_version", "1.0"), body_style)], is_ar),
     ]
     for key, value in metadata.items():
         if key not in {"document_status", "report_version"}:
-            cover_rows.append([para(key, body_style), para(value, body_style)])
-    cover_table = Table(cover_rows, colWidths=[48 * mm, 122 * mm], hAlign="RIGHT" if is_ar else "LEFT")
+            cover_rows.append(_pdf_table_row([para(key, body_style), para(value, body_style)], is_ar))
+    cover_widths = [122 * mm, 48 * mm] if is_ar else [48 * mm, 122 * mm]
+    cover_table = Table(cover_rows, colWidths=cover_widths, hAlign="RIGHT" if is_ar else "LEFT")
+    label_column = 1 if is_ar else 0
     cover_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EAF0F6")),
+        ("BACKGROUND", (label_column, 0), (label_column, -1), colors.HexColor("#EAF0F6")),
         ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#C7D3DF")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING", (0, 0), (-1, -1), 9),
@@ -545,12 +553,15 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         Spacer(1, 8),
         para("ملخص المؤشرات المالية" if is_ar else "Financial indicators", heading_style),
     ]
-    summary_data = [[
+    summary_data = [_pdf_table_row([
         para("المؤشر" if is_ar else "Metric"),
         para("القيمة" if is_ar else "Value"),
-    ]]
+    ], is_ar)]
     for label, value in summary.items():
-        summary_data.append([para(label), para(_display(value, currency) if isinstance(value, (int, float)) and not isinstance(value, bool) else value)])
+        summary_data.append(_pdf_table_row([
+            para(label),
+            para(_display(value, currency) if isinstance(value, (int, float)) and not isinstance(value, bool) else value),
+        ], is_ar))
     summary_table = Table(summary_data, colWidths=[85 * mm, 85 * mm], repeatRows=1)
     summary_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17365D")),
@@ -569,6 +580,8 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
             return
         story.append(para(title, heading_style))
         keys = list(rows[0].keys())
+        if is_ar:
+            keys.reverse()
         data = [[para(key) for key in keys]]
         for row in rows:
             data.append([
