@@ -430,6 +430,11 @@ with tabs[4]:
             "رأس المال العامل كنسبة من الإيرادات (%)" if is_ar else "Working capital as % of revenue",
             min_value=0.0, max_value=100.0, value=10.0, step=1.0, key="adv_wc",
         )
+        adv_maintenance_capex = st.number_input(
+            "الإنفاق الرأسمالي السنوي للصيانة (قيمة ثابتة لكل سنة)" if is_ar else "Annual maintenance capital expenditure (same amount each year)",
+            min_value=0.0, value=0.0, step=500.0, key="adv_maintenance_capex",
+            help="يُستخدم لتقدير CFADS وDSCR فقط، ولا يخصم مرة أخرى من التدفق النقدي الحر للمشروع." if is_ar else "Used in CFADS and DSCR only; it is not deducted again from project free cash flow.",
+        )
 
     adv_loan, adv_rate, adv_term = st.columns(3)
     with adv_loan:
@@ -556,7 +561,10 @@ with tabs[4]:
                 annual_interest_rate=loan_rate_pct / 100,
                 loan_term_years=int(loan_term),
                 discount_rate=discount_rate,
-                cfads_cash_flows=derive_operating_cfads(advanced_result["annual_rows"]),
+                cfads_cash_flows=derive_operating_cfads([
+                    {**row, "maintenance_capex": adv_maintenance_capex}
+                    for row in advanced_result["annual_rows"]
+                ]),
             )
             loan_rows = financing_result["loan_schedule"]
             st.markdown("**تحليل التمويل وعائد المستثمر**" if is_ar else "**Financing and equity-return analysis**")
