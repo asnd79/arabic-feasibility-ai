@@ -145,8 +145,10 @@ def validate_evidence_record(record):
             raise ValueError("source_url must contain a valid port.") from exc
         normalized["source_url"] = source_url
         normalized["publisher"] = _required_text(record, "publisher")
-        _iso_date(record.get("publication_date"), "publication_date")
-        _iso_datetime(record.get("retrieved_at"), "retrieved_at")
+        published = _iso_date(record.get("publication_date"), "publication_date")
+        retrieved = _iso_datetime(record.get("retrieved_at"), "retrieved_at")
+        if published > retrieved.date():
+            raise ValueError("publication_date cannot be later than the retrieval date.")
         update_frequency = _required_text(record, "update_frequency")
         normalized["update_frequency"] = update_frequency
         license_status = _required_text(record, "license_status")
@@ -218,11 +220,6 @@ def freshness_status(record, as_of=None, max_age_days=365):
     published = _iso_date(normalized["publication_date"], "publication_date")
     if published > as_of:
         raise ValueError("publication_date cannot be in the future relative to as_of.")
-    # A source cannot have been retrieved before its stated publication date.
-    # Reject contradictory provenance rather than allowing it into readiness
-    # scoring as apparently current evidence.
-    if published > retrieved:
-        raise ValueError("publication_date cannot be later than the retrieval date.")
     # Retrieval is an audit timestamp, not evidence of dataset recency. A
     # stale publication does not become current merely because it was
     # downloaded again today.
