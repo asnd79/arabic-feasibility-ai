@@ -168,7 +168,7 @@ def build_financial_interpretation_rows(
             {"المؤشر": "قراءة صافي القيمة الحالية", "التفسير": npv_reading, "حدود التفسير": npv_limit},
             {"المؤشر": "قراءة معدل العائد الداخلي", "التفسير": irr_reading, "حدود التفسير": "يقارن بالمعدل المدخل؛ وقد تكون IRR غير فريدة في التدفقات غير التقليدية."},
             {"المؤشر": "فترة الاسترداد", "التفسير": payback_reading, "حدود التفسير": "فترة استرداد بسيطة غير مخصومة ولا تقيس القيمة بعد الاسترداد."},
-            {"المؤشر": "تغطية خدمة الدين", "التفسير": dscr_reading, "حدود التفسير": "تفسير إرشادي يعتمد على تعريف التدفق وخدمة الدين المستخدمين في النموذج."},
+            {"المؤشر": "تغطية خدمة الدين", "التفسير": dscr_reading, "حدود التفسير": "مؤشر إرشادي لا يمثل شهادة تمويل أو موافقة مقرض. يعتمد على تعريف CFADS وخدمة الدين والضرائب والإنفاق الرأسمالي للصيانة؛ وقد تختلف التعريفات والعهود ومتطلبات الاحتياطي لدى الممول."},
         ]
     else:
         npv_reading = (
@@ -202,7 +202,7 @@ def build_financial_interpretation_rows(
             {"Indicator": "NPV interpretation", "Interpretation": npv_reading, "Interpretation boundary": npv_limit},
             {"Indicator": "IRR interpretation", "Interpretation": irr_reading, "Interpretation boundary": "Compared with the entered hurdle rate; IRR may be non-unique for non-conventional cash flows."},
             {"Indicator": "Payback", "Interpretation": payback_reading, "Interpretation boundary": "Simple, undiscounted payback; it does not measure value created after recovery."},
-            {"Indicator": "Debt service coverage", "Interpretation": dscr_reading, "Interpretation boundary": "Indicative and dependent on the cash-flow and debt-service definitions used."},
+            {"Indicator": "Debt service coverage", "Interpretation": dscr_reading, "Interpretation boundary": "Indicative only; not a lending certification or lender approval. It depends on CFADS, debt-service, tax, and maintenance-capex definitions, which may differ from lender covenants and reserve requirements."},
         ]
     return rows
 
