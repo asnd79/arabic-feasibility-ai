@@ -6,10 +6,15 @@ from unittest.mock import patch
 
 from openpyxl import load_workbook
 
-from core.reporting import _display, build_evidence_register_rows, build_excel_report, build_pdf_report, _shape_arabic_text, _is_safe_http_url
+from core.reporting import _display, _pdf_table_row, build_evidence_register_rows, build_excel_report, build_pdf_report, _shape_arabic_text, _is_safe_http_url
 
 
 class TestReportExports(unittest.TestCase):
+    def test_pdf_table_columns_follow_reading_direction(self):
+        logical_columns = ["Metric", "Value", "Unit"]
+        self.assertEqual(_pdf_table_row(logical_columns, is_ar=True), ["Unit", "Value", "Metric"])
+        self.assertEqual(_pdf_table_row(logical_columns, is_ar=False), logical_columns)
+
     def test_boolean_values_are_not_formatted_as_currency(self):
         self.assertEqual(_display(True, "USD"), "True")
         self.assertEqual(_display(False, "EGP"), "False")
