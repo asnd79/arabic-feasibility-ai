@@ -220,6 +220,34 @@ class TestFinancingModel(unittest.TestCase):
         ]
         self.assertEqual(derive_operating_cfads(rows), [110, 145])
 
+    def test_derive_operating_cfads_deducts_maintenance_capex(self):
+        rows = [
+            {
+                "nopat": 100,
+                "depreciation": 20,
+                "change_in_working_capital": 10,
+                "maintenance_capex": 25,
+            },
+            {
+                "nopat": 120,
+                "depreciation": 20,
+                "change_in_working_capital": -5,
+                "maintenance_capex": 40,
+            },
+        ]
+        self.assertEqual(derive_operating_cfads(rows), [85, 105])
+
+    def test_derive_operating_cfads_rejects_invalid_maintenance_capex(self):
+        for value in (-1, True, float("nan"), float("inf"), "25"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    derive_operating_cfads([{
+                        "nopat": 100,
+                        "depreciation": 20,
+                        "change_in_working_capital": 10,
+                        "maintenance_capex": value,
+                    }])
+
     def test_derive_operating_cfads_rejects_missing_or_invalid_operating_data(self):
         invalid_rows = (
             [],
