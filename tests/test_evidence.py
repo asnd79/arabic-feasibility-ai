@@ -152,6 +152,9 @@ class TestEvidenceProvenance(unittest.TestCase):
     def test_future_publication_date_is_rejected(self):
         record = self.sourced_record()
         record["publication_date"] = "2026-02-11"
+        # Retrieval must follow publication; the as_of date intentionally
+        # remains earlier so freshness validation catches the future date.
+        record["retrieved_at"] = "2026-02-12T10:30:00Z"
         with self.assertRaisesRegex(ValueError, "publication_date cannot be in the future"):
             freshness_status(record, as_of=date(2026, 2, 10))
 
