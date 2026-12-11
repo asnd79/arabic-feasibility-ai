@@ -29,8 +29,11 @@ class TestReportExports(unittest.TestCase):
         self.assertEqual(len(positive), 4)
         self.assertIn("exceeds initial investment", positive[0]["Interpretation"])
         self.assertIn("below 1.00x", positive[3]["Interpretation"])
+        self.assertIn("not a lending certification", positive[3]["Interpretation boundary"])
         negative = build_financial_interpretation_rows(-500, 0.15, is_ar=True)
         self.assertIn("لا تغطي", negative[0]["التفسير"])
+        arabic_dscr = build_financial_interpretation_rows(100, 0.1, minimum_dscr=0.9, is_ar=True)
+        self.assertIn("شهادة تمويل", arabic_dscr[3]["حدود التفسير"])
         with self.assertRaises(ValueError):
             build_financial_interpretation_rows(float("nan"), 0.1)
         with self.assertRaises(ValueError):
