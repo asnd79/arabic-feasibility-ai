@@ -1,43 +1,46 @@
-# Development handoff — 2026-12-11 afternoon
+# Development handoff — 2026-12-11 evening
 
 ## Governing principle
 «كل يوم يجب أن يصبح Arabic Feasibility AI أفضل تقنياً، وأكثر موثوقية بالبيانات، وأقرب إلى عميل يدفع أكثر مقابل استخدامه.»
 
-## Live state verified before this run
+## Live repository state revalidated
 - Repository: `asnd79/arabic-feasibility-ai`; default branch: `main`.
-- `main`: `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`.
-- PR [#92](https://github.com/asnd79/arabic-feasibility-ai/pull/92): open, draft, unmerged; base is `main`; current head `ca0c9a28c82ab8b94600d7807ff40547c845347b`.
-- Live comparison: 63 commits ahead, 0 behind; 40 changed files.
-- No other open PR was returned by the repository-scoped open-PR search.
-- Current PR head is newer than the morning handoff's recorded head `608b31a...`; the PR description's embedded state/CI section is therefore stale and must be refreshed before release review.
+- `main`: `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f` (unchanged).
+- PR [#92](https://github.com/asnd79/arabic-feasibility-ai/pull/92): open, draft, unmerged; base `main`; head at start of this run: `bbf7fe58ab9c65ed52dd7ec89b1deec9f04b38df`.
+- Fresh compare at start of run: 64 commits ahead, 0 behind; 41 changed files.
+- Repository-scoped open PR list returned only PR #92.
+- PR #92 includes evidence provenance, source registry/catalog, decision readiness, risk/scenario analysis, project persistence, financing transparency, reporting changes, and expanded tests. Full-diff review remains a release gate; change volume is not itself evidence of correctness.
 
-## Work completed in this session
-- Re-read the morning handoff from the PR branch and reviewed the live PR metadata and full diff.
-- Rechecked the financial financing implementation and its tests, including explicit CFADS, legacy fallback labeling, post-project debt service, zero-debt behavior, negative CFADS, numeric overflow guards, and separate project/equity cash flows.
-- Confirmed that the existing financing code already has regression coverage for these boundaries. No additional reproducible calculation defect was established from the inspected code; no speculative financial-model change was made.
-- Re-read the financial-model assumptions documentation, including the DSCR/CFADS limitations and lender-specific caveats.
-- Reviewed the current PR tree and confirmed the hosted PDF QA procedure exists at `docs/ARABIC_PDF_HOSTED_QA.md`.
+## Verified CI for exact starting head
+GitHub Actions records queried by repository:
+- Tests [run #48763211832](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48763211832): completed, success, head `bbf7fe58ab9c65ed52dd7ec89b1deec9f04b38df`.
+- CodeQL [run #48763212050](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48763212050): completed, success, same exact head.
+- Additional duplicate workflow runs #48763197621 (Tests) and #48763197612 (CodeQL) also completed successfully on the same SHA.
+- These are GitHub-hosted workflow results, not a claim that tests were run locally in this session.
 
-## Exact-head CI
-Queried GitHub Actions by the current PR head SHA `ca0c9a28c82ab8b94600d7807ff40547c845347b`:
-- Tests run [#48725780010](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48725780010): completed, conclusion `success`.
-- CodeQL run [#48725779998](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48725779998): completed, conclusion `success`.
-- Combined commit-status endpoint returned no legacy status entries; the workflow-run records above are the positive evidence for these two workflows.
-- These are CI results for the exact current PR head before this handoff-only commit. They do not validate the handoff commit that this file creates. New branch CI must run on the resulting head.
+## Work performed in this run
+- Revalidated repository metadata, default branch, open PR inventory, PR #92 head/base, recent main commits, and current compare.
+- Confirmed the current PR head is 64 commits ahead and 0 behind main; no merge was performed.
+- Confirmed both required CI workflows have successful results on the exact current PR head `bbf7fe58...`; this closes the earlier morning uncertainty about the handoff/code head's CI.
+- Re-read `docs/ARABIC_PDF_HOSTED_QA.md` and confirmed it requires an actual PDF from the deployed app, opened in a real reader, with checks for Arabic shaping, RTL/bidi, mixed scripts, digits, embedded DejaVu Sans, wrapping, clipping, pagination, and English layout.
+- Attempted to access the connected browser tabs, but this automation execution has no originating browser context. No hosted PDF was generated, downloaded, or visually inspected. The visual QA gate therefore remains NOT COMPLETED.
+- No speculative code change was made: without the hosted artifact and visual evidence, a PDF-layout patch would be guesswork.
 
-## Highest-priority unresolved release gate
-Hosted Arabic PDF visual QA remains NOT COMPLETED. No authorized browser session or actual hosted PDF artifact was available in this automation context, so no PDF was generated, downloaded, opened, or visually inspected. Do not mark RTL shaping, bidi order, mixed Arabic/English text, font embedding, table wrapping, clipping, pagination, or English layout as passed based on automated tests.
+## Data integrity and release safeguards
+- The source registry is discovery metadata only. Do not represent its entries as live-ingested, endpoint-tested, licensed for commercial reuse, or independently verified unless each condition is evidenced.
+- Keep published facts, source estimates, user inputs, model assumptions, and AI interpretations distinct.
+- Keep PR #92 draft and unmerged. Passing CI alone does not close hosted visual QA or full-diff review.
+- No deployment, external communication, payment, subscription, or contractual commitment occurred.
 
-## Release and safety boundary
-- Keep PR #92 draft and unmerged.
-- Do not deploy.
-- Do not infer live data ingestion, source verification, or commercial reuse rights from the source registry.
-- No external messages, payments, or contractual commitments were made.
-- Do not claim local test execution; this run relied on GitHub's exact-head workflow records.
-- Before any later merge: complete hosted PDF visual QA, review the full current diff, verify exact PR head and base SHAs immediately before merge, and verify fresh Tests and CodeQL on the resulting `main` SHA afterward.
+## Next execution — ordered
+1. Obtain an authorized browser session or an actual synthetic PDF artifact from the hosted Streamlit app; execute and record every checklist item, including the English control case.
+2. If a visual defect is observed, implement the smallest targeted fix and a regression test; rerun Tests and CodeQL on the exact resulting PR head.
+3. Perform a full security/correctness review of all 41 changed files, with special attention to financial formulas, evidence eligibility, URL handling, persistence compatibility, and report generation.
+4. Refresh PR #92's description with the live head and current CI evidence only after any new code/documentation commits settle.
+5. Before any merge, re-fetch and compare exact PR head/base SHAs and require all release gates. After a permitted merge, verify fresh CI on the resulting main SHA.
 
-## Next execution
-1. Recheck current PR head and its post-handoff CI.
-2. Complete the hosted PDF inspection when an authorized browser or a real hosted PDF artifact is available; record reader/environment and observed pass/fail for each checklist item.
-3. If visual QA reproduces a defect, implement the narrow fix with a regression test and require fresh exact-head CI.
-4. Refresh PR #92's embedded state and validation details before final review; its current body still records the earlier `608b31a...` head and must not be mistaken for current metadata.
+## Session evidence links
+- PR #92: https://github.com/asnd79/arabic-feasibility-ai/pull/92
+- Tests on exact head: https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48763211832
+- CodeQL on exact head: https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48763212050
+- Hosted PDF checklist: https://github.com/asnd79/arabic-feasibility-ai/blob/main/docs/ARABIC_PDF_HOSTED_QA.md
