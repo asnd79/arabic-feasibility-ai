@@ -33,6 +33,39 @@ class TestFinancingModel(unittest.TestCase):
         self.assertAlmostEqual(result["annual_rows"][0]["dscr"], 2.5)
         self.assertAlmostEqual(result["minimum_dscr"], 2.5)
         self.assertAlmostEqual(result["average_dscr"], 2.5)
+        self.assertAlmostEqual(result["aggregate_dscr"], 2.5)
+        self.assertEqual(result["average_dscr_method"], "arithmetic_mean_of_annual_ratios")
+
+    def test_aggregate_dscr_weights_periods_by_debt_service(self):
+        result = calculate_financing_metrics(
+            project_cash_flows=[-1000, 100, 900],
+            loan_principal=600,
+            annual_interest_rate=0.0,
+            loan_term_years=2,
+            cfads_cash_flows=[100, 900],
+        )
+        # Equal annual debt service of 300: average and aggregate coincide.
+        self.assertAlmostEqual(result["average_dscr"], 1000 / 600 / 1)
+        self.assertAlmostEqual(result["aggregate_dscr"], 1000 / 600)
+
+        # The current model uses level-payment amortization, so aggregate
+        # DSCR and the arithmetic mean coincide. Keep both explicit in the
+        # output so future variable debt schedules can distinguish them.
+        level_payment = calculate_financing_metrics(
+            project_cash_flows=[-1000, 100, 900],
+            loan_principal=600,
+            annual_interest_rate=0.10,
+            loan_term_years=2,
+            cfads_cash_flows=[100, 900],
+        )
+        annual = level_payment["annual_rows"]
+        expected_average = sum(row["dscr"] for row in annual) / len(annual)
+        expected_aggregate = sum(row["cfads"] for row in annual) / sum(
+            row["debt_service"] for row in annual
+        )
+        self.assertAlmostEqual(level_payment["average_dscr"], expected_average)
+        self.assertAlmostEqual(level_payment["aggregate_dscr"], expected_aggregate)
+        self.assertAlmostEqual(level_payment["average_dscr"], level_payment["aggregate_dscr"])
 
     def test_no_debt_has_no_dscr_and_equity_equals_project(self):
         result = calculate_financing_metrics(
@@ -186,6 +219,34 @@ class TestFinancingModel(unittest.TestCase):
             },
         ]
         self.assertEqual(derive_operating_cfads(rows), [110, 145])
+
+    def test_derive_operating_cfads_deducts_maintenance_capex(self):
+        rows = [
+            {
+                "nopat": 100,
+                "depreciation": 20,
+                "change_in_working_capital": 10,
+                "maintenance_capex": 25,
+            },
+            {
+                "nopat": 120,
+                "depreciation": 20,
+                "change_in_working_capital": -5,
+                "maintenance_capex": 40,
+            },
+        ]
+        self.assertEqual(derive_operating_cfads(rows), [85, 105])
+
+    def test_derive_operating_cfads_rejects_invalid_maintenance_capex(self):
+        for value in (-1, True, float("nan"), float("inf"), "25"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    derive_operating_cfads([{
+                        "nopat": 100,
+                        "depreciation": 20,
+                        "change_in_working_capital": 10,
+                        "maintenance_capex": value,
+                    }])
 
     def test_derive_operating_cfads_rejects_missing_or_invalid_operating_data(self):
         invalid_rows = (
