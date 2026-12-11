@@ -28,9 +28,11 @@ def derive_operating_cfads(annual_rows: Sequence[Dict[str, float]]) -> List[floa
     """Derive operating CFADS without terminal salvage or working-capital release.
 
     The annual model's NOPAT already reflects its simplified operating-tax
-    treatment. CFADS is therefore NOPAT + depreciation - the change in working
-    capital. Terminal asset-sale proceeds and terminal working-capital release
-    are deliberately not inputs to this calculation.
+    treatment. CFADS is NOPAT + depreciation - change in working capital -
+    maintenance capex. Maintenance capex is optional for backward
+    compatibility and defaults to zero; financing analyses should supply it
+    whenever a credible estimate is available. Terminal asset-sale proceeds
+    and terminal working-capital release are deliberately excluded.
     """
     if isinstance(annual_rows, (str, bytes)) or not isinstance(annual_rows, (list, tuple)):
         raise ValueError("annual_rows must be a list or tuple")
@@ -46,7 +48,14 @@ def derive_operating_cfads(annual_rows: Sequence[Dict[str, float]]) -> List[floa
             if field not in row:
                 raise ValueError(f"annual_rows[{year}] is missing {field}")
             _finite(f"annual_rows[{year}].{field}", row[field])
-        cfads = row["nopat"] + row["depreciation"] - row["change_in_working_capital"]
+        maintenance_capex = row.get("maintenance_capex", 0.0)
+        _finite(f"annual_rows[{year}].maintenance_capex", maintenance_capex)
+        if maintenance_capex < 0:
+            raise ValueError(f"annual_rows[{year}].maintenance_capex cannot be negative")
+        cfads = (
+            row["nopat"] + row["depreciation"]
+            - row["change_in_working_capital"] - maintenance_capex
+        )
         if not isfinite(cfads):
             raise ValueError(f"annual_rows[{year}] CFADS exceeds the supported numeric range")
         cfads_values.append(cfads)
