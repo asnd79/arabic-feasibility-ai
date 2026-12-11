@@ -104,8 +104,8 @@ class TestEvidenceProvenance(unittest.TestCase):
             validate_evidence_record(record)
 
     def test_rejects_invalid_confidence_and_boolean(self):
-        for confidence in (-0.1, 1.1, float("nan"), True):
-            with self.subTest(confidence=confidence):
+        for confidence in (-0.1, 1.1, float("nan"), True, 10 ** 10000):
+            with self.subTest(confidence_type=type(confidence).__name__):
                 record = self.sourced_record()
                 record["confidence"] = confidence
                 with self.assertRaises(ValueError):
