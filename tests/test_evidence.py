@@ -165,9 +165,10 @@ class TestEvidenceProvenance(unittest.TestCase):
         record = self.sourced_record()
         record["publication_date"] = "2026-02-03"
         record["retrieved_at"] = "2026-02-02T23:59:59Z"
-        with self.assertRaisesRegex(
-            ValueError, "publication_date cannot be later than the retrieval date"
-        ):
+        message = "publication_date cannot be later than the retrieval date"
+        with self.assertRaisesRegex(ValueError, message):
+            validate_evidence_record(record)
+        with self.assertRaisesRegex(ValueError, message):
             freshness_status(record, as_of=date(2026, 2, 10))
 
     def test_user_input_is_not_misrepresented_as_sourced(self):
