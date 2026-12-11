@@ -44,3 +44,12 @@ GitHub Actions records queried by repository:
 - Tests on exact head: https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48763211832
 - CodeQL on exact head: https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48763212050
 - Hosted PDF checklist: https://github.com/asnd79/arabic-feasibility-ai/blob/main/docs/ARABIC_PDF_HOSTED_QA.md
+
+## 2026-12-11 continuation — Arabic PDF table direction
+
+- Latest verified branch head: `cd67bbdbe565aa99a1851d82dcdfd0dc9e95008d`.
+- Corrected Arabic PDF table reading order for cover metadata, financial summary, and detailed data tables. English table order remains unchanged.
+- Added a regression test for the shared row-ordering helper in Arabic and English modes.
+- GitHub Actions checks for this exact head completed successfully: unit tests on Python 3.11, 3.12, and 3.13, plus CodeQL.
+- `main` remains unchanged at `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`; PR #92 remains open and draft.
+- Hosted PDF visual QA remains outstanding. Do not describe Arabic PDF output as visually approved until the deployed PDF is downloaded and inspected for shaping, bidi order, mixed-script content, wrapping, pagination, and embedded font behavior. The existing `docs/ARABIC_PDF_HOSTED_QA.md` checklist is the acceptance procedure.
