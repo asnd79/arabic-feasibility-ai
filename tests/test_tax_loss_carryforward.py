@@ -98,7 +98,7 @@ class TestTaxLossCarryforward(unittest.TestCase):
         self.assertEqual(rows[0]["tax"], 0.0)
         self.assertEqual(rows[0]["tax_loss_balance"], 50.0)
         self.assertEqual(rows[1]["tax"], 0.0)
-        self.assertEqual(rows[1]["tax_loss_used"], 0.0)
+        self.assertEqual(rows[1]["tax_loss_used"], 50.0)
         self.assertEqual(rows[1]["tax_loss_balance"], 0.0)
 
     def test_requires_boolean_flag(self):
