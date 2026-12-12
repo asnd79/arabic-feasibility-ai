@@ -70,6 +70,9 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 ```text
 .
 ├── app.py
+├── app_ui/
+│   ├── context.py
+│   └── *_tab.py        # one renderer per application tab
 ├── core/
 │   ├── advanced_model.py
 │   ├── agriculture_model.py

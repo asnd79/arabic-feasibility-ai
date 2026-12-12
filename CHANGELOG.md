@@ -34,6 +34,8 @@ Notable project changes are documented here. This file follows a lightweight Kee
 - Dropped end-of-life Python 3.10 after runtime dependency auditing identified 42 known Pillow advisories on that interpreter; supported interpreters resolve the patched Pillow 13.0.0 release.
 
 ### Improved
+- Split the 1,100-line `app.py` script into a small application shell plus one renderer module per tab in `app_ui/`; behavior is unchanged and verified by comparing the full sequence of interface calls before and after across eight input scenarios in both languages.
+- Fixed literal `\n` sequences that rendered as text in the architecture and financial-model documents.
 - Excel formula-injection protection now also neutralises text beginning with a tab or carriage return.
 - PDF reports render missing (`None`) cells as empty instead of the text "None".
 - The advanced Streamlit financing view now calculates and displays equity IRR and DSCR alongside the separate debt schedule, and includes equity/debt coverage rows in PDF and Excel reports.

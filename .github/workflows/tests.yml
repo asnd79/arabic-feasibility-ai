@@ -29,7 +29,7 @@ jobs:
       - name: Audit runtime and development dependencies
         run: pip-audit -r requirements-dev.txt --progress-spinner off
       - name: Compile Python files
-        run: python -m compileall -q app.py core tests
+        run: python -m compileall -q app.py app_ui core tests
       - name: Run unit tests with core branch coverage
         run: coverage run --branch --source=core -m unittest discover -s tests -v
       - name: Report core branch coverage
