@@ -9,7 +9,7 @@ Streamlit environment.
 
 1. Open the deployed application: https://arabic-feasibility-ai.streamlit.app/
 2. Select Arabic and enter only fictional test values.
-3. Open the advanced annual model and generate a PDF report.
+3. Open the advanced annual model and generate a PDF report. If PDF generation reports a missing-font or shaping-dependency error, treat the PDF check as failed; do not distribute a partially rendered Arabic report. Confirm the Excel download remains available.
 4. Open the downloaded PDF in a desktop PDF reader at 100% zoom.
 5. Confirm the following cases visually:
    - Arabic words use connected glyph forms, not isolated characters.

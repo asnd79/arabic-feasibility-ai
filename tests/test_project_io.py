@@ -13,6 +13,7 @@ class TestProjectProfiles(unittest.TestCase):
             "project_years": 7,
             "adv_growth": -2.5,
             "adv_cost_growth": 3.75,
+            "adv_maintenance_capex": 8750.0,
             "mfg_capacity": 25000.0,
             "mfg_utilization": 82.5,
             "mcf_months": 24,
@@ -27,6 +28,117 @@ class TestProjectProfiles(unittest.TestCase):
         for key, value in source.items():
             self.assertEqual(restored[key], value)
         self.assertEqual(set(restored), set(PROJECT_FIELDS))
+
+    def test_year_specific_maintenance_capex_schedule_round_trip(self):
+        restored = import_project(export_project({
+            "adv_maintenance_capex": 500.0,
+            "adv_maintenance_schedule": "0, 2500, 7000",
+        }))
+        self.assertEqual(restored["adv_maintenance_schedule"], "0, 2500, 7000")
+        # Older saved profiles receive the empty optional schedule default.
+        payload = json.loads(export_project({}))
+        payload["project"].pop("adv_maintenance_schedule")
+        self.assertEqual(
+            import_project(json.dumps(payload).encode("utf-8"))["adv_maintenance_schedule"],
+            "",
+        )
+
+    def test_maintenance_capex_round_trip_and_validation(self):
+        restored = import_project(export_project({"adv_maintenance_capex": 8750.0}))
+        self.assertEqual(restored["adv_maintenance_capex"], 8750.0)
+        # Existing v2 profiles omit the newly optional field and retain its zero default.
+        payload = json.loads(export_project({}))
+        payload["project"].pop("adv_maintenance_capex")
+        legacy_v2 = import_project(json.dumps(payload).encode("utf-8"))
+        self.assertEqual(legacy_v2["adv_maintenance_capex"], 0.0)
+        for invalid in (-1, float("inf"), True, "100"):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    export_project({"adv_maintenance_capex": invalid})
+
+    def test_study_sections_and_evidence_round_trip(self):
+        evidence = {
+                "record_id": "SRC-1",
+                "claim": "Published market indicator",
+                "value": 12.5,
+                "unit": "percent",
+                "geography": "Egypt",
+                "evidence_type": "verified_observation",
+                "confidence": 0.9,
+                "source_url": "https://example.gov.eg/data",
+                "publisher": "Official Statistics Agency",
+                "publication_date": "2026-05-01",
+                "retrieved_at": "2026-05-02T10:00:00Z",
+                "update_frequency": "Annual",
+                "license_status": "terms_review_required"
+        }
+        sections = {
+                "market": {
+                        "responses": {
+                                "target_customers": "SME segment",
+                                "demand_size": "Bottom-up market estimate",
+                                "competitors": "Three local competitors",
+                                "pricing": "Surveyed price range",
+                                "channels": "Direct and distributors",
+                                "market_trends": "Seasonal demand"
+                        },
+                        "evidence_by_field": {
+                                "target_customers": [
+                                        "SRC-1"
+                                ]
+                        }
+                },
+                "technical": {
+                        "responses": {},
+                        "evidence_by_field": {}
+                },
+                "operational": {
+                        "responses": {},
+                        "evidence_by_field": {}
+                },
+                "legal": {
+                        "responses": {},
+                        "evidence_by_field": {}
+                }
+        }
+        source = {
+            "study_country_code": "EG",
+            "decision_evidence_json": json.dumps([evidence], ensure_ascii=False),
+            "study_sections_json": json.dumps(sections, ensure_ascii=False),
+        }
+        restored = import_project(export_project(source))
+        self.assertEqual(restored["study_country_code"], "EG")
+        self.assertEqual(json.loads(restored["decision_evidence_json"])[0]["record_id"], "SRC-1")
+        self.assertEqual(json.loads(restored["study_sections_json"])["market"]["responses"]["target_customers"], "SME segment")
+
+    def test_invalid_saved_study_evidence_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "decision_evidence_json"):
+            export_project({"decision_evidence_json": "{invalid"})
+
+    def test_project_profile_rejects_unsupported_country_code(self):
+        sections = {
+            "market": {
+                "responses": {"target_customers": "Test"},
+                "evidence_by_field": {"target_customers": ["MISSING"]},
+            }
+        }
+        with self.assertRaisesRegex(ValueError, "study_country_code"):
+            export_project({"study_country_code": "US", "study_sections_json": json.dumps(sections)})
+
+    def test_missing_evidence_links_are_preserved_as_review_warnings(self):
+        sections = {
+            "market": {
+                "responses": {"target_customers": "Test market segment"},
+                "evidence_by_field": {"target_customers": ["MISSING"]},
+            }
+        }
+        restored = import_project(export_project({
+            "study_sections_json": json.dumps(sections),
+        }))
+        self.assertEqual(
+            json.loads(restored["study_sections_json"])["market"]["evidence_by_field"]["target_customers"],
+            ["MISSING"],
+        )
 
     def test_multi_crop_inputs_round_trip_and_validate(self):
         import json

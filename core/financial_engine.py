@@ -1,4 +1,4 @@
-from math import exp, fsum, isfinite, log, log1p
+from math import exp, expm1, fsum, isfinite, log, log1p
 from typing import Optional
 
 
@@ -51,6 +51,48 @@ def _validated_cash_flows(cash_flows, name="cash_flows"):
     return cash_flows
 
 
+
+def _scaled_signed_cash_flow_sum(cash_flows, log_discount_factor: float):
+    """Return a cancellation-aware signed sum and its logarithmic scale.
+
+    Normalize by the largest absolute cash flow before applying discounting.
+    For terms close to one, split exp(delta) into 1 + expm1(delta) so fsum
+    retains small differences that would otherwise disappear when adding
+    nearly equal positive and negative present values.
+    """
+    max_abs = max((abs(float(value)) for value in cash_flows), default=0.0)
+    if max_abs == 0:
+        return 0.0, float("-inf")
+
+    log_max_abs = log(max_abs)
+    terms = []
+    for year, value in enumerate(cash_flows):
+        if value == 0:
+            continue
+        ratio = abs(float(value)) / max_abs
+        log_ratio = (
+            log(ratio)
+            if ratio > 0
+            else log(abs(float(value))) - log_max_abs
+        )
+        terms.append((
+            log_ratio - year * log_discount_factor,
+            1 if value > 0 else -1,
+        ))
+
+    scale = max(term_log for term_log, _ in terms)
+    parts = []
+    for term_log, sign in terms:
+        delta = term_log - scale
+        if delta >= -0.5:
+            # Keep the unit term and its small correction separate so
+            # compensated summation can preserve near-cancellation detail.
+            parts.extend((sign, sign * expm1(delta)))
+        else:
+            parts.append(sign * exp(delta))
+
+    return fsum(parts), log_max_abs + scale
+
 def calculate_npv(cash_flows: list, discount_rate: float):
     """Calculate NPV with log-scaled discounting to avoid power overflow."""
     cash_flows = _validated_cash_flows(cash_flows)
@@ -61,23 +103,16 @@ def calculate_npv(cash_flows: list, discount_rate: float):
         raise ValueError("Discount rate must be greater than -100%")
 
     log_discount_factor = log1p(discount_rate)
-    present_values = []
-    for year, cash_flow in enumerate(cash_flows):
-        if cash_flow == 0:
-            continue
-        log_present_value = log(abs(float(cash_flow))) - year * log_discount_factor
-        if log_present_value > log(float.fromhex("0x1.fffffffffffffp+1023")):
-            raise ValueError("NPV exceeds the supported numeric range")
-        try:
-            present_value = exp(log_present_value)
-        except OverflowError as exc:
-            raise ValueError("NPV exceeds the supported numeric range") from exc
-        present_values.append(present_value if cash_flow > 0 else -present_value)
+    scaled_sum, log_scale = _scaled_signed_cash_flow_sum(
+        cash_flows, log_discount_factor
+    )
+    if scaled_sum == 0:
+        return 0.0
 
-    try:
-        result = fsum(present_values)
-    except OverflowError as exc:
-        raise ValueError("NPV exceeds the supported numeric range") from exc
+    log_absolute_result = log_scale + log(abs(scaled_sum))
+    if log_absolute_result > log(float.fromhex("0x1.fffffffffffffp+1023")):
+        raise ValueError("NPV exceeds the supported numeric range")
+    result = (1.0 if scaled_sum > 0 else -1.0) * exp(log_absolute_result)
     _require_finite("NPV", result)
     return result
 
@@ -117,16 +152,9 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
         return None
 
     def npv_at_log_factor(log_factor):
-        # Evaluate the sign of NPV in log space. Scaling every term by the
-        # same positive factor preserves its roots while avoiding overflow
-        # for long-duration projects or cash flows with very different sizes.
-        terms = [
-            (log(abs(value)) - year * log_factor, 1 if value > 0 else -1)
-            for year, value in enumerate(cash_flows)
-            if value != 0
-        ]
-        scale = max(term_log for term_log, _ in terms)
-        return sum(sign * exp(term_log - scale) for term_log, sign in terms)
+        # Evaluate the sign of NPV using the same cancellation-aware scaling
+        # as calculate_npv, avoiding precision loss for near-equal terms.
+        return _scaled_signed_cash_flow_sum(cash_flows, log_factor)[0]
 
     # With exactly one cash-flow sign change, Descartes' rule guarantees
     # exactly one positive discount-factor root. Bracket it adaptively rather
@@ -175,14 +203,14 @@ def calculate_irr(cash_flows: list) -> Optional[float]:
             break
         f_mid = npv_at_log_factor(mid)
         if f_mid == 0:
-            return exp(mid) - 1.0
+            return expm1(mid)
         if (f_low < 0) != (f_mid < 0):
             high = mid
             f_high = f_mid
         else:
             low = mid
             f_low = f_mid
-    return exp((low + high) / 2.0) - 1.0
+    return expm1((low + high) / 2.0)
 
 
 def calculate_roi(annual_profit: float, initial_investment: float):

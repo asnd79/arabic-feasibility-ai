@@ -32,6 +32,71 @@ class TestFinancialEngine(unittest.TestCase):
         self.assertAlmostEqual(calculate_roi(30000, 100000), 30.0, places=12)
         self.assertAlmostEqual(calculate_break_even(15000, 80, 50), 500.0, places=12)
 
+    def test_npv_matches_independent_high_precision_decimal_reference(self):
+        from decimal import Decimal, localcontext
+
+        cases = [
+            ([-125000.0, 42000.0, 51000.0, 63000.0], 0.125),
+            ([2500.0, -900.0, -1100.0, -800.0], -0.15),
+            ([-1.0, 0.1, 0.2, 0.4, 0.8], 0.0),
+            ([-1e6, 0.0, 2.5e5, 4e5, 8e5], 1.25),
+        ]
+        with localcontext() as context:
+            context.prec = 50
+            for flows, rate in cases:
+                with self.subTest(flows=flows, rate=rate):
+                    decimal_rate = Decimal(str(rate))
+                    expected = sum(
+                        Decimal(str(flow)) / ((Decimal(1) + decimal_rate) ** period)
+                        for period, flow in enumerate(flows)
+                    )
+                    actual = calculate_npv(flows, rate)
+                    self.assertAlmostEqual(actual, float(expected), delta=max(1e-8, abs(float(expected)) * 1e-12))
+
+    def test_npv_scales_linearly_with_all_cash_flows(self):
+        flows = [-125000, 42000, 51000, 63000]
+        base = calculate_npv(flows, 0.125)
+        scaled = calculate_npv([flow * 1000 for flow in flows], 0.125)
+        self.assertAlmostEqual(scaled, base * 1000, places=6)
+
+    def test_npv_decreases_with_higher_discount_rate_for_positive_future_flows(self):
+        flows = [-1000, 400, 500, 600]
+        values = [calculate_npv(flows, rate) for rate in (0.0, 0.05, 0.10, 0.25, 1.0)]
+        self.assertTrue(all(
+            earlier > later for earlier, later in zip(values, values[1:])
+        ))
+
+    def test_irr_result_is_a_root_of_the_npv_function(self):
+        cases = [
+            [-1000, 250, 350, 450, 500],
+            [-50000, 10000, 15000, 20000, 25000],
+            [-100, 50, 60],
+            [-1000, 0, 0, 1331],
+        ]
+        for flows in cases:
+            with self.subTest(flows=flows):
+                irr = calculate_irr(flows)
+                self.assertIsNotNone(irr)
+                self.assertAlmostEqual(calculate_npv(flows, irr), 0.0, delta=1e-7 * max(abs(v) for v in flows))
+
+    def test_irr_uses_compensated_summation_for_near_cancelling_cash_flows(self):
+        # Ordinary summation loses the small positive year-1 cash flow here:
+        # -1e16 + 1 + 1e16 rounds to zero, falsely reporting a zero IRR.
+        flows = [-1e16, 1.0, 1e16]
+        irr = calculate_irr(flows)
+        self.assertIsNotNone(irr)
+        self.assertGreater(irr, 0.0)
+        self.assertAlmostEqual(irr, 5e-17, delta=1e-17)
+        self.assertAlmostEqual(calculate_npv(flows, irr), 0.0, delta=1e-12)
+
+    def test_irr_is_invariant_to_positive_cash_flow_scaling(self):
+        flows = [-1000, 300, 400, 500]
+        self.assertAlmostEqual(
+            calculate_irr(flows),
+            calculate_irr([flow * 1_000_000 for flow in flows]),
+            places=10,
+        )
+
     def test_golden_reference_npv_at_zero_discount_rate(self):
         self.assertAlmostEqual(calculate_npv([-1000, 250, 250, 500], 0.0), 0.0, places=10)
 

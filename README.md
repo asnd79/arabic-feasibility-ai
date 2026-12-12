@@ -15,7 +15,7 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - ROI, NPV, IRR and simple payback interpolated from cumulative cash flows / العائد على الاستثمار وصافي القيمة الحالية ومعدل العائد الداخلي وفترة الاسترداد البسيطة المحسوبة من التدفقات التراكمية
 - Annual cash-flow schedule and cumulative cash flow / جدول التدفقات النقدية والتدفق التراكمي
 - Break-even units using fixed cost, selling price and variable cost / نقطة التعادل بناءً على التكاليف الثابتة وسعر البيع والتكلفة المتغيرة
-- Optimistic, base and pessimistic scenarios / السيناريوهات المتفائلة والأساسية والمتحفظة
+- Optimistic, base and pessimistic scenarios plus an interactive bilingual probability-weighted risk panel for expected NPV, downside probability, and NPV dispersion / السيناريوهات المتفائلة والأساسية والمتحفظة، مع لوحة تفاعلية ثنائية اللغة لتحليل NPV المرجح بالاحتمالات واحتمال الخسارة وتشتت النتائج
 - Monthly profit sensitivity and advanced project NPV sensitivity matrix for revenue and operating-cost shocks / تحليل حساسية الربح الشهري ومصفوفة حساسية NPV المتقدمة لتغير الإيرادات وتكاليف التشغيل
 - Arabic and English interface / واجهة عربية وإنجليزية
 - Advanced annual project cash flows with depreciation, operating tax, working capital, separate revenue and operating-cost growth assumptions, and a separate loan schedule / نموذج مالي متقدم للإهلاك والضرائب ورأس المال العامل وافتراضات مستقلة لنمو الإيرادات وتكاليف التشغيل وجدول قرض مستقل
@@ -26,6 +26,10 @@ Live demo: https://arabic-feasibility-ai.streamlit.app/
 - Spreadsheet formula-injection protection for exported text cells / حماية النصوص المصدّرة إلى Excel من التفسير كمعادلات
 - Versioned JSON project profiles with validated import and export / حفظ واستعادة ملفات المشاريع بصيغة JSON مع التحقق من سلامة البيانات
 - Numeric range and overflow checks in financial calculations / التحقق من النطاقات العددية ومنع نتائج الفائض الحسابي
+- Evidence provenance and a curated Egypt/Saudi official-source registry with ingestion-readiness gates / توثيق الأدلة وسجل مصادر رسمية لمصر والسعودية وبوابات جاهزية استيراد البيانات
+- Explainable decision-readiness checklist with evidence freshness/coverage and explicit human-review boundaries / قائمة تحقق تفسيرية لجاهزية القرار مع تغطية الأدلة وحداثتها وحدود واضحة للمراجعة البشرية
+- Client PDF/Excel exports include probability-weighted scenario results, decision-readiness disclosures, and a bounded evidence/source register with provenance and reuse-license status / تقارير PDF وExcel للعملاء تتضمن نتائج تحليل المخاطر وإفصاحات الجاهزية وسجل أدلة ومصادر موثقاً ومحدود الحجم مع حالة إعادة الاستخدام
+- Published fictional customer-journey evaluation, calculated results, release caveats and current prototype score / توثيق تجربة عميل افتراضي ونتائج الحساب والتقييم الحالي وحدود جاهزية الإصدار
 
 ## Run locally | التشغيل محلياً
 
@@ -63,7 +67,7 @@ Tests also run automatically on pushes and pull requests through GitHub Actions.
 
 ## Financial model reference | مرجع النموذج المالي
 
-The implemented formulas, cash-flow conventions, IRR limitations, tax assumptions, numeric safety boundaries, and loan-model limitations are documented in [Financial Model Assumptions](docs/FINANCIAL_MODEL_ASSUMPTIONS.md). See the [Architecture Guide](docs/ARCHITECTURE.md) for module responsibilities and security boundaries, the [Project JSON Schema](docs/PROJECT_SCHEMA.md) for import/export fields and validation ranges, and the [Streamlit Cloud Deployment Guide](docs/STREAMLIT_DEPLOYMENT.md) for runtime and hosted QA requirements.
+The implemented formulas, cash-flow conventions, IRR limitations, tax assumptions, numeric safety boundaries, and loan-model limitations are documented in [Financial Model Assumptions](docs/FINANCIAL_MODEL_ASSUMPTIONS.md). See the [Customer Journey Evaluation](docs/CUSTOMER_JOURNEY_EVALUATION.md) for a fictional end-to-end test and honest prototype-readiness assessment. See the [Architecture Guide](docs/ARCHITECTURE.md) for module responsibilities and security boundaries, the [Project JSON Schema](docs/PROJECT_SCHEMA.md) for import/export fields and validation ranges, and the [Streamlit Cloud Deployment Guide](docs/STREAMLIT_DEPLOYMENT.md) for runtime and hosted QA requirements.
 
 ## Project structure | هيكل المشروع
 
@@ -71,6 +75,10 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 .
 ├── app.py
 ├── core/
+│   ├── evidence.py
+│   ├── decision_readiness.py
+│   ├── source_registry.py
+│   ├── source_catalog.py
 │   ├── advanced_model.py
 │   ├── agriculture_model.py
 │   ├── financing_model.py
@@ -82,7 +90,12 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   ├── reporting.py
 │   ├── scenarios.py
 │   └── sensitivity.py
+├── data/
+│   └── source_registry.json
 ├── docs/
+│   ├── SOURCE_REGISTRY.md
+│   ├── EVIDENCE_PROVENANCE.md
+│   ├── DECISION_READINESS.md
 │   ├── ARCHITECTURE.md
 │   ├── CLAUDE_OSS_READINESS.md
 │   ├── FINANCIAL_MODEL_ASSUMPTIONS.md
@@ -94,6 +107,11 @@ The implemented formulas, cash-flow conventions, IRR limitations, tax assumption
 │   ├── egypt_small_factory_sample.json
 │   └── saudi_services_sample.json
 ├── tests/
+│   ├── test_evidence.py
+│   ├── test_decision_readiness.py
+│   ├── test_customer_journey.py
+│   ├── test_source_registry.py
+│   ├── test_source_catalog.py
 │   ├── test_advanced_model.py
 │   ├── test_financing_model.py
 │   ├── test_manufacturing_model.py
@@ -131,9 +149,19 @@ This project is an early-stage educational and analytical tool. It is **not** a 
 
 Project profiles are portable JSON files stored by the user; they are not cloud-synced or stored in a permanent multi-user database. The starter model assumes constant annual operating profit. The separate advanced model supports annual operating taxes, straight-line depreciation, working capital, independently configurable revenue and operating-cost growth, salvage proceeds, and a separate loan amortization schedule. Advanced simple payback is calculated from cumulative undiscounted project cash flows and interpolated within the recovery year; it is not discounted payback. Tax-loss carryforwards, jurisdiction-specific tax rules, inflation, price escalation, and replacement capex are not yet modeled.
 
-The PDF export uses an available system DejaVu Sans font for Arabic when present; Arabic glyph shaping and rendering can depend on the deployment environment. The Excel export escapes formula-like untrusted text cells, but exported workbooks should still be reviewed before being shared with third parties. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
+Arabic PDF export requires an installed Unicode Arabic-capable font (DejaVu Sans is installed on Streamlit Community Cloud through `packages.txt`) and the `arabic-reshaper` / `python-bidi` runtime dependencies. If the font or shaping pipeline is unavailable, PDF generation now fails with an actionable error instead of silently producing incorrectly shaped Arabic. In the advanced report panel, PDF and Excel exports are isolated so a PDF failure does not suppress the Excel download. Hosted visual QA is still required. The Excel export escapes formula-like untrusted text cells, but exported workbooks should still be reviewed before being shared with third parties. Break-even is calculated from a separate set of fixed-cost and per-unit assumptions; users should ensure those assumptions are consistent with their operating model.
+
+The initial official-source registry is metadata only and does not import live datasets. Dataset-level access and commercial reuse rights must be checked before ingestion; see [Official Source Registry](docs/SOURCE_REGISTRY.md) and [Evidence Provenance](docs/EVIDENCE_PROVENANCE.md).
 
 All outputs are estimates based on user-provided assumptions. Have the model and inputs reviewed by qualified professionals before relying on them for investment or financing decisions.
+
+### Customer report delivery
+
+Advanced PDF reports include a branded preliminary cover, issue timestamp, document status/version, confidentiality labeling, page numbering, and clickable validated HTTP(S) source links. Excel evidence registers also preserve validated source URLs as clickable hyperlinks. Reports include a financial-indicator interpretation register for NPV, IRR, simple payback, and DSCR, plus explicit model limitations. Evidence provenance and user assumptions are exported in separate registers so entered assumptions are not presented as verified facts.
+
+Excel workbooks include a document metadata sheet, financial summary, cash-flow and loan schedules, and any additional evidence, assumption, risk, readiness, financing, and sector tables used in the report. Arabic and English exports use localized worksheet labels and reading direction.
+
+The cover and document status identify the output as preliminary; they do not certify market research, regulatory compliance, bankability, or investment suitability. The standard advanced export separates calculated financial indicators from user-entered assumptions. Its manufacturing economics worksheet is explicitly standalone and is not automatically reconciled into the core project NPV. Source registration is not a substitute for verifying the source's accuracy or commercial reuse rights. PDF visual QA on the hosted deployment remains outstanding.
 
 ## Roadmap
 
@@ -152,6 +180,9 @@ All outputs are estimates based on user-provided assumptions. Have the model and
 - [x] Monthly project cash-flow model with explicit working-capital timing and operating-cycle assumptions
 - [ ] More detailed integrated monthly and annual financial model
 - [ ] Sector-specific templates and researched sample datasets
+- [x] Evidence provenance validation and official-source registry seed
+- [x] Source discovery helpers and ingestion eligibility gates
+- [ ] Dataset-level connectors with tested access, licensing, freshness and quality checks
 - [ ] Visual QA of PDF rendering on the hosted deployment
 
 ## Contributing | المساهمة
@@ -165,7 +196,7 @@ Released under the MIT License. See [LICENSE](LICENSE).
 
 ### Project financing metrics
 
-The `core.financing_model` module provides annual loan amortization, project IRR/NPV, equity IRR, debt service, and minimum/average DSCR. Supply unlevered project cash flows and explicit operating `cfads_cash_flows` for DSCR. The application excludes terminal salvage proceeds and final working-capital release from its CFADS proxy. For backward compatibility, omitting explicit CFADS uses a legacy project-cash-flow proxy that may include terminal proceeds; its `dscr_basis` is labeled `project_cash_flows_legacy` and must not be treated as lender-ready without independent reconciliation. Lender-specific CFADS definitions still require review. The initial version models level-payment debt only; fees, grace periods, balloon payments, refinancing, and tax recalculation are not inferred.
+The `core.financing_model` module provides annual loan amortization, project IRR/NPV, equity IRR, debt service, minimum DSCR, arithmetic-average annual DSCR (`average_dscr`), and period aggregate DSCR (`aggregate_dscr` = total CFADS / total debt service). The bilingual financing view and exported report summary label both definitions explicitly. Under the current level-payment loan schedule these two aggregate measures coincide, but the distinction is retained for future variable-payment schedules. Supply unlevered project cash flows and explicit operating `cfads_cash_flows` for DSCR. The application excludes terminal salvage proceeds and final working-capital release from its CFADS proxy. For backward compatibility, omitting explicit CFADS uses a legacy project-cash-flow proxy that may include terminal proceeds; its `dscr_basis` is labeled `project_cash_flows_legacy` and must not be treated as lender-ready without independent reconciliation. Lender-specific CFADS definitions still require review. The initial version models level-payment debt only; fees, grace periods, balloon payments, refinancing, and tax recalculation are not inferred.
 
  
 ### Multi-crop project files and reports
