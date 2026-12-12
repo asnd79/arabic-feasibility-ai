@@ -25,6 +25,7 @@ PROJECT_FIELDS = {
     "adv_life": ("int", 5, 1, 50),
     "adv_wc": ("float", 10.0, 0, 100),
     "adv_maintenance_capex": ("float", 0.0, 0, 1e15),
+    "adv_maintenance_schedule": ("str", "", 0, 6000),
     "adv_loan": ("float", 0.0, 0, 1e15),
     "adv_rate": ("float", 10.0, 0, 100),
     "adv_term": ("int", 5, 1, 30),
