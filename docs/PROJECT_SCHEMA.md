@@ -34,6 +34,7 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 | `adv_salvage` | Asset residual value for straight-line depreciation and final-year salvage proceeds | 0 | 0–1e15 |
 | `adv_life` | Depreciation useful life, years | 5 | 1–50 |
 | `adv_wc` | Working capital as a percentage of revenue | 10 | 0–100 |
+| `adv_maintenance_capex` | Constant annual maintenance capital expenditure used in CFADS/DSCR only; not deducted again from unlevered project cash flows | 0 | 0–1e15 |
 | `adv_loan` | Loan principal | 0 | 0–1e15 |
 | `adv_rate` | Annual loan interest rate, percent | 10 | 0–100 |
 | `adv_term` | Loan term, years | 5 | 1–30 |
