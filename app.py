@@ -209,7 +209,7 @@ project_profile = {
         "project_years", "discount_rate_pct", "fixed_costs", "selling_price",
         "variable_cost", "adv_revenue", "adv_costs", "adv_tax", "adv_growth",
         "adv_cost_growth",
-        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_tax_loss_cf", "adv_loan",
+        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_maintenance_capex", "adv_maintenance_schedule", "adv_tax_loss_cf", "adv_loan",
         "adv_rate", "adv_term",
         "mfg_capacity", "mfg_utilization", "mfg_price", "mfg_variable_cost",
         "mfg_fixed_costs", "mcf_months", "mcf_revenue", "mcf_costs",
