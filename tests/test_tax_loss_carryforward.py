@@ -65,6 +65,42 @@ class TestTaxLossCarryforward(unittest.TestCase):
         # Losses of 200 each year, no profit year: balance only grows.
         self.assertEqual(result["annual_rows"][1]["tax_loss_balance"], 400.0)
 
+    def test_partial_loss_pool_offset_leaves_correct_remaining_balance(self):
+        result = build_project_cash_flows(
+            initial_investment=100,
+            annual_revenue=100,
+            annual_operating_costs=200,
+            project_years=3,
+            tax_rate=0.25,
+            annual_revenue_growth=1.0,
+            tax_loss_carryforward=True,
+        )
+        rows = result["annual_rows"]
+        # EBIT: -100, 0, +200. The final year's profit consumes 100 of
+        # the accumulated 100 loss pool only if the middle year is neutral.
+        self.assertEqual(rows[0]["tax_loss_balance"], 100.0)
+        self.assertEqual(rows[1]["tax_loss_balance"], 100.0)
+        self.assertEqual(rows[2]["tax_loss_used"], 100.0)
+        self.assertEqual(rows[2]["tax_loss_balance"], 0.0)
+        self.assertEqual(rows[2]["tax"], 25.0)
+
+    def test_zero_tax_rate_still_tracks_loss_pool_without_changing_cash_tax(self):
+        result = build_project_cash_flows(
+            initial_investment=100,
+            annual_revenue=100,
+            annual_operating_costs=150,
+            project_years=2,
+            tax_rate=0.0,
+            annual_revenue_growth=1.0,
+            tax_loss_carryforward=True,
+        )
+        rows = result["annual_rows"]
+        self.assertEqual(rows[0]["tax"], 0.0)
+        self.assertEqual(rows[0]["tax_loss_balance"], 50.0)
+        self.assertEqual(rows[1]["tax"], 0.0)
+        self.assertEqual(rows[1]["tax_loss_used"], 0.0)
+        self.assertEqual(rows[1]["tax_loss_balance"], 0.0)
+
     def test_requires_boolean_flag(self):
         for value in (1, 0, "yes", None):
             with self.subTest(value=value):
