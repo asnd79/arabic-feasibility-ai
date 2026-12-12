@@ -263,5 +263,41 @@ class TestAdvancedFinancialModel(unittest.TestCase):
         )
         self.assertAlmostEqual(result["scenarios"][2]["npvs"][2], result["base_npv"])
 
+    def test_loan_schedule_conserves_principal_across_rate_and_term_matrix(self):
+        # Deterministic property-style coverage across zero, ordinary, and
+        # high interest rates, including one-year and long amortization terms.
+        for principal in (1.0, 1000.0, 1_000_000.0):
+            for rate in (0.0, 0.000001, 0.05, 0.25, 1.0, 10.0):
+                for years in (1, 2, 10, 100):
+                    with self.subTest(principal=principal, rate=rate, years=years):
+                        rows = calculate_loan_schedule(principal, rate, years)
+                        self.assertEqual(len(rows), years)
+                        self.assertAlmostEqual(
+                            sum(row["principal"] for row in rows),
+                            principal,
+                            delta=max(1e-10, principal * 1e-10),
+                        )
+                        self.assertAlmostEqual(
+                            rows[-1]["closing_balance"],
+                            0.0,
+                            delta=max(1e-10, principal * 1e-12),
+                        )
+                        for index, row in enumerate(rows):
+                            self.assertGreaterEqual(row["principal"], 0.0)
+                            self.assertGreaterEqual(row["interest"], 0.0)
+                            self.assertGreaterEqual(row["closing_balance"], 0.0)
+                            if index:
+                                self.assertAlmostEqual(
+                                    row["opening_balance"],
+                                    rows[index - 1]["closing_balance"],
+                                    delta=max(1e-10, principal * 1e-12),
+                                )
+                            self.assertAlmostEqual(
+                                row["payment"],
+                                row["principal"] + row["interest"],
+                                delta=max(1e-10, principal * 1e-10),
+                            )
+
+
 if __name__ == "__main__":
     unittest.main()
