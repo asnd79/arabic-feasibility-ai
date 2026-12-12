@@ -24,6 +24,40 @@ def _finite(name: str, value: float) -> None:
         raise ValueError(f"{name} must be a finite number")
 
 
+def parse_maintenance_capex_schedule(raw_value: str, project_years: int, fallback_amount: float = 0.0) -> List[float]:
+    """Parse an optional annual maintenance CAPEX schedule.
+
+    Blank input preserves the legacy fixed annual amount. A populated
+    schedule must contain exactly one finite, non-negative value per year.
+    """
+    if isinstance(project_years, bool) or not isinstance(project_years, int) or not 1 <= project_years <= 100:
+        raise ValueError("project_years must be an integer between 1 and 100")
+    _finite("fallback_amount", fallback_amount)
+    if fallback_amount < 0:
+        raise ValueError("fallback_amount cannot be negative")
+    if not isinstance(raw_value, str):
+        raise ValueError("maintenance schedule must be text")
+    if not raw_value.strip():
+        return [float(fallback_amount)] * project_years
+    parts = raw_value.split(",")
+    if len(parts) != project_years:
+        raise ValueError("maintenance schedule must contain exactly one value per project year")
+    values = []
+    for year, part in enumerate(parts, start=1):
+        token = part.strip()
+        if not token:
+            raise ValueError(f"maintenance schedule year {year} is empty")
+        try:
+            value = float(token)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"maintenance schedule year {year} must be a number") from exc
+        _finite(f"maintenance schedule year {year}", value)
+        if value < 0:
+            raise ValueError(f"maintenance schedule year {year} cannot be negative")
+        values.append(value)
+    return values
+
+
 def derive_operating_cfads(annual_rows: Sequence[Dict[str, float]]) -> List[float]:
     """Derive operating CFADS without terminal salvage or working-capital release.
 
