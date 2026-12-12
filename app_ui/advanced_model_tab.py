@@ -2,7 +2,11 @@
 import streamlit as st
 from core.advanced_model import build_project_cash_flows, calculate_straight_line_depreciation
 from core.financial_engine import calculate_irr, calculate_npv, calculate_payback_from_cash_flows
-from core.financing_model import calculate_financing_metrics, derive_operating_cfads
+from core.financing_model import (
+    calculate_financing_metrics,
+    derive_operating_cfads,
+    parse_maintenance_capex_schedule,
+)
 from core.manufacturing_model import calculate_manufacturing_economics
 from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_monthly_series
 from core.reporting import build_excel_report, build_pdf_report
@@ -65,6 +69,18 @@ def render_advanced_model_tab(ctx):
         adv_wc_pct = st.number_input(
             "رأس المال العامل كنسبة من الإيرادات (%)" if is_ar else "Working capital as % of revenue",
             min_value=0.0, max_value=100.0, value=10.0, step=1.0, key="adv_wc",
+        )
+        adv_maintenance_capex = st.number_input(
+            "الإنفاق الرأسمالي السنوي للصيانة (قيمة ثابتة لكل سنة)" if is_ar else "Annual maintenance capital expenditure (same amount each year)",
+            min_value=0.0, value=0.0, step=500.0, key="adv_maintenance_capex",
+            help="يُستخدم لتقدير CFADS وDSCR فقط، ولا يخصم مرة أخرى من التدفق النقدي الحر للمشروع." if is_ar else "Used in CFADS and DSCR only; it is not deducted again from project free cash flow.",
+        )
+        adv_maintenance_schedule = st.text_input(
+            "جدول صيانة سنوي اختياري، قيمة لكل سنة وبالترتيب (مثال: 0, 5000, 12000)" if is_ar else
+            "Optional annual maintenance schedule, one value per year in order (example: 0, 5000, 12000)",
+            key="adv_maintenance_schedule",
+            help="اتركه فارغاً لاستخدام المبلغ الثابت أعلاه. عند إدخاله يجب توفير قيمة غير سالبة لكل سنة من عمر المشروع. يطبق على CFADS/DSCR فقط." if is_ar else
+            "Leave blank to use the fixed annual amount above. When populated, enter one non-negative value for every project year. Applied to CFADS/DSCR only.",
         )
         adv_tax_loss_cf = st.selectbox(
             "ترحيل الخسائر الضريبية" if is_ar else "Tax-loss carryforward",
@@ -198,13 +214,19 @@ def render_advanced_model_tab(ctx):
             )
 
         if loan_principal > 0:
+            maintenance_capex_by_year = parse_maintenance_capex_schedule(
+                adv_maintenance_schedule, int(project_years), adv_maintenance_capex
+            )
             financing_result = calculate_financing_metrics(
                 project_cash_flows=advanced_flows,
                 loan_principal=loan_principal,
                 annual_interest_rate=loan_rate_pct / 100,
                 loan_term_years=int(loan_term),
                 discount_rate=discount_rate,
-                cfads_cash_flows=derive_operating_cfads(advanced_result["annual_rows"]),
+                cfads_cash_flows=derive_operating_cfads([
+                    {**row, "maintenance_capex": maintenance_capex_by_year[index]}
+                    for index, row in enumerate(advanced_result["annual_rows"])
+                ]),
             )
             loan_rows = financing_result["loan_schedule"]
             st.markdown("**تحليل التمويل وعائد المستثمر**" if is_ar else "**Financing and equity-return analysis**")
@@ -244,6 +266,7 @@ def render_advanced_model_tab(ctx):
                     ("السنة" if is_ar else "Year"): row["year"],
                     ("تدفق المشروع" if is_ar else "Project cash flow"): fmt_money(row["project_cash_flow"], currency),
                     ("النقد المتاح لخدمة الدين" if is_ar else "CFADS"): fmt_money(row["cfads"], currency),
+                    ("إنفاق صيانة رأسمالي" if is_ar else "Maintenance CAPEX"): fmt_money(maintenance_capex_by_year[row["year"] - 1], currency) if row["year"] <= len(maintenance_capex_by_year) else ("غير متاح" if is_ar else "N/A"),
                     ("أصل الدين" if is_ar else "Principal"): fmt_money(row["principal"], currency),
                     ("الفائدة" if is_ar else "Interest"): fmt_money(row["interest"], currency),
                     ("خدمة الدين" if is_ar else "Debt service"): fmt_money(row["debt_service"], currency),
@@ -352,6 +375,8 @@ def render_advanced_model_tab(ctx):
                 {
                     ("السنة" if is_ar else "Year"): row["year"],
                     ("تدفق المشروع" if is_ar else "Project cash flow"): row["project_cash_flow"],
+                    ("النقد المتاح لخدمة الدين CFADS" if is_ar else "Cash flow available for debt service (CFADS)"): row["cfads"],
+                    ("إنفاق صيانة رأسمالي" if is_ar else "Maintenance capital expenditure"): (maintenance_capex_by_year[row["year"] - 1] if row["year"] <= len(maintenance_capex_by_year) else None),
                     ("أصل الدين" if is_ar else "Principal"): row["principal"],
                     ("الفائدة" if is_ar else "Interest"): row["interest"],
                     ("خدمة الدين" if is_ar else "Debt service"): row["debt_service"],
@@ -359,6 +384,14 @@ def render_advanced_model_tab(ctx):
                     ("تدفق المستثمر" if is_ar else "Equity cash flow"): row["equity_cash_flow"],
                 }
                 for row in financing_result["annual_rows"]
+            ]
+            maintenance_title = "جدول الإنفاق الرأسمالي للصيانة" if is_ar else "Maintenance capital expenditure schedule"
+            additional_report_tables[maintenance_title] = [
+                {
+                    ("السنة" if is_ar else "Year"): year,
+                    ("إنفاق الصيانة الرأسمالي" if is_ar else "Maintenance capital expenditure"): amount,
+                }
+                for year, amount in enumerate(maintenance_capex_by_year, start=1)
             ]
 
         # If the user has configured the monthly tab, include its exact
