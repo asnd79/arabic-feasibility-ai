@@ -286,6 +286,12 @@ class TestAdvancedFinancialModel(unittest.TestCase):
                             self.assertGreaterEqual(row["principal"], 0.0)
                             self.assertGreaterEqual(row["interest"], 0.0)
                             self.assertGreaterEqual(row["closing_balance"], 0.0)
+                            if index < years - 1 and rate <= 1.0 and years <= 30:
+                                self.assertAlmostEqual(
+                                    row["payment"],
+                                    rows[0]["payment"],
+                                    delta=max(1e-10, principal * 1e-10),
+                                )
                             if index:
                                 self.assertAlmostEqual(
                                     row["opening_balance"],
