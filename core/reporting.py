@@ -13,12 +13,55 @@ def _display(value, currency):
 
 
 def _excel_safe(value):
-    """Prevent untrusted text from being interpreted as an Excel formula."""
+    """Prevent untrusted text from being interpreted as an Excel formula.
+
+    Besides formula prefixes after optional whitespace, a leading tab or
+    carriage return is treated as dangerous (OWASP CSV-injection guidance).
+    """
     if isinstance(value, str):
         first_non_whitespace = value.lstrip()[:1]
-        if first_non_whitespace in ("=", "+", "-", "@"):
+        if first_non_whitespace in ("=", "+", "-", "@") or value[:1] in ("\t", "\r"):
             return "'" + value
     return value
+
+
+_ARABIC_FONT_CANDIDATES = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    "/Library/Fonts/Arial Unicode.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    "C:/Windows/Fonts/arial.ttf",
+    "C:/Windows/Fonts/tahoma.ttf",
+)
+
+
+def _find_arabic_font(candidates=None, environ=None):
+    """Return the first existing TrueType font path configured for Arabic.
+
+    The ``ARABIC_FEASIBILITY_FONT`` environment variable takes priority.
+    Arabic PDF generation fails closed if no usable font is available.
+    """
+    import os
+
+    env = os.environ if environ is None else environ
+    paths = []
+    override = env.get("ARABIC_FEASIBILITY_FONT")
+    if override:
+        paths.append(override)
+    paths.extend(_ARABIC_FONT_CANDIDATES if candidates is None else candidates)
+    for path in paths:
+        try:
+            if Path(path).is_file():
+                return Path(path)
+        except OSError:
+            continue
+    return None
+
+
+def _cell_text(value):
+    """Render None as an empty cell instead of the literal text 'None'."""
+    return "" if value is None else value
 
 
 def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None, additional_tables=None):
@@ -113,9 +156,10 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
 def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True, additional_tables=None):
     """Create a bilingual-friendly PDF report and return its bytes.
 
-    Arabic shaping is enabled when optional shaping packages and a system
-    DejaVu Sans font are available. Otherwise the report still generates,
-    with a clear fallback font.
+    Arabic output requires an installed Arabic-capable TrueType font and
+    both shaping dependencies. It fails closed rather than emitting a
+    misleading, incorrectly shaped Arabic PDF. English output remains
+    independent of those Arabic-only requirements.
     """
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_LEFT, TA_RIGHT
@@ -128,23 +172,37 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
     )
 
-    def shape_arabic(text):
-        value = str(text)
+    font_name = "Helvetica"
+    if is_ar:
         try:
             import arabic_reshaper
             from bidi.algorithm import get_display
-            return get_display(arabic_reshaper.reshape(value))
-        except ImportError:
-            return value
+        except ImportError as exc:
+            raise RuntimeError(
+                "Arabic PDF export requires arabic-reshaper and python-bidi; "
+                "install the project runtime dependencies and retry."
+            ) from exc
 
-    font_name = "Helvetica"
-    font_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-    if font_path.exists():
+        font_path = _find_arabic_font()
+        if font_path is None:
+            raise RuntimeError(
+                "Arabic PDF export requires an Arabic-capable TrueType font. "
+                "Install DejaVu Sans or set ARABIC_FEASIBILITY_FONT to a valid .ttf file."
+            )
         try:
             pdfmetrics.registerFont(TTFont("DejaVu", str(font_path)))
-            font_name = "DejaVu"
-        except Exception:
-            pass
+        except Exception as exc:
+            raise RuntimeError(
+                "The configured Arabic PDF font could not be loaded. "
+                "Install a valid Arabic-capable TrueType font or correct ARABIC_FEASIBILITY_FONT."
+            ) from exc
+        font_name = "DejaVu"
+
+    def shape_arabic(text):
+        value = str(text)
+        if not is_ar:
+            return value
+        return get_display(arabic_reshaper.reshape(value))
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(
@@ -169,6 +227,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     )
 
     def para(value, style=body_style):
+        value = _cell_text(value)
         value = shape_arabic(value) if is_ar else str(value)
         return Paragraph(escape(value), style)
 
