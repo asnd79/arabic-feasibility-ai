@@ -201,6 +201,25 @@ class TestFinancingModel(unittest.TestCase):
 
 
 
+    def test_parse_maintenance_capex_schedule_uses_legacy_fixed_amount_when_blank(self):
+        from core.financing_model import parse_maintenance_capex_schedule
+        self.assertEqual(parse_maintenance_capex_schedule("", 3, 25), [25.0, 25.0, 25.0])
+        self.assertEqual(parse_maintenance_capex_schedule("  ", 2, 0), [0.0, 0.0])
+
+    def test_parse_maintenance_capex_schedule_accepts_year_specific_values(self):
+        from core.financing_model import parse_maintenance_capex_schedule
+        self.assertEqual(parse_maintenance_capex_schedule("10, 25,0", 3, 99), [10.0, 25.0, 0.0])
+
+    def test_parse_maintenance_capex_schedule_rejects_invalid_values_and_lengths(self):
+        from core.financing_model import parse_maintenance_capex_schedule
+        for raw, years in (("10,20", 3), ("10,,30", 3), ("-1,2", 2),
+                           ("nan,2", 2), ("inf,2", 2), ("abc,2", 2)):
+            with self.subTest(raw=raw, years=years):
+                with self.assertRaises(ValueError):
+                    parse_maintenance_capex_schedule(raw, years, 0)
+        with self.assertRaises(ValueError):
+            parse_maintenance_capex_schedule("", 2, -1)
+
     def test_derive_operating_cfads_excludes_terminal_proceeds(self):
         rows = [
             {
