@@ -11,7 +11,7 @@ from core.monthly_cash_flow import build_monthly_project_cash_flows, parse_month
 from core.agriculture_model import calculate_agriculture_economics
 from core.multi_crop_agriculture import calculate_multi_crop_economics
 from core.manufacturing_model import calculate_manufacturing_economics
-from core.financing_model import calculate_financing_metrics, derive_operating_cfads
+from core.financing_model import calculate_financing_metrics, derive_operating_cfads, parse_maintenance_capex_schedule
 from core.project_io import (
     apply_multi_crop_session_state,
     export_project,
@@ -435,6 +435,13 @@ with tabs[4]:
             min_value=0.0, value=0.0, step=500.0, key="adv_maintenance_capex",
             help="يُستخدم لتقدير CFADS وDSCR فقط، ولا يخصم مرة أخرى من التدفق النقدي الحر للمشروع." if is_ar else "Used in CFADS and DSCR only; it is not deducted again from project free cash flow.",
         )
+        adv_maintenance_schedule = st.text_input(
+            "جدول صيانة سنوي اختياري، قيمة لكل سنة وبالترتيب (مثال: 0, 5000, 12000)" if is_ar else
+            "Optional annual maintenance schedule, one value per year in order (example: 0, 5000, 12000)",
+            key="adv_maintenance_schedule",
+            help="اتركه فارغاً لاستخدام المبلغ الثابت أعلاه. عند إدخاله يجب توفير قيمة غير سالبة لكل سنة من عمر المشروع. يطبق على CFADS/DSCR فقط." if is_ar else
+            "Leave blank to use the fixed annual amount above. When populated, enter one non-negative value for every project year. Applied to CFADS/DSCR only.",
+        )
 
     adv_loan, adv_rate, adv_term = st.columns(3)
     with adv_loan:
@@ -555,6 +562,9 @@ with tabs[4]:
             )
 
         if loan_principal > 0:
+            maintenance_capex_by_year = parse_maintenance_capex_schedule(
+                adv_maintenance_schedule, int(project_years), adv_maintenance_capex
+            )
             financing_result = calculate_financing_metrics(
                 project_cash_flows=advanced_flows,
                 loan_principal=loan_principal,
@@ -562,8 +572,8 @@ with tabs[4]:
                 loan_term_years=int(loan_term),
                 discount_rate=discount_rate,
                 cfads_cash_flows=derive_operating_cfads([
-                    {**row, "maintenance_capex": adv_maintenance_capex}
-                    for row in advanced_result["annual_rows"]
+                    {**row, "maintenance_capex": maintenance_capex_by_year[index]}
+                    for index, row in enumerate(advanced_result["annual_rows"])
                 ]),
             )
             loan_rows = financing_result["loan_schedule"]
@@ -1954,7 +1964,7 @@ project_profile = {
         "project_years", "discount_rate_pct", "fixed_costs", "selling_price",
         "variable_cost", "adv_revenue", "adv_costs", "adv_tax", "adv_growth",
         "adv_cost_growth",
-        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_maintenance_capex", "adv_loan",
+        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_maintenance_capex", "adv_maintenance_schedule", "adv_loan",
         "adv_rate", "adv_term",
         "mfg_capacity", "mfg_utilization", "mfg_price", "mfg_variable_cost",
         "mfg_fixed_costs", "mcf_months", "mcf_revenue", "mcf_costs",
