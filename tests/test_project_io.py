@@ -29,6 +29,20 @@ class TestProjectProfiles(unittest.TestCase):
             self.assertEqual(restored[key], value)
         self.assertEqual(set(restored), set(PROJECT_FIELDS))
 
+    def test_year_specific_maintenance_capex_schedule_round_trip(self):
+        restored = import_project(export_project({
+            "adv_maintenance_capex": 500.0,
+            "adv_maintenance_schedule": "0, 2500, 7000",
+        }))
+        self.assertEqual(restored["adv_maintenance_schedule"], "0, 2500, 7000")
+        # Older saved profiles receive the empty optional schedule default.
+        payload = json.loads(export_project({}))
+        payload["project"].pop("adv_maintenance_schedule")
+        self.assertEqual(
+            import_project(json.dumps(payload).encode("utf-8"))["adv_maintenance_schedule"],
+            "",
+        )
+
     def test_maintenance_capex_round_trip_and_validation(self):
         restored = import_project(export_project({"adv_maintenance_capex": 8750.0}))
         self.assertEqual(restored["adv_maintenance_capex"], 8750.0)
