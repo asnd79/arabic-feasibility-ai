@@ -37,11 +37,10 @@ _ARABIC_FONT_CANDIDATES = (
 
 
 def _find_arabic_font(candidates=None, environ=None):
-    """Return the first existing TrueType font path able to render Arabic.
+    """Return the first existing TrueType font path configured for Arabic.
 
-    The ``ARABIC_FEASIBILITY_FONT`` environment variable takes priority so
-    deployments can point to a specific font file. Returns None if nothing
-    is found, in which case the PDF falls back to Helvetica.
+    The ``ARABIC_FEASIBILITY_FONT`` environment variable takes priority.
+    Arabic PDF generation fails closed if no usable font is available.
     """
     import os
 
@@ -157,9 +156,10 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
 def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True, additional_tables=None):
     """Create a bilingual-friendly PDF report and return its bytes.
 
-    Arabic shaping is enabled when optional shaping packages and a system
-    DejaVu Sans font are available. Otherwise the report still generates,
-    with a clear fallback font.
+    Arabic output requires an installed Arabic-capable TrueType font and
+    both shaping dependencies. It fails closed rather than emitting a
+    misleading, incorrectly shaped Arabic PDF. English output remains
+    independent of those Arabic-only requirements.
     """
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_LEFT, TA_RIGHT
@@ -172,24 +172,37 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
         SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
     )
 
-    def shape_arabic(text):
-        value = str(text)
+    font_name = "Helvetica"
+    if is_ar:
         try:
             import arabic_reshaper
             from bidi.algorithm import get_display
-            return get_display(arabic_reshaper.reshape(value))
-        except ImportError:
-            return value
+        except ImportError as exc:
+            raise RuntimeError(
+                "Arabic PDF export requires arabic-reshaper and python-bidi; "
+                "install the project runtime dependencies and retry."
+            ) from exc
 
-    font_name = "Helvetica"
-    font_path = _find_arabic_font()
-    if font_path is not None:
+        font_path = _find_arabic_font()
+        if font_path is None:
+            raise RuntimeError(
+                "Arabic PDF export requires an Arabic-capable TrueType font. "
+                "Install DejaVu Sans or set ARABIC_FEASIBILITY_FONT to a valid .ttf file."
+            )
         try:
             pdfmetrics.registerFont(TTFont("DejaVu", str(font_path)))
-            font_name = "DejaVu"
-        except Exception:
-            # Unreadable or unsupported font file: keep the Helvetica fallback.
-            pass
+        except Exception as exc:
+            raise RuntimeError(
+                "The configured Arabic PDF font could not be loaded. "
+                "Install a valid Arabic-capable TrueType font or correct ARABIC_FEASIBILITY_FONT."
+            ) from exc
+        font_name = "DejaVu"
+
+    def shape_arabic(text):
+        value = str(text)
+        if not is_ar:
+            return value
+        return get_display(arabic_reshaper.reshape(value))
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(
