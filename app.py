@@ -882,7 +882,7 @@ with tabs[4]:
                     ("السنة" if is_ar else "Year"): row["year"],
                     ("تدفق المشروع" if is_ar else "Project cash flow"): row["project_cash_flow"],
                     ("النقد المتاح لخدمة الدين CFADS" if is_ar else "Cash flow available for debt service (CFADS)"): row["cfads"],
-                    ("إنفاق صيانة رأسمالي" if is_ar else "Maintenance capital expenditure"): maintenance_capex_by_year[row["year"] - 1],
+                    ("إنفاق صيانة رأسمالي" if is_ar else "Maintenance capital expenditure"): (maintenance_capex_by_year[row["year"] - 1] if row["year"] <= len(maintenance_capex_by_year) else None),
                     ("أصل الدين" if is_ar else "Principal"): row["principal"],
                     ("الفائدة" if is_ar else "Interest"): row["interest"],
                     ("خدمة الدين" if is_ar else "Debt service"): row["debt_service"],
