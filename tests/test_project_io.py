@@ -13,6 +13,7 @@ class TestProjectProfiles(unittest.TestCase):
             "project_years": 7,
             "adv_growth": -2.5,
             "adv_cost_growth": 3.75,
+            "adv_maintenance_capex": 8750.0,
             "mfg_capacity": 25000.0,
             "mfg_utilization": 82.5,
             "mcf_months": 24,
@@ -27,6 +28,19 @@ class TestProjectProfiles(unittest.TestCase):
         for key, value in source.items():
             self.assertEqual(restored[key], value)
         self.assertEqual(set(restored), set(PROJECT_FIELDS))
+
+    def test_maintenance_capex_round_trip_and_validation(self):
+        restored = import_project(export_project({"adv_maintenance_capex": 8750.0}))
+        self.assertEqual(restored["adv_maintenance_capex"], 8750.0)
+        # Existing v2 profiles omit the newly optional field and retain its zero default.
+        payload = json.loads(export_project({}))
+        payload["project"].pop("adv_maintenance_capex")
+        legacy_v2 = import_project(json.dumps(payload).encode("utf-8"))
+        self.assertEqual(legacy_v2["adv_maintenance_capex"], 0.0)
+        for invalid in (-1, float("inf"), True, "100"):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    export_project({"adv_maintenance_capex": invalid})
 
     def test_study_sections_and_evidence_round_trip(self):
         evidence = {
