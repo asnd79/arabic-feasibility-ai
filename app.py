@@ -275,6 +275,16 @@ with tabs[4]:
             "رأس المال العامل كنسبة من الإيرادات (%)" if is_ar else "Working capital as % of revenue",
             min_value=0.0, max_value=100.0, value=10.0, step=1.0, key="adv_wc",
         )
+        adv_tax_loss_cf = st.selectbox(
+            "ترحيل الخسائر الضريبية" if is_ar else "Tax-loss carryforward",
+            options=[0, 1],
+            format_func=lambda mode: (
+                ("غير مفعّل" if is_ar else "Off")
+                if mode == 0 else
+                ("مفعّل (بدون سقف أو انتهاء)" if is_ar else "On (no cap or expiry)")
+            ),
+            key="adv_tax_loss_cf",
+        )
 
     adv_loan, adv_rate, adv_term = st.columns(3)
     with adv_loan:
@@ -313,6 +323,7 @@ with tabs[4]:
             salvage_value=adv_salvage,
             annual_operating_cost_growth=adv_cost_growth_pct / 100,
             depreciation_years=int(adv_useful_life),
+            tax_loss_carryforward=bool(adv_tax_loss_cf),
         )
         advanced_flows = advanced_result["cash_flows"]
         adv_npv = calculate_npv(advanced_flows, discount_rate)
@@ -370,6 +381,7 @@ with tabs[4]:
                 salvage_value=adv_salvage,
                 annual_operating_cost_growth=adv_cost_growth_pct / 100,
                 depreciation_years=int(adv_useful_life),
+                tax_loss_carryforward=bool(adv_tax_loss_cf),
             )
             cost_labels = [f"{change:+.0%}" for change in npv_sensitivity["cost_changes"]]
             npv_rows = []
@@ -480,6 +492,9 @@ with tabs[4]:
             ("نمو تكاليف التشغيل السنوي" if is_ar else "Annual operating cost growth"): f"{adv_cost_growth_pct:.2f}%",
             ("رأس المال العامل (% من الإيرادات)" if is_ar else "Working capital (% of revenue)"): f"{adv_wc_pct:.2f}%",
             ("معدل الضريبة" if is_ar else "Tax rate"): f"{adv_tax_pct:.2f}%",
+            ("ترحيل الخسائر الضريبية" if is_ar else "Tax-loss carryforward"): (
+                ("مفعّل" if is_ar else "On") if adv_tax_loss_cf else ("غير مفعّل" if is_ar else "Off")
+            ),
             ("الإهلاك السنوي" if is_ar else "Annual depreciation"): annual_depreciation,
             ("القيمة التخريدية" if is_ar else "Salvage proceeds"): adv_salvage,
             ("معدل الخصم" if is_ar else "Discount rate"): f"{discount_rate_pct:.2f}%",
@@ -1078,7 +1093,7 @@ project_profile = {
         "project_years", "discount_rate_pct", "fixed_costs", "selling_price",
         "variable_cost", "adv_revenue", "adv_costs", "adv_tax", "adv_growth",
         "adv_cost_growth",
-        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_loan",
+        "adv_asset", "adv_salvage", "adv_life", "adv_wc", "adv_tax_loss_cf", "adv_loan",
         "adv_rate", "adv_term",
         "mfg_capacity", "mfg_utilization", "mfg_price", "mfg_variable_cost",
         "mfg_fixed_costs", "mcf_months", "mcf_revenue", "mcf_costs",

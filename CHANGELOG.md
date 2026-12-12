@@ -5,7 +5,7 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
-- Optional tax-loss carryforward (`tax_loss_carryforward`) in the advanced annual project model and NPV sensitivity matrix, reporting `tax_loss_used` and `tax_loss_balance`; disabled by default so existing results are unchanged.
+- Optional tax-loss carryforward (`tax_loss_carryforward`) in the advanced annual project model, NPV sensitivity matrix, bilingual advanced-model selector, report summary and project profiles (`adv_tax_loss_cf`), reporting `tax_loss_used` and `tax_loss_balance`; disabled by default so existing results are unchanged.
 - Arabic PDF font discovery across Linux, macOS and Windows locations, with an `ARABIC_FEASIBILITY_FONT` environment override.
 - Persist multi-crop assumptions in versioned project files and export crop economics to PDF and Excel, with backward-compatible version 1 imports.
 - Bilingual multi-crop agriculture tab supporting up to 12 crop plans, consolidated farm KPIs, crop-level results, and available-land validation.
