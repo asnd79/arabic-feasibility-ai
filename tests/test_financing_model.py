@@ -280,5 +280,38 @@ class TestFinancingModel(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     derive_operating_cfads(rows)
 
+    def test_annual_maintenance_schedule_flows_through_cfads_into_dscr(self):
+        from core.financing_model import parse_maintenance_capex_schedule
+
+        maintenance = parse_maintenance_capex_schedule("0,50,150", 3, 0)
+        operating_rows = [
+            {"nopat": 300, "depreciation": 50, "change_in_working_capital": 0},
+            {"nopat": 300, "depreciation": 50, "change_in_working_capital": 0},
+            {"nopat": 300, "depreciation": 50, "change_in_working_capital": 0},
+        ]
+        cfads = derive_operating_cfads([
+            {**row, "maintenance_capex": maintenance[index]}
+            for index, row in enumerate(operating_rows)
+        ])
+        self.assertEqual(cfads, [350, 300, 200])
+
+        result = calculate_financing_metrics(
+            project_cash_flows=[-1000, 350, 300, 200],
+            loan_principal=600,
+            annual_interest_rate=0.0,
+            loan_term_years=3,
+            cfads_cash_flows=cfads,
+        )
+        self.assertEqual([row["cfads"] for row in result["annual_rows"]], [350, 300, 200])
+        self.assertAlmostEqual(
+            [row["dscr"] for row in result["annual_rows"]][0], 350 / 200
+        )
+        self.assertAlmostEqual(
+            [row["dscr"] for row in result["annual_rows"]][1], 300 / 200
+        )
+        self.assertAlmostEqual(
+            [row["dscr"] for row in result["annual_rows"]][2], 200 / 200
+        )
+
 if __name__ == "__main__":
     unittest.main()
