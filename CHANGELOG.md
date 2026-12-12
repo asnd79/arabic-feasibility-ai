@@ -5,6 +5,8 @@ Notable project changes are documented here. This file follows a lightweight Kee
 ## [Unreleased]
 
 ### Added
+- Optional tax-loss carryforward (`tax_loss_carryforward`) in the advanced annual project model and NPV sensitivity matrix, reporting `tax_loss_used` and `tax_loss_balance`; disabled by default so existing results are unchanged.
+- Arabic PDF font discovery across Linux, macOS and Windows locations, with an `ARABIC_FEASIBILITY_FONT` environment override.
 - Persist multi-crop assumptions in versioned project files and export crop economics to PDF and Excel, with backward-compatible version 1 imports.
 - Bilingual multi-crop agriculture tab supporting up to 12 crop plans, consolidated farm KPIs, crop-level results, and available-land validation.
 - Multi-crop annual farm economics engine with crop-level production and variable costs, shared fixed costs counted once, available-land validation, and consolidated farm contribution margin and break-even revenue.
@@ -31,6 +33,8 @@ Notable project changes are documented here. This file follows a lightweight Kee
 - Dropped end-of-life Python 3.10 after runtime dependency auditing identified 42 known Pillow advisories on that interpreter; supported interpreters resolve the patched Pillow 13.0.0 release.
 
 ### Improved
+- Excel formula-injection protection now also neutralises text beginning with a tab or carriage return.
+- PDF reports render missing (`None`) cells as empty instead of the text "None".
 - The advanced Streamlit financing view now calculates and displays equity IRR and DSCR alongside the separate debt schedule, and includes equity/debt coverage rows in PDF and Excel reports.
 - PDF and Excel financial summaries now disclose the main model basis and operating assumptions, including annual revenue/cost growth, working capital, tax, salvage, and financing inputs.
 - Financial-model input validation for scenarios and sensitivity analysis.

@@ -13,12 +13,56 @@ def _display(value, currency):
 
 
 def _excel_safe(value):
-    """Prevent untrusted text from being interpreted as an Excel formula."""
+    """Prevent untrusted text from being interpreted as an Excel formula.
+
+    Besides formula prefixes after optional whitespace, a leading tab or
+    carriage return is treated as dangerous (OWASP CSV-injection guidance).
+    """
     if isinstance(value, str):
         first_non_whitespace = value.lstrip()[:1]
-        if first_non_whitespace in ("=", "+", "-", "@"):
+        if first_non_whitespace in ("=", "+", "-", "@") or value[:1] in ("\t", "\r"):
             return "'" + value
     return value
+
+
+_ARABIC_FONT_CANDIDATES = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    "/Library/Fonts/Arial Unicode.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    "C:/Windows/Fonts/arial.ttf",
+    "C:/Windows/Fonts/tahoma.ttf",
+)
+
+
+def _find_arabic_font(candidates=None, environ=None):
+    """Return the first existing TrueType font path able to render Arabic.
+
+    The ``ARABIC_FEASIBILITY_FONT`` environment variable takes priority so
+    deployments can point to a specific font file. Returns None if nothing
+    is found, in which case the PDF falls back to Helvetica.
+    """
+    import os
+
+    env = os.environ if environ is None else environ
+    paths = []
+    override = env.get("ARABIC_FEASIBILITY_FONT")
+    if override:
+        paths.append(override)
+    paths.extend(_ARABIC_FONT_CANDIDATES if candidates is None else candidates)
+    for path in paths:
+        try:
+            if Path(path).is_file():
+                return Path(path)
+        except OSError:
+            continue
+    return None
+
+
+def _cell_text(value):
+    """Render None as an empty cell instead of the literal text 'None'."""
+    return "" if value is None else value
 
 
 def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=None, additional_tables=None):
@@ -138,12 +182,13 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
             return value
 
     font_name = "Helvetica"
-    font_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-    if font_path.exists():
+    font_path = _find_arabic_font()
+    if font_path is not None:
         try:
             pdfmetrics.registerFont(TTFont("DejaVu", str(font_path)))
             font_name = "DejaVu"
         except Exception:
+            # Unreadable or unsupported font file: keep the Helvetica fallback.
             pass
 
     buffer = BytesIO()
@@ -169,6 +214,7 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
     )
 
     def para(value, style=body_style):
+        value = _cell_text(value)
         value = shape_arabic(value) if is_ar else str(value)
         return Paragraph(escape(value), style)
 

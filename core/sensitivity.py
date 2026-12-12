@@ -67,6 +67,7 @@ def calculate_project_npv_sensitivity(
     revenue_changes=(-0.20, -0.10, 0.0, 0.10, 0.20),
     cost_changes=(-0.20, -0.10, 0.0, 0.10, 0.20),
     depreciation_years=None,
+    tax_loss_carryforward=False,
 ):
     """Return a revenue/cost shock matrix of advanced-model project NPVs.
 
@@ -110,6 +111,7 @@ def calculate_project_npv_sensitivity(
                 salvage_value=salvage_value,
                 annual_operating_cost_growth=annual_operating_cost_growth,
                 depreciation_years=depreciation_years,
+                tax_loss_carryforward=tax_loss_carryforward,
             )
             row.append(calculate_npv(project["cash_flows"], discount_rate))
         scenarios.append({
@@ -129,6 +131,7 @@ def calculate_project_npv_sensitivity(
         salvage_value=salvage_value,
         annual_operating_cost_growth=annual_operating_cost_growth,
         depreciation_years=depreciation_years,
+        tax_loss_carryforward=tax_loss_carryforward,
     )
     return {
         "revenue_changes": revenue_grid,
