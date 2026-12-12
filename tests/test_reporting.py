@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from io import BytesIO
 from pathlib import Path
 
@@ -182,6 +183,35 @@ class TestReportExports(unittest.TestCase):
         )
         self.assertTrue(data.startswith(b"%PDF"))
         self.assertGreater(len(data), 500)
+
+
+    def test_arabic_pdf_fails_closed_when_font_is_missing(self):
+        from types import ModuleType
+
+        reshaper = ModuleType("arabic_reshaper")
+        reshaper.reshape = lambda value: value
+        bidi = ModuleType("bidi")
+        algorithm = ModuleType("bidi.algorithm")
+        algorithm.get_display = lambda value: value
+        bidi.algorithm = algorithm
+        with patch.dict("sys.modules", {
+            "arabic_reshaper": reshaper,
+            "bidi": bidi,
+            "bidi.algorithm": algorithm,
+        }), patch("core.reporting._find_arabic_font", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "Arabic-capable TrueType font"):
+                build_pdf_report("مشروع", "EGP", {}, [], is_ar=True)
+
+    def test_arabic_pdf_fails_closed_when_shaping_dependency_is_missing(self):
+        with patch.dict("sys.modules", {"arabic_reshaper": None}):
+            with self.assertRaisesRegex(RuntimeError, "arabic-reshaper and python-bidi"):
+                build_pdf_report("مشروع", "EGP", {}, [], is_ar=True)
+
+    def test_english_pdf_does_not_require_arabic_font_or_shaping(self):
+        with patch.dict("sys.modules", {"arabic_reshaper": None, "bidi": None}), \\
+             patch("core.reporting._find_arabic_font", side_effect=AssertionError("Arabic font lookup called")):
+            data = build_pdf_report("English project", "USD", {}, [], is_ar=False)
+        self.assertTrue(data.startswith(b"%PDF"))
 
 
 if __name__ == "__main__":
