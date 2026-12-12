@@ -213,10 +213,6 @@ class TestReportExports(unittest.TestCase):
                 data = build_pdf_report("English project", "USD", {}, [], is_ar=False)
         self.assertTrue(data.startswith(b"%PDF"))
 
-    def test_placeholder_remove(self):
-        pass
-            data = build_pdf_report("English project", "USD", {}, [], is_ar=False)
-
 
 if __name__ == "__main__":
     unittest.main()
