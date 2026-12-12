@@ -53,3 +53,33 @@ GitHub Actions records queried by repository:
 - GitHub Actions checks for this exact head completed successfully: unit tests on Python 3.11, 3.12, and 3.13, plus CodeQL.
 - `main` remains unchanged at `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`; PR #92 remains open and draft.
 - Hosted PDF visual QA remains outstanding. Do not describe Arabic PDF output as visually approved until the deployed PDF is downloaded and inspected for shaping, bidi order, mixed-script content, wrapping, pagination, and embedded font behavior. The existing `docs/ARABIC_PDF_HOSTED_QA.md` checklist is the acceptance procedure.
+
+
+## 2026-12-12 evening continuation
+
+### Live state
+- PR #92 remains open, draft, unmerged; head `eff631ef2b7493b62f1a0967267c4440d46e7049`, base/main `ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f`; compare: 89 ahead, 0 behind, 43 changed files.
+- PR #94 is also open and draft (do not overlook it); head after test repair: `3812bbdb559877c94a2b4c6c1e86483961571e5d`, base/main unchanged; compare: 12 ahead, 0 behind, 31 changed files.
+
+### Work completed
+- Found a persistence defect in PR #92: the advanced financing UI collected `adv_maintenance_capex` and passed it to CFADS/DSCR, but the project-profile allowlist and schema did not store it. Export/restore would silently reset this material financing assumption to zero.
+- Fixed by adding a validated non-negative finite numeric field with default 0 to `core/project_io.py`, adding it to the app export allowlist, adding project-schema documentation, and adding round-trip, omitted-field backward-compatibility, and invalid-value tests. No schema version bump was needed because the field is optional and defaults safely for existing v1/v2 files.
+- Changes are on PR #92 branch; exact head is `eff631ef2b7493b62f1a0967267c4440d46e7049`.
+- PR #92 latest Tests workflow run #49012844157 was queued at last poll; CodeQL run #49012844168 was also queued. Must poll exact-head jobs before reporting a result.
+- Investigated PR #94's failed CI run #48961982124. All three Python versions failed before test execution because `tests/test_reporting.py:211` contained a malformed two-backslash line continuation. Dependency audit reported no known vulnerabilities; failure was a Python SyntaxError in the test source.
+- Repaired the test by using nested context managers and removed an accidental duplicate line in a follow-up commit. Current PR #94 head is `3812bbdb559877c94a2b4c6c1e86483961571e5d`. A fresh CI run for this repaired head was not yet visible at the time of handoff; verify and trigger through an authorized GitHub Actions route if necessary. Do not treat the previous failure as resolved until new CI succeeds.
+
+### Outstanding release gates
+1. Poll PR #92 Tests and CodeQL for exact head `eff631e...`; inspect logs if either fails.
+2. Verify a new PR #94 workflow run on `3812bbd...`; run the full matrix and CodeQL. If no run appears, determine why the PR event did not dispatch; do not infer success from the syntax-only fix.
+3. Hosted Arabic/English PDF visual QA remains NOT COMPLETED. No hosted report was generated/downloaded/visually inspected in this run. Keep both PRs draft and unmerged.
+4. Full-diff correctness/security review remains outstanding, especially financial formulas, tax-loss carryforward, persistence migrations, and report output.
+5. Do not merge either PR while CI or hosted PDF visual QA is pending. Main is unchanged.
+
+### Evidence links
+- PR #92: https://github.com/asnd79/arabic-feasibility-ai/pull/92
+- PR #92 Tests run #49012844157: https://github.com/asnd79/arabic-feasibility-ai/actions/runs/49012844157
+- PR #92 CodeQL run #49012844168: https://github.com/asnd79/arabic-feasibility-ai/actions/runs/49012844168
+- PR #94: https://github.com/asnd79/arabic-feasibility-ai/pull/94
+- PR #94 prior failed Tests run #48961982124: https://github.com/asnd79/arabic-feasibility-ai/actions/runs/48961982124
+- PDF QA checklist: https://github.com/asnd79/arabic-feasibility-ai/blob/main/docs/ARABIC_PDF_HOSTED_QA.md
