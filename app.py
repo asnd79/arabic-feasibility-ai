@@ -881,6 +881,8 @@ with tabs[4]:
                 {
                     ("السنة" if is_ar else "Year"): row["year"],
                     ("تدفق المشروع" if is_ar else "Project cash flow"): row["project_cash_flow"],
+                    ("النقد المتاح لخدمة الدين CFADS" if is_ar else "Cash flow available for debt service (CFADS)"): row["cfads"],
+                    ("إنفاق صيانة رأسمالي" if is_ar else "Maintenance capital expenditure"): maintenance_capex_by_year[row["year"] - 1],
                     ("أصل الدين" if is_ar else "Principal"): row["principal"],
                     ("الفائدة" if is_ar else "Interest"): row["interest"],
                     ("خدمة الدين" if is_ar else "Debt service"): row["debt_service"],
@@ -888,6 +890,14 @@ with tabs[4]:
                     ("تدفق المستثمر" if is_ar else "Equity cash flow"): row["equity_cash_flow"],
                 }
                 for row in financing_result["annual_rows"]
+            ]
+            maintenance_title = "جدول الإنفاق الرأسمالي للصيانة" if is_ar else "Maintenance capital expenditure schedule"
+            additional_report_tables[maintenance_title] = [
+                {
+                    ("السنة" if is_ar else "Year"): year,
+                    ("إنفاق الصيانة الرأسمالي" if is_ar else "Maintenance capital expenditure"): amount,
+                }
+                for year, amount in enumerate(maintenance_capex_by_year, start=1)
             ]
 
         # If the user has configured the monthly tab, include its exact
