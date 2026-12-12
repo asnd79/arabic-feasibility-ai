@@ -266,9 +266,17 @@ def render_advanced_model_tab(ctx):
         )
 
     st.warning(
-        "تنبيه: نموذج الضريبة مبسط، ولا يرحّل الخسائر الضريبية بين السنوات، ولا يحسب ضريبة التصرف في الأصل أو قواعد الإهلاك الضريبية المحلية، ولا يمثل تشريعاً ضريبياً لدولة بعينها. يتوقف الإهلاك بعد العمر الإنتاجي المدخل للأصل. فترة الاسترداد بسيطة وغير مخصومة."
-        if is_ar else
-        "Note: taxation is simplified; tax losses are not carried forward; disposal taxes and jurisdiction-specific tax depreciation are not modeled. Depreciation stops after the entered asset useful life. This is not a country-specific tax model. Payback is simple and undiscounted."
+        (
+            "تنبيه: نموذج الضريبة مبسط ولا يحسب ضريبة التصرف في الأصل أو قواعد الإهلاك المحلية. "
+            "عند تفعيل ترحيل الخسائر، يفترض النموذج ترحيلاً عاماً بلا سقف أو انتهاء؛ وهذا افتراض سيناريو "
+            "وليس تطبيقاً لقانون مصر أو السعودية أو أي ولاية ضريبية. راجع مختصاً محلياً. "
+            "يتوقف الإهلاك بعد العمر الإنتاجي المدخل، وفترة الاسترداد بسيطة وغير مخصومة."
+        ) if is_ar else (
+            "Tax is simplified; disposal taxes and local tax-depreciation rules are not modeled. "
+            "When enabled, loss carryforward is an uncapped, non-expiring generic scenario assumption, "
+            "not a representation of Egyptian, Saudi, or other tax law. Obtain local tax review. "
+            "Depreciation stops after the entered useful life; payback is simple and undiscounted."
+        )
     )
 
     if advanced_result is not None:
@@ -285,6 +293,12 @@ def render_advanced_model_tab(ctx):
             ("معدل الضريبة" if is_ar else "Tax rate"): f"{adv_tax_pct:.2f}%",
             ("ترحيل الخسائر الضريبية" if is_ar else "Tax-loss carryforward"): (
                 ("مفعّل" if is_ar else "On") if adv_tax_loss_cf else ("غير مفعّل" if is_ar else "Off")
+            ),
+            ("أساس ترحيل الخسائر" if is_ar else "Tax-loss carryforward basis"): (
+                "افتراض عام بلا سقف أو انتهاء؛ ليس قاعدة ضريبية محلية" if is_ar
+                else "Generic uncapped/no-expiry assumption; not local tax law"
+            ) if adv_tax_loss_cf else (
+                "غير مستخدم" if is_ar else "Not applied"
             ),
             ("الإهلاك السنوي" if is_ar else "Annual depreciation"): annual_depreciation,
             ("القيمة التخريدية" if is_ar else "Salvage proceeds"): adv_salvage,
@@ -417,19 +431,14 @@ def render_advanced_model_tab(ctx):
                 )
 
         st.markdown("### تنزيل التقارير" if is_ar else "### Download reports")
-        try:
-            pdf_bytes = build_pdf_report(
-                project_name, currency, report_summary,
-                advanced_result["annual_rows"], loan_rows, is_ar=is_ar,
-                additional_tables=additional_report_tables,
-            )
-            excel_bytes = build_excel_report(
-                project_name, currency, report_summary,
-                advanced_result["annual_rows"], loan_rows,
-                additional_tables=additional_report_tables,
-            )
-            pdf_col, excel_col = st.columns(2)
-            with pdf_col:
+        pdf_col, excel_col = st.columns(2)
+        with pdf_col:
+            try:
+                pdf_bytes = build_pdf_report(
+                    project_name, currency, report_summary,
+                    advanced_result["annual_rows"], loan_rows, is_ar=is_ar,
+                    additional_tables=additional_report_tables,
+                )
                 st.download_button(
                     "تنزيل تقرير PDF" if is_ar else "Download PDF report",
                     data=pdf_bytes,
@@ -437,7 +446,17 @@ def render_advanced_model_tab(ctx):
                     mime="application/pdf",
                     use_container_width=True,
                 )
-            with excel_col:
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء ملف PDF: {exc}" if is_ar else f"Could not generate PDF: {exc}"
+                )
+        with excel_col:
+            try:
+                excel_bytes = build_excel_report(
+                    project_name, currency, report_summary,
+                    advanced_result["annual_rows"], loan_rows,
+                    additional_tables=additional_report_tables,
+                )
                 st.download_button(
                     "تنزيل ملف Excel" if is_ar else "Download Excel workbook",
                     data=excel_bytes,
@@ -445,7 +464,7 @@ def render_advanced_model_tab(ctx):
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True,
                 )
-        except Exception as exc:
-            st.error(
-                f"تعذر إنشاء التقرير: {exc}" if is_ar else f"Could not generate reports: {exc}"
-            )
+            except Exception as exc:
+                st.error(
+                    f"تعذر إنشاء ملف Excel: {exc}" if is_ar else f"Could not generate Excel: {exc}"
+                )
