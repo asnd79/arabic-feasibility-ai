@@ -208,10 +208,14 @@ class TestReportExports(unittest.TestCase):
                 build_pdf_report("مشروع", "EGP", {}, [], is_ar=True)
 
     def test_english_pdf_does_not_require_arabic_font_or_shaping(self):
-        with patch.dict("sys.modules", {"arabic_reshaper": None, "bidi": None}), \\
-             patch("core.reporting._find_arabic_font", side_effect=AssertionError("Arabic font lookup called")):
-            data = build_pdf_report("English project", "USD", {}, [], is_ar=False)
+        with patch.dict("sys.modules", {"arabic_reshaper": None, "bidi": None}):
+            with patch("core.reporting._find_arabic_font", side_effect=AssertionError("Arabic font lookup called")):
+                data = build_pdf_report("English project", "USD", {}, [], is_ar=False)
         self.assertTrue(data.startswith(b"%PDF"))
+
+    def test_placeholder_remove(self):
+        pass
+            data = build_pdf_report("English project", "USD", {}, [], is_ar=False)
 
 
 if __name__ == "__main__":
