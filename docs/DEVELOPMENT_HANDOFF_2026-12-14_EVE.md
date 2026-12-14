@@ -24,10 +24,18 @@ A second contract mismatch existed: project schema documentation allowed comma, 
 - `docs/FINANCIAL_MODEL_ASSUMPTIONS.md`, `docs/PROJECT_SCHEMA.md`, and `CHANGELOG.md` updated to state the corrected model contract.
 
 ## Validation status
-- New test cases are committed but have not yet been run locally in this execution.
-- Exact-head GitHub Actions for the latest code revision must be checked after the handoff commit.
-- No CI result is claimed for a SHA that has not completed both Tests and CodeQL.
+- Exact PR #95 head at validation: `90b6855a1877ede807d65752822c8c8490d7f481`.
+- Tests run #49362363461 (run 1112): completed successfully across Python 3.11, 3.12, and 3.13. Dependency audit, compile step, unit tests, and core branch-coverage reporting completed successfully in all three matrix jobs.
+- CodeQL run #49362363480 (run 669): completed successfully.
+- Earlier intermediate revisions had failed Tests runs while the test fixture and parser were being corrected; the exact validation head above passed.
+- CI is GitHub Actions evidence; no separate local test execution is claimed.
 - PDF visual QA remains outstanding, including Arabic shaping, RTL order, mixed Arabic/Latin labels, font embedding, clipping, and page breaks.
+- Branch-protection endpoint returned HTTP 403 (resource not accessible to this integration), so current protection settings could not be re-verified in this evening run.
+
+## PR overlap and merge sequencing
+- PR #95 overlaps materially with both #92 and #94. Shared paths include the core model, project I/O, reporting, advanced UI, assumptions/schema documentation, and tests.
+- Do not merge #92, #94, and #95 independently or in parallel. First perform a commit-level ancestry and diff reconciliation, then select one consolidated merge path to avoid duplicate or conflicting implementations.
+- PR #96 is a separate pip-audit development-dependency update and should receive its own dependency-policy review.
 
 ## Safety and compatibility
 - Existing function callers that omit maintenance CAPEX receive a zero schedule.
