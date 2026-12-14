@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Include scheduled maintenance CAPEX in unlevered project cash flows, NPV/IRR/payback, NPV sensitivity, and operating CFADS/DSCR; older calls default to zero.
+- Accept comma-, semicolon-, and newline-separated maintenance CAPEX schedules, consistent with project schema documentation.
+
+
 Notable project changes are documented here. This file follows a lightweight Keep a Changelog structure; entries remain under **Unreleased** until a version is formally published.
 
 ## [Unreleased]
