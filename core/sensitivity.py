@@ -68,12 +68,14 @@ def calculate_project_npv_sensitivity(
     cost_changes=(-0.20, -0.10, 0.0, 0.10, 0.20),
     depreciation_years=None,
     tax_loss_carryforward=False,
+    maintenance_capex_schedule=None,
 ):
     """Return a revenue/cost shock matrix of advanced-model project NPVs.
 
     Percentage shocks adjust year-one revenue and operating costs. The
     underlying annual growth assumptions, tax, depreciation, working capital,
-    salvage, and discount rate remain unchanged across the grid.
+    maintenance CAPEX schedule, salvage, and discount rate remain unchanged
+    across the grid.
     """
     def validate_changes(name, changes):
         if not isinstance(changes, (list, tuple)) or not 1 <= len(changes) <= 9:
@@ -112,6 +114,7 @@ def calculate_project_npv_sensitivity(
                 annual_operating_cost_growth=annual_operating_cost_growth,
                 depreciation_years=depreciation_years,
                 tax_loss_carryforward=tax_loss_carryforward,
+                maintenance_capex_schedule=maintenance_capex_schedule,
             )
             row.append(calculate_npv(project["cash_flows"], discount_rate))
         scenarios.append({
@@ -132,6 +135,7 @@ def calculate_project_npv_sensitivity(
         annual_operating_cost_growth=annual_operating_cost_growth,
         depreciation_years=depreciation_years,
         tax_loss_carryforward=tax_loss_carryforward,
+        maintenance_capex_schedule=maintenance_capex_schedule,
     )
     return {
         "revenue_changes": revenue_grid,
