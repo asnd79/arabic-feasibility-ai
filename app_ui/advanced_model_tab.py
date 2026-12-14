@@ -73,7 +73,7 @@ def render_advanced_model_tab(ctx):
         adv_maintenance_capex = st.number_input(
             "الإنفاق الرأسمالي السنوي للصيانة (قيمة ثابتة لكل سنة)" if is_ar else "Annual maintenance capital expenditure (same amount each year)",
             min_value=0.0, value=0.0, step=500.0, key="adv_maintenance_capex",
-            help="يُستخدم لتقدير CFADS وDSCR فقط، ولا يخصم مرة أخرى من التدفق النقدي الحر للمشروع." if is_ar else "Used in CFADS and DSCR only; it is not deducted again from project free cash flow.",
+            help="يُخصم من التدفق النقدي الحر للمشروع ومن CFADS عند حساب DSCR، كلٌ في مقياسه مرة واحدة." if is_ar else "Deducted once from project free cash flow and once in the separate CFADS calculation for DSCR.",
         )
         adv_maintenance_schedule = st.text_input(
             "جدول صيانة سنوي اختياري، قيمة لكل سنة وبالترتيب (مثال: 0, 5000, 12000)" if is_ar else
