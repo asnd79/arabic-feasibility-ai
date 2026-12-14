@@ -40,7 +40,7 @@ def parse_maintenance_capex_schedule(raw_value: str, project_years: int, fallbac
         raise ValueError("maintenance schedule must be text")
     if not raw_value.strip():
         return [float(fallback_amount)] * project_years
-    parts = re.split(r"[,;\r\n]", raw_value)
+    parts = re.split(r"[,;\r\n]", raw_value.strip())
     if len(parts) != project_years:
         raise ValueError("maintenance schedule must contain exactly one value per project year")
     values = []
