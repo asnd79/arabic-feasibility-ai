@@ -115,6 +115,9 @@ def render_advanced_model_tab(ctx):
     financing_result = None
     loan_rows = []
     try:
+        maintenance_capex_by_year = parse_maintenance_capex_schedule(
+            adv_maintenance_schedule, int(project_years), adv_maintenance_capex
+        )
         annual_depreciation = calculate_straight_line_depreciation(
             adv_asset_cost, adv_salvage, int(adv_useful_life)
         )
@@ -131,6 +134,7 @@ def render_advanced_model_tab(ctx):
             annual_operating_cost_growth=adv_cost_growth_pct / 100,
             depreciation_years=int(adv_useful_life),
             tax_loss_carryforward=bool(adv_tax_loss_cf),
+            maintenance_capex_schedule=maintenance_capex_by_year,
         )
         advanced_flows = advanced_result["cash_flows"]
         adv_npv = calculate_npv(advanced_flows, discount_rate)
@@ -189,6 +193,7 @@ def render_advanced_model_tab(ctx):
                 annual_operating_cost_growth=adv_cost_growth_pct / 100,
                 depreciation_years=int(adv_useful_life),
                 tax_loss_carryforward=bool(adv_tax_loss_cf),
+                maintenance_capex_schedule=maintenance_capex_by_year,
             )
             cost_labels = [f"{change:+.0%}" for change in npv_sensitivity["cost_changes"]]
             npv_rows = []
@@ -214,19 +219,15 @@ def render_advanced_model_tab(ctx):
             )
 
         if loan_principal > 0:
-            maintenance_capex_by_year = parse_maintenance_capex_schedule(
-                adv_maintenance_schedule, int(project_years), adv_maintenance_capex
-            )
             financing_result = calculate_financing_metrics(
                 project_cash_flows=advanced_flows,
                 loan_principal=loan_principal,
                 annual_interest_rate=loan_rate_pct / 100,
                 loan_term_years=int(loan_term),
                 discount_rate=discount_rate,
-                cfads_cash_flows=derive_operating_cfads([
-                    {**row, "maintenance_capex": maintenance_capex_by_year[index]}
-                    for index, row in enumerate(advanced_result["annual_rows"])
-                ]),
+                cfads_cash_flows=derive_operating_cfads(
+                    advanced_result["annual_rows"]
+                ),
             )
             loan_rows = financing_result["loan_schedule"]
             st.markdown("**تحليل التمويل وعائد المستثمر**" if is_ar else "**Financing and equity-return analysis**")
