@@ -313,5 +313,24 @@ class TestFinancingModel(unittest.TestCase):
             [row["dscr"] for row in result["annual_rows"]][2], 200 / 200
         )
 
+
+    def test_operating_cfads_deducts_same_maintenance_capex_without_double_counting(self):
+        from core.advanced_model import build_project_cash_flows
+        from core.financing_model import derive_operating_cfads
+
+        project = build_project_cash_flows(
+            initial_investment=1000,
+            annual_revenue=1000,
+            annual_operating_costs=500,
+            project_years=2,
+            tax_rate=0.0,
+            maintenance_capex_schedule=[100, 200],
+        )
+        self.assertEqual(project["cash_flows"], [-1000, 400.0, 300.0])
+        self.assertEqual(derive_operating_cfads(project["annual_rows"]), [400.0, 300.0])
+        # CFADS is derived from operating components, not project FCF again;
+        # maintenance CAPEX is subtracted exactly once in each metric.
+
+
 if __name__ == "__main__":
     unittest.main()
