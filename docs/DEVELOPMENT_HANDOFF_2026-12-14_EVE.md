@@ -30,7 +30,7 @@ A second contract mismatch existed: project schema documentation allowed comma, 
 - Earlier intermediate revisions had failed Tests runs while the test fixture and parser were being corrected; the exact validation head above passed.
 - CI is GitHub Actions evidence; no separate local test execution is claimed.
 - PDF visual QA remains outstanding, including Arabic shaping, RTL order, mixed Arabic/Latin labels, font embedding, clipping, and page breaks.
-- Branch-protection endpoint returned HTTP 403 (resource not accessible to this integration), so current protection settings could not be re-verified in this evening run.
+- GitHub's live `branches/main` response reports `protected: false`. The detailed branch-protection endpoint returned HTTP 403, so required-check configuration details were not readable; the branch-level protection flag is nevertheless explicitly false.
 
 ## PR overlap and merge sequencing
 - PR #95 overlaps materially with both #92 and #94. Shared paths include the core model, project I/O, reporting, advanced UI, assumptions/schema documentation, and tests.
