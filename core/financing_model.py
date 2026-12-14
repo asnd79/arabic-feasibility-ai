@@ -7,6 +7,7 @@ divided by scheduled principal plus interest; years without debt service have
 no DSCR value.
 """
 from math import fsum, isfinite
+import re
 from typing import Dict, List, Optional, Sequence
 
 from core.advanced_model import calculate_loan_schedule
@@ -39,7 +40,7 @@ def parse_maintenance_capex_schedule(raw_value: str, project_years: int, fallbac
         raise ValueError("maintenance schedule must be text")
     if not raw_value.strip():
         return [float(fallback_amount)] * project_years
-    parts = raw_value.split(",")
+    parts = re.split(r"[,;\r\n]+", raw_value)
     if len(parts) != project_years:
         raise ValueError("maintenance schedule must contain exactly one value per project year")
     values = []
