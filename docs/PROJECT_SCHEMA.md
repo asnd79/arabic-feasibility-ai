@@ -34,7 +34,7 @@ The importer accepts UTF-8 JSON text or bytes, rejects files larger than 256,000
 | `adv_salvage` | Asset residual value for straight-line depreciation and final-year salvage proceeds | 0 | 0–1e15 |
 | `adv_life` | Depreciation useful life, years | 5 | 1–50 |
 | `adv_wc` | Working capital as a percentage of revenue | 10 | 0–100 |
-| `adv_maintenance_capex` | Fixed annual maintenance capital expenditure used only in operating CFADS/DSCR when the year-specific schedule is blank | 0 | 0–1e15 |
+| `adv_maintenance_capex` | Fixed annual maintenance capital expenditure used in project free cash flow and operating CFADS/DSCR when the year-specific schedule is blank | 0 | 0–1e15 |
 | `adv_maintenance_schedule` | Optional comma/semicolon/newline-separated annual maintenance CAPEX values; blank uses the fixed amount; one non-negative finite value per project year | empty | 0–6000 characters |
 | `adv_tax_loss_cf` | Tax-loss carryforward switch: `0` off, `1` on (no expiry, no offset cap); optional, defaults to 0 for older files | 0 | 0–1 |
 | `adv_loan` | Loan principal | 0 | 0–1e15 |
