@@ -336,9 +336,11 @@ class TestFinancingModel(unittest.TestCase):
     def test_parse_maintenance_schedule_accepts_comma_semicolon_and_newline(self):
         from core.financing_model import parse_maintenance_capex_schedule
         self.assertEqual(
-            parse_maintenance_capex_schedule("10; 20\n30", 3, 99),
+            parse_maintenance_capex_schedule("10; 20\n30\n", 3, 99),
             [10.0, 20.0, 30.0],
         )
+        with self.assertRaises(ValueError):
+            parse_maintenance_capex_schedule("10,,30", 3, 0)
         with self.assertRaises(ValueError):
             parse_maintenance_capex_schedule("10;20;", 2, 0)
 
