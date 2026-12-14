@@ -73,14 +73,14 @@ def render_advanced_model_tab(ctx):
         adv_maintenance_capex = st.number_input(
             "الإنفاق الرأسمالي السنوي للصيانة (قيمة ثابتة لكل سنة)" if is_ar else "Annual maintenance capital expenditure (same amount each year)",
             min_value=0.0, value=0.0, step=500.0, key="adv_maintenance_capex",
-            help="يُخصم من التدفق النقدي الحر للمشروع ومن CFADS عند حساب DSCR، كلٌ في مقياسه مرة واحدة." if is_ar else "Deducted once from project free cash flow and once in the separate CFADS calculation for DSCR.",
+            help="يُخصم من التدفق النقدي الحر للمشروع عند حساب NPV وIRR والاسترداد، ومن CFADS عند حساب DSCR؛ كل مقياس يستخدم أساسه النقدي المستقل." if is_ar else "Deducted from project free cash flow for NPV, IRR and payback, and from CFADS for DSCR; each metric uses its own separate cash-flow basis.",
         )
         adv_maintenance_schedule = st.text_input(
             "جدول صيانة سنوي اختياري، قيمة لكل سنة وبالترتيب (مثال: 0, 5000, 12000)" if is_ar else
             "Optional annual maintenance schedule, one value per year in order (example: 0, 5000, 12000)",
             key="adv_maintenance_schedule",
-            help="اتركه فارغاً لاستخدام المبلغ الثابت أعلاه. عند إدخاله يجب توفير قيمة غير سالبة لكل سنة من عمر المشروع. يطبق على CFADS/DSCR فقط." if is_ar else
-            "Leave blank to use the fixed annual amount above. When populated, enter one non-negative value for every project year. Applied to CFADS/DSCR only.",
+            help="اتركه فارغاً لاستخدام المبلغ الثابت أعلاه. عند إدخاله يجب توفير قيمة غير سالبة لكل سنة من عمر المشروع، ويحل الجدول محل المبلغ الثابت. يُخصم الإنفاق من التدفق النقدي الحر للمشروع ومن CFADS بصورة مستقلة، مرة واحدة في كل مقياس." if is_ar else
+            "Leave blank to use the fixed annual amount above. When populated, enter one non-negative value for every project year; the schedule replaces the fixed amount. Maintenance CAPEX is deducted independently once from project free cash flow and once from CFADS.",
         )
         adv_tax_loss_cf = st.selectbox(
             "ترحيل الخسائر الضريبية" if is_ar else "Tax-loss carryforward",
