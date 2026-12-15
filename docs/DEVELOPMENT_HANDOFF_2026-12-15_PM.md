@@ -23,11 +23,11 @@
 - Added normal and tampered/incomplete schedule regression tests in `tests/test_advanced_model.py`.
 - Added the three reconciliation totals to the bilingual advanced-model PDF/Excel report summary in `app_ui/advanced_model_tab.py`. Existing annual rows continue to provide the year-by-year audit trail.
 - Added `docs/TAX_LOSS_RECONCILIATION.md`, including the formula and explicit jurisdiction disclaimer.
-- Latest branch head at handoff: `497476c0251badd83a1786d7d9db42ad92c37331`.
-- No local test execution was available through this GitHub-only workflow. No test success is claimed for the new head until exact-head Actions completes.
+- Latest branch / PR #97 head: `1550649d331203e6eac15547971ffe064bcf8de3`.
+- No local test execution was available through this GitHub-only workflow. No test success is claimed for the new head: no Actions run was returned for PR #97 head `1550649d331203e6eac15547971ffe064bcf8de3` at handoff. PR #97 is draft and targets the PR #95 integration branch, not main.
 
 ## Outstanding release gates
-1. Exact-head Tests and CodeQL for `497476c0251badd83a1786d7d9db42ad92c37331`.
+1. Obtain exact-head Tests and CodeQL for PR #97 (`1550649d331203e6eac15547971ffe064bcf8de3`).
 2. Full review of the reconciliation helper and resulting bilingual PDF/Excel output.
 3. Hosted Arabic and English PDF visual QA; record deployment, browser/PDF reader, date, and observed outcome. Do not claim success before inspection.
 4. Verify PR #96's exact-head checks and dependency audit before accepting it.
