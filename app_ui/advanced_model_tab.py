@@ -1,6 +1,6 @@
 """Renderer for the "advanced model" tab."""
 import streamlit as st
-from core.advanced_model import build_project_cash_flows, calculate_straight_line_depreciation
+from core.advanced_model import build_project_cash_flows, calculate_straight_line_depreciation, reconcile_tax_loss_carryforward
 from core.financial_engine import calculate_irr, calculate_npv, calculate_payback_from_cash_flows
 from core.financing_model import (
     calculate_financing_metrics,
@@ -318,6 +318,9 @@ def render_advanced_model_tab(ctx):
             ("ترحيل الخسائر الضريبية" if is_ar else "Tax-loss carryforward"): (
                 ("مفعّل" if is_ar else "On") if adv_tax_loss_cf else ("غير مفعّل" if is_ar else "Off")
             ),
+            ("إجمالي الخسائر الضريبية المتولدة" if is_ar else "Total tax losses generated"): (reconcile_tax_loss_carryforward(advanced_result["annual_rows"])["total_losses_generated"] if adv_tax_loss_cf else 0.0),
+            ("إجمالي الخسائر الضريبية المستخدمة" if is_ar else "Total tax losses used"): (reconcile_tax_loss_carryforward(advanced_result["annual_rows"])["total_losses_used"] if adv_tax_loss_cf else 0.0),
+            ("رصيد الخسائر الضريبية الختامي" if is_ar else "Closing tax-loss balance"): (reconcile_tax_loss_carryforward(advanced_result["annual_rows"])["closing_balance"] if adv_tax_loss_cf else 0.0),
             ("أساس ترحيل الخسائر" if is_ar else "Tax-loss carryforward basis"): (
                 "افتراض عام بلا سقف أو انتهاء؛ ليس قاعدة ضريبية محلية" if is_ar
                 else "Generic uncapped/no-expiry assumption; not local tax law"
