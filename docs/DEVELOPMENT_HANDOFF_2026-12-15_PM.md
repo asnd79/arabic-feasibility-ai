@@ -46,3 +46,9 @@ No merge, deployment, external communication, payment, or real customer-data pro
 - Follow-on commits: 5515c840fc9cd914badf3defbeed284e08fbb9d6, 894678b733d978302fd60bf37e761873415dfd6e, 3c00a6c312822698b8d7504c124f6ea0fd3a9128, b318de2d8008270a7cb0b803bb2f0d251436d9f7.
 - Exact current PR head after these edits: b318de2d8008270a7cb0b803bb2f0d251436d9f7. Exact-head CI must be checked after GitHub Actions finishes. No test success is claimed until that exact SHA has successful Tests and CodeQL runs.
 - main remains ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f; no merge or deployment performed.
+
+
+## Exact-head validation routing
+- The repository Tests workflow's pull_request filter targets main only, so stacked PR #97 (base: integration/taxloss-maintenance-capex-20261212) did not receive PR-event checks. This was confirmed from .github/workflows/tests.yml and the absence of Actions runs for the exact head.
+- Added feat/** to the CodeQL push branch filter. Tests already run on feat/** pushes. A temporary validation branch feat/tax-loss-audit-validation was created from the PR code and will be used to run both workflows on the same commit SHA; the validated commit is then fast-forwarded to the PR branch without changing its tree.
+- Latest candidate SHA before this handoff update: 692321f1038220c4345d288b5db877b7c448d57b. No CI success is claimed until both workflow conclusions are fetched for the exact final SHA.
