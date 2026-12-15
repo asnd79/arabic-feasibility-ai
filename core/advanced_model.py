@@ -260,7 +260,7 @@ def build_project_cash_flows(
 
 
 def reconcile_tax_loss_carryforward(annual_rows: Sequence[Dict[str, float]]) -> Dict[str, float]:
-    """Validate and summarize the annual tax-loss pool roll-forward."""
+    """Validate and summarize a complete, ordered annual tax-loss roll-forward."""
     if isinstance(annual_rows, (str, bytes)) or not isinstance(annual_rows, (list, tuple)):
         raise ValueError("annual_rows must be a list or tuple")
     if not 1 <= len(annual_rows) <= 100:
@@ -271,6 +271,10 @@ def reconcile_tax_loss_carryforward(annual_rows: Sequence[Dict[str, float]]) -> 
     for year, row in enumerate(annual_rows, start=1):
         if not isinstance(row, dict):
             raise ValueError(f"annual_rows[{year}] must be a mapping")
+        if "year" not in row:
+            raise ValueError(f"annual_rows[{year}] is missing year")
+        if isinstance(row["year"], bool) or not isinstance(row["year"], int) or row["year"] != year:
+            raise ValueError(f"annual_rows[{year}] year must be the sequential integer {year}")
         for field in ("ebit", "tax_loss_used", "tax_loss_balance"):
             if field not in row:
                 raise ValueError(f"annual_rows[{year}] is missing {field}")
@@ -288,5 +292,9 @@ def reconcile_tax_loss_carryforward(annual_rows: Sequence[Dict[str, float]]) -> 
         total_generated = _require_finite_result("total tax losses generated", total_generated + generated)
         total_used = _require_finite_result("total tax losses used", total_used + used)
         opening_balance = closing
-    return {"opening_balance": 0.0, "total_losses_generated": total_generated,
-            "total_losses_used": total_used, "closing_balance": opening_balance}
+    return {
+        "opening_balance": 0.0,
+        "total_losses_generated": total_generated,
+        "total_losses_used": total_used,
+        "closing_balance": opening_balance,
+    }
