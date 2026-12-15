@@ -23,8 +23,8 @@
 - Added normal and tampered/incomplete schedule regression tests in `tests/test_advanced_model.py`.
 - Added the three reconciliation totals to the bilingual advanced-model PDF/Excel report summary in `app_ui/advanced_model_tab.py`. Existing annual rows continue to provide the year-by-year audit trail.
 - Added `docs/TAX_LOSS_RECONCILIATION.md`, including the formula and explicit jurisdiction disclaimer.
-- Latest branch / PR #97 head: `1550649d331203e6eac15547971ffe064bcf8de3`.
-- No local test execution was available through this GitHub-only workflow. No test success is claimed for the new head: no Actions run was returned for PR #97 head `1550649d331203e6eac15547971ffe064bcf8de3` at handoff. PR #97 is draft and targets the PR #95 integration branch, not main.
+- Latest branch / PR #97 head at the original handoff: `1687d12ce43a895bcb854b7e4d3da808cf307746`.
+- No local test execution was available through this GitHub-only workflow. PR #97 is draft and targets `integration/taxloss-maintenance-capex-20261212` (the PR #95 head), not main; this is a stacked PR dependency, not a direct main-targeted change.
 
 ## Outstanding release gates
 1. Obtain exact-head Tests and CodeQL for PR #97 (`1550649d331203e6eac15547971ffe064bcf8de3`).
@@ -35,3 +35,14 @@
 
 ## Safety
 No merge, deployment, external communication, payment, or real customer-data processing was performed. Main remains unchanged.
+
+
+## Follow-on continuation — 2026-12-15
+- Re-reviewed the live PR inventory and confirmed PR #97 is stacked on PR #95's integration branch. Its head was 1687d12ce43a895bcb854b7e4d3da808cf307746 before the follow-on edits below.
+- Tightened the tax-loss audit to require complete sequential integer year labels (1..N), rejecting skipped, duplicated, reordered, or boolean year labels. The underlying model already emits sequential integer years; no persisted project schema was changed.
+- Added regression cases for year-sequence integrity, non-finite and negative values, and attempted tax-loss usage during a loss year.
+- Changed the bilingual report summary to calculate the reconciliation once and reuse the validated totals, avoiding three identical full schedule scans.
+- Updated docs/TAX_LOSS_RECONCILIATION.md with the schedule-integrity contract.
+- Follow-on commits: 5515c840fc9cd914badf3defbeed284e08fbb9d6, 894678b733d978302fd60bf37e761873415dfd6e, 3c00a6c312822698b8d7504c124f6ea0fd3a9128, b318de2d8008270a7cb0b803bb2f0d251436d9f7.
+- Exact current PR head after these edits: b318de2d8008270a7cb0b803bb2f0d251436d9f7. Exact-head CI must be checked after GitHub Actions finishes. No test success is claimed until that exact SHA has successful Tests and CodeQL runs.
+- main remains ff57f3dffd4aca78a8cfc13c00ad1f277ca32c3f; no merge or deployment performed.
