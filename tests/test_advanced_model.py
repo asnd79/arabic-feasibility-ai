@@ -95,7 +95,7 @@ class TestAdvancedFinancialModel(unittest.TestCase):
         self.assertEqual(result["cash_flows"], [-1000, -50.0, -50.0])
 
     def test_tax_loss_carryforward_rollforward_reconciles(self):
-        rows = build_project_cash_flows(1000, 100, 150, 3, 0.20, tax_loss_carryforward=True)["annual_rows"]
+        rows = build_project_cash_flows(1000, 100, 150, 3, 0.20, annual_revenue_growth=2.0, tax_loss_carryforward=True)["annual_rows"]
         self.assertEqual([r["tax_loss_used"] for r in rows], [0.0, 50.0, 0.0])
         self.assertEqual([r["tax_loss_balance"] for r in rows], [50.0, 0.0, 0.0])
         self.assertEqual(reconcile_tax_loss_carryforward(rows), {
