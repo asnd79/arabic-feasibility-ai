@@ -6,6 +6,7 @@ from core.advanced_model import (
     build_project_cash_flows,
     calculate_loan_schedule,
     calculate_straight_line_depreciation,
+    reconcile_tax_loss_carryforward,
 )
 
 
@@ -92,6 +93,24 @@ class TestAdvancedFinancialModel(unittest.TestCase):
         )
         self.assertEqual([row["tax"] for row in result["annual_rows"]], [0.0, 0.0])
         self.assertEqual(result["cash_flows"], [-1000, -50.0, -50.0])
+
+    def test_tax_loss_carryforward_rollforward_reconciles(self):
+        rows = build_project_cash_flows(1000, 100, 150, 3, 0.20, tax_loss_carryforward=True)["annual_rows"]
+        self.assertEqual([r["tax_loss_used"] for r in rows], [0.0, 50.0, 0.0])
+        self.assertEqual([r["tax_loss_balance"] for r in rows], [50.0, 0.0, 0.0])
+        self.assertEqual(reconcile_tax_loss_carryforward(rows), {
+            "opening_balance": 0.0, "total_losses_generated": 50.0,
+            "total_losses_used": 50.0, "closing_balance": 0.0,
+        })
+
+    def test_tax_loss_rollforward_rejects_tampered_and_incomplete_rows(self):
+        rows = build_project_cash_flows(1000, 100, 150, 2, 0.20, tax_loss_carryforward=True)["annual_rows"]
+        tampered = [dict(row) for row in rows]
+        tampered[0]["tax_loss_balance"] = 999.0
+        with self.assertRaisesRegex(ValueError, "does not reconcile"):
+            reconcile_tax_loss_carryforward(tampered)
+        with self.assertRaisesRegex(ValueError, "missing"):
+            reconcile_tax_loss_carryforward([{"ebit": -10}])
 
     def test_project_cash_flows_include_tax_depreciation_and_working_capital(self):
         result = build_project_cash_flows(
