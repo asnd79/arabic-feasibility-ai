@@ -5,7 +5,7 @@ This module deliberately keeps unlevered project cash flows separate from the
 loan repayment schedule to avoid mixing project returns with financing returns.
 """
 
-from math import expm1, isfinite, log1p
+from math import expm1, isclose, isfinite, log1p
 from typing import Dict, List, Optional, Sequence
 
 
@@ -256,3 +256,37 @@ def build_project_cash_flows(
         previous_working_capital = working_capital
 
     return {"cash_flows": cash_flows, "annual_rows": rows}
+
+
+
+def reconcile_tax_loss_carryforward(annual_rows: Sequence[Dict[str, float]]) -> Dict[str, float]:
+    """Validate and summarize the annual tax-loss pool roll-forward."""
+    if isinstance(annual_rows, (str, bytes)) or not isinstance(annual_rows, (list, tuple)):
+        raise ValueError("annual_rows must be a list or tuple")
+    if not 1 <= len(annual_rows) <= 100:
+        raise ValueError("annual_rows must contain 1 to 100 operating years")
+    opening_balance = 0.0
+    total_generated = 0.0
+    total_used = 0.0
+    for year, row in enumerate(annual_rows, start=1):
+        if not isinstance(row, dict):
+            raise ValueError(f"annual_rows[{year}] must be a mapping")
+        for field in ("ebit", "tax_loss_used", "tax_loss_balance"):
+            if field not in row:
+                raise ValueError(f"annual_rows[{year}] is missing {field}")
+            _require_finite(f"annual_rows[{year}].{field}", row[field])
+        ebit, used, closing = (float(row[k]) for k in ("ebit", "tax_loss_used", "tax_loss_balance"))
+        if used < 0 or closing < 0:
+            raise ValueError(f"annual_rows[{year}] tax-loss values cannot be negative")
+        generated = max(0.0, -ebit)
+        available = opening_balance + generated
+        if used > min(opening_balance, max(0.0, ebit)) + 1e-9:
+            raise ValueError(f"annual_rows[{year}] uses more tax losses than available")
+        expected = available - used
+        if not isclose(closing, expected, rel_tol=1e-9, abs_tol=1e-8):
+            raise ValueError(f"annual_rows[{year}] tax-loss balance does not reconcile")
+        total_generated = _require_finite_result("total tax losses generated", total_generated + generated)
+        total_used = _require_finite_result("total tax losses used", total_used + used)
+        opening_balance = closing
+    return {"opening_balance": 0.0, "total_losses_generated": total_generated,
+            "total_losses_used": total_used, "closing_balance": opening_balance}
