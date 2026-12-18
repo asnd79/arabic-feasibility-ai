@@ -6,7 +6,7 @@ https://arabic-feasibility-ai.streamlit.app/
 
 The app entry point is `app.py`, runtime Python dependencies are declared in the repository-root `requirements.txt`, and Linux system packages are declared in `packages.txt`.
 
-The repository installs `fonts-dejavu-core` so the PDF generator can use the DejaVu Sans font for Arabic text on Community Cloud.
+The repository installs `fonts-dejavu-core` so the PDF generator can use the DejaVu Sans font for Arabic text on Community Cloud. Arabic PDF generation fails closed with an actionable error if the font or either shaping dependency is unavailable; it must not silently fall back to Helvetica. English PDF export does not require Arabic shaping dependencies. PDF and Excel downloads are generated independently, so failure of one format does not block the other.
 
 ## Supported runtime
 
@@ -38,6 +38,7 @@ After each dependency or major UI update:
 5. Download one PDF and one Excel report.
 6. Inspect the PDF visually for Arabic shaping, right-to-left direction, numerals, and clipping. Confirm the DejaVu Sans font is embedded in the generated PDF.
 7. Open the exported workbook and confirm sheets, formulas/text, and Arabic labels display correctly.
+8. Temporarily validate the missing-font and missing-shaper error paths in automated tests; confirm the Excel download remains available when Arabic PDF generation fails.
 8. Review Community Cloud logs if startup or report generation fails.
 
 The GitHub Actions Streamlit smoke test verifies that the app initializes in Arabic and English. It does not replace the visual checks above on the hosted deployment.
