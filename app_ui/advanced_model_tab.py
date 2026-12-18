@@ -1,6 +1,6 @@
 """Renderer for the "advanced model" tab."""
 import streamlit as st
-from core.advanced_model import build_project_cash_flows, calculate_straight_line_depreciation
+from core.advanced_model import build_project_cash_flows, calculate_straight_line_depreciation, reconcile_tax_loss_carryforward
 from core.financial_engine import calculate_irr, calculate_npv, calculate_payback_from_cash_flows
 from core.financing_model import (
     calculate_financing_metrics,
@@ -304,6 +304,14 @@ def render_advanced_model_tab(ctx):
     )
 
     if advanced_result is not None:
+        tax_loss_audit = (
+            reconcile_tax_loss_carryforward(advanced_result["annual_rows"])
+            if adv_tax_loss_cf else {
+                "total_losses_generated": 0.0,
+                "total_losses_used": 0.0,
+                "closing_balance": 0.0,
+            }
+        )
         report_summary = {
             ("أساس التدفقات" if is_ar else "Cash-flow basis"): "تدفقات المشروع قبل التمويل" if is_ar else "Unlevered project cash flows",
             ("حالة التقرير" if is_ar else "Report status"): "تقديري مبني على مدخلات المستخدم" if is_ar else "Preliminary estimate based on user inputs",
@@ -318,6 +326,9 @@ def render_advanced_model_tab(ctx):
             ("ترحيل الخسائر الضريبية" if is_ar else "Tax-loss carryforward"): (
                 ("مفعّل" if is_ar else "On") if adv_tax_loss_cf else ("غير مفعّل" if is_ar else "Off")
             ),
+            ("إجمالي الخسائر الضريبية المتولدة" if is_ar else "Total tax losses generated"): tax_loss_audit["total_losses_generated"],
+            ("إجمالي الخسائر الضريبية المستخدمة" if is_ar else "Total tax losses used"): tax_loss_audit["total_losses_used"],
+            ("رصيد الخسائر الضريبية الختامي" if is_ar else "Closing tax-loss balance"): tax_loss_audit["closing_balance"],
             ("أساس ترحيل الخسائر" if is_ar else "Tax-loss carryforward basis"): (
                 "افتراض عام بلا سقف أو انتهاء؛ ليس قاعدة ضريبية محلية" if is_ar
                 else "Generic uncapped/no-expiry assumption; not local tax law"
