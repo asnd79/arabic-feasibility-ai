@@ -16,3 +16,8 @@ When carryforward is disabled, existing annual tax calculations remain unchanged
 ## Schedule integrity
 
 The audit also requires each row to carry its expected sequential integer year (1 through the project horizon). This prevents a schedule with duplicated, skipped, reordered, or boolean year labels from being accepted as a complete annual roll-forward. The model's generated rows already use this convention; no existing persisted project schema is changed.
+
+
+## Strict utilization limit
+
+The audit does not apply a positive tolerance when checking whether tax losses used exceed the opening pool or current positive EBIT. Even a very small overuse is rejected; reconciliation tolerance is reserved for comparing the reported closing balance with the computed roll-forward, not for authorizing additional tax deductions.
