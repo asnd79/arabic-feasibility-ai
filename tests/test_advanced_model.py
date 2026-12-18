@@ -133,6 +133,14 @@ class TestAdvancedFinancialModel(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     reconcile_tax_loss_carryforward(invalid)
 
+    def test_tax_loss_rollforward_rejects_tiny_overuse_above_available_pool(self):
+        rows = [
+            {"year": 1, "ebit": -10.0, "tax_loss_used": 0.0, "tax_loss_balance": 10.0},
+            {"year": 2, "ebit": 10.0, "tax_loss_used": 10.0 + 5e-10, "tax_loss_balance": 0.0},
+        ]
+        with self.assertRaisesRegex(ValueError, "more tax losses than available"):
+            reconcile_tax_loss_carryforward(rows)
+
     def test_tax_loss_rollforward_rejects_usage_during_loss_year(self):
         rows = build_project_cash_flows(1000, 100, 150, 2, 0.20, tax_loss_carryforward=True)["annual_rows"]
         invalid = [dict(row) for row in rows]
