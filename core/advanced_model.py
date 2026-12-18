@@ -284,7 +284,7 @@ def reconcile_tax_loss_carryforward(annual_rows: Sequence[Dict[str, float]]) -> 
             raise ValueError(f"annual_rows[{year}] tax-loss values cannot be negative")
         generated = max(0.0, -ebit)
         available = opening_balance + generated
-        if used > min(opening_balance, max(0.0, ebit)) + 1e-9:
+        if used > min(opening_balance, max(0.0, ebit)):
             raise ValueError(f"annual_rows[{year}] uses more tax losses than available")
         expected = available - used
         if not isclose(closing, expected, rel_tol=1e-9, abs_tol=1e-8):
