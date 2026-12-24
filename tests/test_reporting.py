@@ -4,7 +4,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from core.reporting import _display, build_excel_report, build_pdf_report
+from core.reporting import _display, _resolve_arabic_font, build_excel_report, build_pdf_report
 
 
 class TestReportExports(unittest.TestCase):
@@ -171,6 +171,32 @@ class TestReportExports(unittest.TestCase):
         )
         self.assertIn(b"DejaVuSans", data)
         self.assertIn(b"FontFile2", data)
+
+    def test_arabic_font_override_is_used_when_present(self):
+        import os
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.NamedTemporaryFile(suffix=".ttf") as font_file:
+            with patch.dict(os.environ, {"ARABIC_FEASIBILITY_FONT": font_file.name}):
+                self.assertEqual(_resolve_arabic_font(), Path(font_file.name))
+
+    def test_arabic_font_resolution_returns_none_when_no_font_exists(self):
+        import os
+        from unittest.mock import patch
+
+        with patch.dict(os.environ, {"ARABIC_FEASIBILITY_FONT": "/missing/arabic-font.ttf"}):
+            with patch.object(Path, "is_file", return_value=False):
+                self.assertIsNone(_resolve_arabic_font())
+
+    def test_arabic_pdf_fails_clearly_without_a_font(self):
+        import os
+        from unittest.mock import patch
+
+        with patch.dict(os.environ, {"ARABIC_FEASIBILITY_FONT": "/missing/arabic-font.ttf"}):
+            with patch.object(Path, "is_file", return_value=False):
+                with self.assertRaisesRegex(RuntimeError, "No Arabic-capable PDF font"):
+                    build_pdf_report("مشروع", "EGP", {}, [], is_ar=True)
 
     def test_arabic_pdf_report_is_generated(self):
         data = build_pdf_report(
