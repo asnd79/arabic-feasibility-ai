@@ -2,8 +2,31 @@
 
 from datetime import datetime
 from io import BytesIO
+import os
 from pathlib import Path
 from xml.sax.saxutils import escape
+
+
+def _resolve_arabic_font():
+    """Find an Arabic-capable TTF font, honoring an explicit deployment override."""
+    candidates = []
+    override = os.environ.get("ARABIC_FEASIBILITY_FONT", "").strip()
+    if override:
+        candidates.append(Path(override).expanduser())
+    candidates.extend([
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"),
+        Path("C:/Windows/Fonts/arial.ttf"),
+        Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+    ])
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                return candidate
+        except OSError:
+            continue
+    return None
 
 
 def _display(value, currency):
@@ -113,9 +136,9 @@ def build_excel_report(project_name, currency, summary, annual_rows, loan_rows=N
 def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=None, is_ar=True, additional_tables=None):
     """Create a bilingual-friendly PDF report and return its bytes.
 
-    Arabic shaping is enabled when optional shaping packages and a system
-    DejaVu Sans font are available. Otherwise the report still generates,
-    with a clear fallback font.
+    Arabic exports fail explicitly when shaping dependencies or an Arabic-capable
+    TrueType font are unavailable. Set ARABIC_FEASIBILITY_FONT to an approved
+    font file when automatic discovery is insufficient.
     """
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_LEFT, TA_RIGHT
@@ -130,21 +153,32 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
 
     def shape_arabic(text):
         value = str(text)
+        if not is_ar:
+            return value
         try:
             import arabic_reshaper
             from bidi.algorithm import get_display
-            return get_display(arabic_reshaper.reshape(value))
-        except ImportError:
-            return value
+        except ImportError as exc:
+            raise RuntimeError(
+                "Arabic PDF export requires arabic-reshaper and python-bidi."
+            ) from exc
+        return get_display(arabic_reshaper.reshape(value))
 
     font_name = "Helvetica"
-    font_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-    if font_path.exists():
+    if is_ar:
+        font_path = _resolve_arabic_font()
+        if font_path is None:
+            raise RuntimeError(
+                "No Arabic-capable PDF font was found. Install DejaVu/Noto Sans "
+                "or set ARABIC_FEASIBILITY_FONT to a readable TTF font path."
+            )
         try:
-            pdfmetrics.registerFont(TTFont("DejaVu", str(font_path)))
-            font_name = "DejaVu"
-        except Exception:
-            pass
+            pdfmetrics.registerFont(TTFont("ArabicFeasibility", str(font_path)))
+        except Exception as exc:
+            raise RuntimeError(
+                f"The configured Arabic PDF font could not be loaded: {font_path}"
+            ) from exc
+        font_name = "ArabicFeasibility"
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(
