@@ -8,6 +8,8 @@ The app entry point is `app.py`, runtime Python dependencies are declared in the
 
 The repository installs `fonts-dejavu-core` so the PDF generator can use the DejaVu Sans font for Arabic text on Community Cloud.
 
+For deployments outside Community Cloud, Arabic PDF export searches common DejaVu/Noto/Arial font locations. If the font is installed elsewhere, set the `ARABIC_FEASIBILITY_FONT` environment variable to its absolute `.ttf` path. Arabic PDF generation now fails with an actionable error instead of silently falling back to a font without Arabic glyph coverage.
+
 ## Supported runtime
 
 - The project requires Python 3.11 or newer.
