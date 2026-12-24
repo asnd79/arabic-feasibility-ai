@@ -28,8 +28,9 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: Audit runtime and development dependencies
         # Temporary, narrowly scoped exception: see docs/SECURITY_PILLOW_CVE_2026_137940.md.
-        # The upstream advisory's patched Pillow 13.1.0 is not installable from the
-        # package index used by CI yet; the app must not call the affected ImageMath API.
+        # Pillow's upstream source fix is merged, but the GitHub Advisory Database
+        # still lists no patched release; 13.1.0 is scheduled for 2027-01-02.
+        # Do not use PIL.ImageMath while this single-advisory exception exists.
         run: pip-audit -r requirements-dev.txt --ignore-vuln CVE-2026-137940 --progress-spinner off
       - name: Compile Python files
         run: python -m compileall -q app.py app_ui core tests
