@@ -6,6 +6,7 @@ until a patched Pillow release is available and the dependency floor is raised.
 """
 import ast
 from pathlib import Path
+import tempfile
 import unittest
 
 
@@ -26,26 +27,76 @@ def _attribute_path(node):
 def _image_math_violations(source_path):
     tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=str(source_path))
     violations = []
+    pil_aliases = {"PIL"}
+    imagemath_aliases = {"PIL.ImageMath"}
+    importlib_aliases = {"importlib"}
+    dynamic_import_aliases = {"__import__"}
+
+    # Resolve common aliases before inspecting attribute access and calls.
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            if any(alias.name == "PIL.ImageMath" for alias in node.names):
-                violations.append((node.lineno, "import PIL.ImageMath"))
+            for alias in node.names:
+                if alias.name == "PIL":
+                    pil_aliases.add(alias.asname or "PIL")
+                elif alias.name == "PIL.ImageMath":
+                    imagemath_aliases.add(alias.asname or "ImageMath")
+                    violations.append((node.lineno, "import PIL.ImageMath"))
+                elif alias.name == "importlib":
+                    importlib_aliases.add(alias.asname or "importlib")
         elif isinstance(node, ast.ImportFrom):
-            if node.module == "PIL" and any(alias.name == "ImageMath" for alias in node.names):
-                violations.append((node.lineno, "from PIL import ImageMath"))
-        elif isinstance(node, ast.Call):
+            if node.module == "PIL.ImageMath":
+                violations.append((node.lineno, "import from PIL.ImageMath"))
+            elif node.module == "PIL":
+                for alias in node.names:
+                    if alias.name == "ImageMath":
+                        imagemath_aliases.add(alias.asname or "ImageMath")
+                        violations.append((node.lineno, "from PIL import ImageMath"))
+            elif node.module == "importlib":
+                for alias in node.names:
+                    if alias.name == "import_module":
+                        dynamic_import_aliases.add(alias.asname or "import_module")
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
             function_path = _attribute_path(node.func)
-            if function_path in {"importlib.import_module", "__import__"} and node.args:
+            is_dynamic_import = (
+                function_path in dynamic_import_aliases
+                or function_path in {
+                    f"{alias}.import_module" for alias in importlib_aliases
+                }
+            )
+            if is_dynamic_import and node.args:
                 arg = node.args[0]
-                if isinstance(arg, ast.Constant) and arg.value == "PIL.ImageMath":
+                if (
+                    isinstance(arg, ast.Constant)
+                    and isinstance(arg.value, str)
+                    and (arg.value == "PIL.ImageMath" or arg.value.startswith("PIL.ImageMath."))
+                ):
                     violations.append((node.lineno, "dynamic import of PIL.ImageMath"))
         elif isinstance(node, ast.Attribute):
-            if _attribute_path(node).startswith("PIL.ImageMath."):
+            path = _attribute_path(node)
+            if any(
+                path == f"{alias}.ImageMath" or path.startswith(f"{alias}.ImageMath.")
+                for alias in pil_aliases
+            ) or any(
+                path == alias or path.startswith(f"{alias}.")
+                for alias in imagemath_aliases
+            ):
                 violations.append((node.lineno, "PIL.ImageMath API access"))
-    return violations
+
+    # Keep reports deterministic and avoid duplicate findings for nested AST nodes.
+    return sorted(set(violations))
 
 
 class PillowImageMathSecurityTests(unittest.TestCase):
+    def _assert_source_detected(self, source):
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".py", encoding="utf-8"
+        ) as handle:
+            handle.write(source + "\n")
+            handle.flush()
+            self.assertTrue(_image_math_violations(Path(handle.name)))
+
     def test_application_does_not_import_or_call_vulnerable_imagemath_api(self):
         python_files = []
         for root in SOURCE_ROOTS:
@@ -65,6 +116,33 @@ class PillowImageMathSecurityTests(unittest.TestCase):
             "Pillow ImageMath is prohibited while GHSA-rr9w-vmjp-9cg9 "
             "is unresolved for the installable Pillow version:\n" + "\n".join(violations),
         )
+
+    def test_guard_detects_direct_from_submodule_imports(self):
+        for source in (
+            "from PIL.ImageMath import eval",
+            "from PIL.ImageMath import *",
+        ):
+            with self.subTest(source=source):
+                self._assert_source_detected(source)
+
+    def test_guard_detects_aliases_and_dynamic_imports(self):
+        for source in (
+            "import PIL as pil\npil.ImageMath.lambda_eval(lambda args: 1)",
+            "from PIL import ImageMath as im\nim.eval('a', a=image)",
+            "import importlib as il\nil.import_module('PIL.ImageMath')",
+            "from importlib import import_module as load\nload('PIL.ImageMath')",
+            "__import__('PIL.ImageMath')",
+        ):
+            with self.subTest(source=source):
+                self._assert_source_detected(source)
+
+    def test_guard_allows_unrelated_pillow_and_importlib_apis(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".py", encoding="utf-8"
+        ) as handle:
+            handle.write("from PIL import Image\nimport importlib.util\n")
+            handle.flush()
+            self.assertEqual(_image_math_violations(Path(handle.name)), [])
 
 
 if __name__ == "__main__":
