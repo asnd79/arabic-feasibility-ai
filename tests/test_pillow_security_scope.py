@@ -89,6 +89,14 @@ def _image_math_violations(source_path):
 
 
 class PillowImageMathSecurityTests(unittest.TestCase):
+    def _assert_source_detected(self, source):
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".py", encoding="utf-8"
+        ) as handle:
+            handle.write(source + "\n")
+            handle.flush()
+            self.assertTrue(_image_math_violations(Path(handle.name)))
+
     def test_application_does_not_import_or_call_vulnerable_imagemath_api(self):
         python_files = []
         for root in SOURCE_ROOTS:
@@ -110,33 +118,31 @@ class PillowImageMathSecurityTests(unittest.TestCase):
         )
 
     def test_guard_detects_direct_from_submodule_imports(self):
-        samples = (
+        for source in (
             "from PIL.ImageMath import eval",
             "from PIL.ImageMath import *",
-        )
-        for source in samples:
-            with self.subTest(source=source), tempfile.NamedTemporaryFile(
-                mode="w", suffix=".py", encoding="utf-8"
-            ) as handle:
-                handle.write(source + "\n")
-                handle.flush()
-                self.assertTrue(_image_math_violations(Path(handle.name)))
+        ):
+            with self.subTest(source=source):
+                self._assert_source_detected(source)
 
     def test_guard_detects_aliases_and_dynamic_imports(self):
-        samples = (
+        for source in (
             "import PIL as pil\npil.ImageMath.lambda_eval(lambda args: 1)",
             "from PIL import ImageMath as im\nim.eval('a', a=image)",
             "import importlib as il\nil.import_module('PIL.ImageMath')",
             "from importlib import import_module as load\nload('PIL.ImageMath')",
             "__import__('PIL.ImageMath')",
-        )
-        for source in samples:
-            with self.subTest(source=source), tempfile.NamedTemporaryFile(
-                mode="w", suffix=".py", encoding="utf-8"
-            ) as handle:
-                handle.write(source + "\n")
-                handle.flush()
-                self.assertTrue(_image_math_violations(Path(handle.name)))
+        ):
+            with self.subTest(source=source):
+                self._assert_source_detected(source)
+
+    def test_guard_allows_unrelated_pillow_and_importlib_apis(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".py", encoding="utf-8"
+        ) as handle:
+            handle.write("from PIL import Image\nimport importlib.util\n")
+            handle.flush()
+            self.assertEqual(_image_math_violations(Path(handle.name)), [])
 
 
 if __name__ == "__main__":
