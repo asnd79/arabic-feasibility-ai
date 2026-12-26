@@ -14,12 +14,15 @@
 - Re-read the 2026-12-25 handoff and inspected live open PRs, recent commits, main branch, and Actions.
 - Confirmed the previous main CI queue resolved successfully.
 - PR #103 Arabic PDF font hardening already includes runtime cmap coverage checks and mock-based coverage tests. The missing regression was a real, valid Latin-only TTF.
-- Added `test_arabic_pdf_rejects_a_real_valid_latin_only_ttf` to `tests/test_reporting.py` on branch `fix/arabic-pdf-font-reliability-20261224`. It uses ReportLab's bundled Vera.ttf, patches font discovery to that valid font, and expects Arabic PDF generation to fail clearly for missing glyphs.
-- Commit: [2d3796c93675d01adaa053cffed58592e228a77e](https://github.com/asnd79/arabic-feasibility-ai/commit/2d3796c93675d01adaa053cffed58592e228a77e).
+- Added `test_arabic_pdf_rejects_a_real_valid_latin_only_ttf` to `tests/test_reporting.py` on branch `fix/arabic-pdf-font-reliability-20261224`.
+- First attempt used ReportLab's Vera.ttf and **failed** on Python 3.13 because it did not trigger the expected missing-glyph error. This is a useful regression finding; do not mark the test fixed based on the first commit.
+- Updated the cmap validator to treat explicit `.notdef` / glyph-zero mappings as missing glyphs: [e5dcbebc20b9d28e733f90f2b519a73970bb80ec](https://github.com/asnd79/arabic-feasibility-ai/commit/e5dcbebc20b9d28e733f90f2b519a73970bb80ec).
+- Replaced Vera.ttf with ReportLab's bundled DarkGardenMK.ttf as the intended Latin-only TTF fixture: [b2af1da5a194f3ede36c19fb9e6ba3509313d19e](https://github.com/asnd79/arabic-feasibility-ai/commit/b2af1da5a194f3ede36c19fb9e6ba3509313d19e). This corrected attempt is not yet validated by CI.
 
 ## CI state for the new PDF regression
-- Tests run [#51987768150](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/51987768150): queued/in progress at handoff time; Python 3.11 and 3.13 dependency installation had started, Python 3.12 was queued. No pass claim.
-- CodeQL run [#51987768191](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/51987768191): in progress at handoff time.
+- Initial Tests run [#51987768150](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/51987768150) failed on Python 3.13 at the new Latin-only-font test (`RuntimeError` was not raised); Python 3.11/3.12 were still running when last inspected. Read the failing job log before changing the test.
+- CodeQL run [#51987768191](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/51987768191) completed successfully on the initial attempt.
+- The follow-up cmap-helper and DarkGarden fixture commits were pushed after that failed run. Their exact-head PR CI has not yet appeared in the Actions lookup; do not claim success. Recheck Actions for branch/PR #103 and read any failure logs.
 - PR #103 remains Draft and unmerged. The feature branch comparison against main reports diverged: 8 commits ahead, 2 behind, merge base `6989c54ed111a4ee9ac070df7b187755ea4ce77e`. Reconcile the branch with current main before any merge; do not retarget or merge blindly.
 - Hosted Streamlit visual QA remains outstanding: Arabic shaping, bidi order, numerals, clipping, pagination, and embedded font must be inspected in the deployed environment.
 
