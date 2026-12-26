@@ -175,7 +175,7 @@ class TestReportExports(unittest.TestCase):
     def test_arabic_font_coverage_rejects_latin_only_font_cmap(self):
         from types import SimpleNamespace
 
-        latin_only_cmap = {ord(character): "glyph" for character in "ABCxyz 0123456789"}
+        latin_only_cmap = {ord(character): "glyph" for character in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz 0123456789"}
         font_face = SimpleNamespace(charToGlyph=latin_only_cmap)
 
         missing = _missing_font_glyphs(font_face, "Project دراسة جدوى 123")
