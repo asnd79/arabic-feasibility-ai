@@ -22,7 +22,8 @@
 ## CI state for the new PDF regression
 - Initial Tests run [#51987768150](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/51987768150) failed on Python 3.13 at the new Latin-only-font test (`RuntimeError` was not raised); Python 3.11/3.12 were still running when last inspected. Read the failing job log before changing the test.
 - CodeQL run [#51987768191](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/51987768191) completed successfully on the initial attempt.
-- The follow-up cmap-helper and DarkGarden fixture commits were pushed after that failed run. Their exact-head PR CI has not yet appeared in the Actions lookup; do not claim success. Recheck Actions for branch/PR #103 and read any failure logs.
+- Follow-up commits: cmap-helper fix [e5dcbeb](https://github.com/asnd79/arabic-feasibility-ai/commit/e5dcbebc20b9d28e733f90f2b519a73970bb80ec) and DarkGarden fixture [b2af1da](https://github.com/asnd79/arabic-feasibility-ai/commit/b2af1da5a194f3ede36c19fb9e6ba3509313d19e).
+- Fresh PR #103 checks were then created: Tests [#51987953988](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/51987953988) and CodeQL [#51987954049](https://github.com/asnd79/arabic-feasibility-ai/actions/runs/51987954049). Both were still in progress at the final poll; all three Python test jobs were installing dependencies, CodeQL was initializing. Recheck exact current PR head and do not merge until both complete successfully.
 - PR #103 remains Draft and unmerged. The feature branch comparison against main reports diverged: 8 commits ahead, 2 behind, merge base `6989c54ed111a4ee9ac070df7b187755ea4ce77e`. Reconcile the branch with current main before any merge; do not retarget or merge blindly.
 - Hosted Streamlit visual QA remains outstanding: Arabic shaping, bidi order, numerals, clipping, pagination, and embedded font must be inspected in the deployed environment.
 
