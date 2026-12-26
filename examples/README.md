@@ -3,7 +3,8 @@
 These files are fictional demonstration profiles for testing the project's JSON import workflow:
 
 - `egypt_small_factory_sample.json` — illustrative Egyptian small factory profile (EGP)
-- `egypt_agriculture_sample.json` — illustrative Egyptian agriculture project profile (EGP)\n- `agriculture_project_template.json` — fictional single-crop operating-model inputs (USD example only)
+- `egypt_agriculture_sample.json` — illustrative Egyptian agriculture project profile (EGP)
+- `agriculture_project_template.json` — fictional single-crop operating-model inputs (USD example only)
 - `saudi_services_sample.json` — illustrative Saudi services business profile (SAR)
 
 **Important:** all amounts, prices, costs, tax rates, growth rates, discount rates, loan terms, and financing assumptions are invented examples. They are not verified market quotations, tax rules, lender offers, agricultural yields, or bankable feasibility studies.
