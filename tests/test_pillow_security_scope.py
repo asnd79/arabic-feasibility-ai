@@ -31,6 +31,7 @@ def _image_math_violations(source_path):
     imagemath_aliases = {"PIL.ImageMath"}
     importlib_aliases = {"importlib"}
     dynamic_import_aliases = {"__import__"}
+    getattr_aliases = {"getattr", "builtins.getattr"}
 
     # Resolve common aliases before inspecting attribute access and calls.
     for node in ast.walk(tree):
@@ -55,10 +56,24 @@ def _image_math_violations(source_path):
                 for alias in node.names:
                     if alias.name == "import_module":
                         dynamic_import_aliases.add(alias.asname or "import_module")
+            elif node.module == "builtins":
+                for alias in node.names:
+                    if alias.name == "getattr":
+                        getattr_aliases.add(alias.asname or "getattr")
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             function_path = _attribute_path(node.func)
+            # Catch literal reflective access that bypasses ordinary Attribute nodes.
+            if function_path in getattr_aliases and len(node.args) >= 2:
+                target_path = _attribute_path(node.args[0])
+                attribute_arg = node.args[1]
+                if (
+                    target_path in pil_aliases
+                    and isinstance(attribute_arg, ast.Constant)
+                    and attribute_arg.value == "ImageMath"
+                ):
+                    violations.append((node.lineno, "reflective access to PIL.ImageMath"))
             is_dynamic_import = (
                 function_path in dynamic_import_aliases
                 or function_path in {
@@ -132,6 +147,9 @@ class PillowImageMathSecurityTests(unittest.TestCase):
             "import importlib as il\nil.import_module('PIL.ImageMath')",
             "from importlib import import_module as load\nload('PIL.ImageMath')",
             "__import__('PIL.ImageMath')",
+            "getattr(PIL, 'ImageMath').eval('a', a=image)",
+            "import PIL as pil\ngetattr(pil, 'ImageMath').lambda_eval(lambda args: 1)",
+            "from builtins import getattr as resolve\nresolve(PIL, 'ImageMath').eval('a', a=image)",
         ):
             with self.subTest(source=source):
                 self._assert_source_detected(source)
