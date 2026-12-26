@@ -232,9 +232,9 @@ class TestReportExports(unittest.TestCase):
         import reportlab
         from unittest.mock import patch
 
-        latin_font = Path(reportlab.__file__).parent / "fonts" / "Vera.ttf"
+        latin_font = Path(reportlab.__file__).parent / "fonts" / "DarkGardenMK.ttf"
         if not latin_font.is_file():
-            self.skipTest("ReportLab's bundled Vera Latin test font is unavailable")
+            self.skipTest("ReportLab's bundled DarkGarden Latin test font is unavailable")
 
         with patch("core.reporting._resolve_arabic_font", return_value=latin_font):
             with self.assertRaisesRegex(RuntimeError, "does not cover characters"):
