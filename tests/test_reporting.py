@@ -228,5 +228,24 @@ class TestReportExports(unittest.TestCase):
         self.assertGreater(len(data), 500)
 
 
+    def test_arabic_pdf_rejects_a_real_valid_latin_only_ttf(self):
+        import reportlab
+        from unittest.mock import patch
+
+        latin_font = Path(reportlab.__file__).parent / "fonts" / "Vera.ttf"
+        if not latin_font.is_file():
+            self.skipTest("ReportLab's bundled Vera Latin test font is unavailable")
+
+        with patch("core.reporting._resolve_arabic_font", return_value=latin_font):
+            with self.assertRaisesRegex(RuntimeError, "does not cover characters"):
+                build_pdf_report(
+                    "مشروع تجريبي",
+                    "جنيه مصري",
+                    {"صافي القيمة الحالية": 1250.5},
+                    [],
+                    is_ar=True,
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
