@@ -32,10 +32,17 @@ def _resolve_arabic_font():
 def _missing_font_glyphs(font_face, text):
     """Return non-whitespace characters absent from a ReportLab font cmap."""
     cmap = getattr(font_face, "charToGlyph", {})
-    return sorted({
-        character for character in str(text)
-        if not character.isspace() and ord(character) not in cmap
-    })
+    missing = []
+    for character in str(text):
+        if character.isspace():
+            continue
+        glyph = cmap.get(ord(character))
+        # ReportLab's parsed cmap can contain explicit .notdef / glyph-zero
+        # entries for unsupported code points; key membership alone is not
+        # sufficient to establish that the font can render the character.
+        if glyph is None or glyph == 0 or glyph == ".notdef":
+            missing.append(character)
+    return sorted(set(missing))
 
 
 def _display(value, currency):
