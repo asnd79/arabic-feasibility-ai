@@ -263,5 +263,74 @@ class TestAdvancedFinancialModel(unittest.TestCase):
         )
         self.assertAlmostEqual(result["scenarios"][2]["npvs"][2], result["base_npv"])
 
+
+    def test_maintenance_capex_reduces_project_cash_flows_and_is_reported(self):
+        result = build_project_cash_flows(
+            initial_investment=1000,
+            annual_revenue=1000,
+            annual_operating_costs=500,
+            project_years=3,
+            tax_rate=0.0,
+            maintenance_capex_schedule=[10, 25, 40],
+        )
+        self.assertEqual(
+            [row["maintenance_capex"] for row in result["annual_rows"]],
+            [10.0, 25.0, 40.0],
+        )
+        self.assertEqual(result["cash_flows"], [-1000, 490.0, 475.0, 460.0])
+
+    def test_maintenance_capex_defaults_to_zero_for_legacy_callers(self):
+        legacy = build_project_cash_flows(1000, 1000, 500, 2, 0.0)
+        explicit_zero = build_project_cash_flows(
+            1000, 1000, 500, 2, 0.0,
+            maintenance_capex_schedule=[0, 0],
+        )
+        self.assertEqual(legacy["cash_flows"], explicit_zero["cash_flows"])
+        self.assertEqual(
+            [row["maintenance_capex"] for row in legacy["annual_rows"]],
+            [0.0, 0.0],
+        )
+
+    def test_maintenance_capex_schedule_rejects_invalid_inputs(self):
+        invalid_schedules = (
+            "10,20",
+            [10],
+            [-1, 2],
+            [float("nan"), 2],
+            [float("inf"), 2],
+            [True, 2],
+            ["10", 20],
+        )
+        for schedule in invalid_schedules:
+            with self.subTest(schedule=schedule):
+                with self.assertRaises(ValueError):
+                    build_project_cash_flows(
+                        1000, 1000, 500, 2, 0.0,
+                        maintenance_capex_schedule=schedule,
+                    )
+
+    def test_npv_sensitivity_includes_maintenance_capex_in_base_and_scenarios(self):
+        result = calculate_project_npv_sensitivity(
+            initial_investment=1000,
+            annual_revenue=1000,
+            annual_operating_costs=500,
+            project_years=2,
+            tax_rate=0.0,
+            discount_rate=0.10,
+            maintenance_capex_schedule=[100, 200],
+        )
+        base_cell = result["scenarios"][2]["npvs"][2]
+        self.assertAlmostEqual(base_cell, result["base_npv"])
+        without_capex = calculate_project_npv_sensitivity(
+            initial_investment=1000,
+            annual_revenue=1000,
+            annual_operating_costs=500,
+            project_years=2,
+            tax_rate=0.0,
+            discount_rate=0.10,
+        )
+        self.assertLess(result["base_npv"], without_capex["base_npv"])
+
+
 if __name__ == "__main__":
     unittest.main()
