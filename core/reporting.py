@@ -29,6 +29,15 @@ def _resolve_arabic_font():
     return None
 
 
+def _missing_font_glyphs(font_face, text):
+    """Return non-whitespace characters absent from a ReportLab font cmap."""
+    cmap = getattr(font_face, "charToGlyph", {})
+    return sorted({
+        character for character in str(text)
+        if not character.isspace() and ord(character) not in cmap
+    })
+
+
 def _display(value, currency):
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return f"{value:,.2f} {currency}"
@@ -162,7 +171,16 @@ def build_pdf_report(project_name, currency, summary, annual_rows, loan_rows=Non
             raise RuntimeError(
                 "Arabic PDF export requires arabic-reshaper and python-bidi."
             ) from exc
-        return get_display(arabic_reshaper.reshape(value))
+        shaped = get_display(arabic_reshaper.reshape(value))
+        font_face = pdfmetrics.getFont(font_name).face
+        missing = _missing_font_glyphs(font_face, shaped)
+        if missing:
+            codepoints = ", ".join(f"U+{ord(character):04X}" for character in missing[:8])
+            raise RuntimeError(
+                "The configured PDF font does not cover characters required "
+                f"for this Arabic report (missing: {codepoints}). Choose an Arabic-capable TTF."
+            )
+        return shaped
 
     font_name = "Helvetica"
     if is_ar:
