@@ -4,7 +4,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from core.reporting import _display, _resolve_arabic_font, build_excel_report, build_pdf_report
+from core.reporting import _display, _missing_font_glyphs, _resolve_arabic_font, build_excel_report, build_pdf_report
 
 
 class TestReportExports(unittest.TestCase):
@@ -171,6 +171,24 @@ class TestReportExports(unittest.TestCase):
         )
         self.assertIn(b"DejaVuSans", data)
         self.assertIn(b"FontFile2", data)
+
+    def test_arabic_font_coverage_rejects_latin_only_font_cmap(self):
+        from types import SimpleNamespace
+
+        latin_only_cmap = {ord(character): "glyph" for character in "ABCxyz 0123456789"}
+        font_face = SimpleNamespace(charToGlyph=latin_only_cmap)
+
+        missing = _missing_font_glyphs(font_face, "Project دراسة جدوى 123")
+        self.assertEqual(missing, sorted(set("دراسةجدوى")))
+
+    def test_arabic_font_coverage_accepts_all_rendered_characters(self):
+        from types import SimpleNamespace
+
+        rendered = "مشروع 123"
+        font_face = SimpleNamespace(
+            charToGlyph={ord(character): "glyph" for character in rendered}
+        )
+        self.assertEqual(_missing_font_glyphs(font_face, rendered), [])
 
     def test_arabic_font_override_is_used_when_present(self):
         import os
