@@ -6,7 +6,7 @@ loan repayment schedule to avoid mixing project returns with financing returns.
 """
 
 from math import expm1, isfinite, log1p
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 
 def _require_finite(name: str, value: float) -> None:
@@ -111,12 +111,19 @@ def build_project_cash_flows(
     salvage_value: float = 0.0,
     annual_operating_cost_growth: float = 0.0,
     depreciation_years: Optional[int] = None,
+    tax_loss_carryforward: bool = False,
+    maintenance_capex_schedule: Optional[Sequence[float]] = None,
 ) -> Dict[str, list]:
     """Build annual unlevered project cash flows after operating tax.
 
     Working capital is funded at year 0, adjusted for revenue changes each
-    year, and fully released at the end of the project. Tax losses are not
-    carried forward; taxes are floored at zero in each individual year.
+    year, and fully released at the end of the project. By default tax losses
+    are not carried forward and taxes are floored at zero in each individual
+    year. With ``tax_loss_carryforward=True`` operating losses accumulate in
+    a loss pool that offsets later positive EBIT with no expiry and no cap;
+    each annual row then also reports ``tax_loss_used`` and
+    ``tax_loss_balance``. Jurisdiction-specific expiry or offset limits are
+    not modeled.
     """
     inputs = {
         "initial_investment": initial_investment,
@@ -132,6 +139,21 @@ def build_project_cash_flows(
     for name, value in inputs.items():
         _require_finite(name, value)
     _require_positive_years("project_years", project_years)
+    if not isinstance(tax_loss_carryforward, bool):
+        raise ValueError("tax_loss_carryforward must be a boolean")
+    if maintenance_capex_schedule is None:
+        maintenance_capex_values = [0.0] * project_years
+    else:
+        if isinstance(maintenance_capex_schedule, (str, bytes)) or not isinstance(maintenance_capex_schedule, (list, tuple)):
+            raise ValueError("maintenance_capex_schedule must be a list or tuple")
+        if len(maintenance_capex_schedule) != project_years:
+            raise ValueError("maintenance_capex_schedule must contain one value per project year")
+        maintenance_capex_values = []
+        for index, value in enumerate(maintenance_capex_schedule, start=1):
+            _require_finite(f"maintenance_capex_schedule[{index}]", value)
+            if value < 0:
+                raise ValueError(f"maintenance_capex_schedule[{index}] cannot be negative")
+            maintenance_capex_values.append(float(value))
     if depreciation_years is not None:
         _require_positive_years("depreciation_years", depreciation_years)
     effective_depreciation_years = (
@@ -159,6 +181,7 @@ def build_project_cash_flows(
     )]
     rows = []
     previous_working_capital = initial_working_capital
+    tax_loss_balance = 0.0
 
     for year in range(1, project_years + 1):
         try:
@@ -180,20 +203,37 @@ def build_project_cash_flows(
             "earnings before interest and taxes",
             revenue - operating_costs - year_depreciation,
         )
-        tax = _require_finite_result("operating tax", max(0.0, ebit * tax_rate))
+        tax_loss_used = 0.0
+        if tax_loss_carryforward:
+            if ebit < 0:
+                tax_loss_balance = _require_finite_result(
+                    "tax loss balance", tax_loss_balance - ebit
+                )
+                taxable_income = 0.0
+            else:
+                tax_loss_used = min(tax_loss_balance, ebit)
+                tax_loss_balance -= tax_loss_used
+                taxable_income = ebit - tax_loss_used
+        else:
+            taxable_income = ebit
+        tax = _require_finite_result("operating tax", max(0.0, taxable_income * tax_rate))
         nopat = ebit - tax
         working_capital = _require_finite_result(
             "working capital", revenue * working_capital_pct_revenue
         )
         change_in_working_capital = working_capital - previous_working_capital
-        cash_flow = nopat + year_depreciation - change_in_working_capital
+        maintenance_capex = maintenance_capex_values[year - 1]
+        cash_flow = (
+            nopat + year_depreciation - change_in_working_capital
+            - maintenance_capex
+        )
         salvage_proceeds = salvage_value if year == project_years else 0.0
         working_capital_release = working_capital if year == project_years else 0.0
         cash_flow = _require_finite_result(
             "annual project cash flow", cash_flow + salvage_proceeds + working_capital_release
         )
 
-        rows.append({
+        row = {
             "year": year,
             "revenue": revenue,
             "operating_costs": operating_costs,
@@ -203,10 +243,15 @@ def build_project_cash_flows(
             "nopat": nopat,
             "working_capital": working_capital,
             "change_in_working_capital": change_in_working_capital,
+            "maintenance_capex": maintenance_capex,
             "salvage_proceeds": salvage_proceeds,
             "working_capital_release": working_capital_release,
             "free_cash_flow": cash_flow,
-        })
+        }
+        if tax_loss_carryforward:
+            row["tax_loss_used"] = tax_loss_used
+            row["tax_loss_balance"] = tax_loss_balance
+        rows.append(row)
         cash_flows.append(cash_flow)
         previous_working_capital = working_capital
 

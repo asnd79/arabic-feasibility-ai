@@ -33,6 +33,39 @@ class TestFinancingModel(unittest.TestCase):
         self.assertAlmostEqual(result["annual_rows"][0]["dscr"], 2.5)
         self.assertAlmostEqual(result["minimum_dscr"], 2.5)
         self.assertAlmostEqual(result["average_dscr"], 2.5)
+        self.assertAlmostEqual(result["aggregate_dscr"], 2.5)
+        self.assertEqual(result["average_dscr_method"], "arithmetic_mean_of_annual_ratios")
+
+    def test_aggregate_dscr_weights_periods_by_debt_service(self):
+        result = calculate_financing_metrics(
+            project_cash_flows=[-1000, 100, 900],
+            loan_principal=600,
+            annual_interest_rate=0.0,
+            loan_term_years=2,
+            cfads_cash_flows=[100, 900],
+        )
+        # Equal annual debt service of 300: average and aggregate coincide.
+        self.assertAlmostEqual(result["average_dscr"], 1000 / 600 / 1)
+        self.assertAlmostEqual(result["aggregate_dscr"], 1000 / 600)
+
+        # The current model uses level-payment amortization, so aggregate
+        # DSCR and the arithmetic mean coincide. Keep both explicit in the
+        # output so future variable debt schedules can distinguish them.
+        level_payment = calculate_financing_metrics(
+            project_cash_flows=[-1000, 100, 900],
+            loan_principal=600,
+            annual_interest_rate=0.10,
+            loan_term_years=2,
+            cfads_cash_flows=[100, 900],
+        )
+        annual = level_payment["annual_rows"]
+        expected_average = sum(row["dscr"] for row in annual) / len(annual)
+        expected_aggregate = sum(row["cfads"] for row in annual) / sum(
+            row["debt_service"] for row in annual
+        )
+        self.assertAlmostEqual(level_payment["average_dscr"], expected_average)
+        self.assertAlmostEqual(level_payment["aggregate_dscr"], expected_aggregate)
+        self.assertAlmostEqual(level_payment["average_dscr"], level_payment["aggregate_dscr"])
 
     def test_no_debt_has_no_dscr_and_equity_equals_project(self):
         result = calculate_financing_metrics(
@@ -168,6 +201,25 @@ class TestFinancingModel(unittest.TestCase):
 
 
 
+    def test_parse_maintenance_capex_schedule_uses_legacy_fixed_amount_when_blank(self):
+        from core.financing_model import parse_maintenance_capex_schedule
+        self.assertEqual(parse_maintenance_capex_schedule("", 3, 25), [25.0, 25.0, 25.0])
+        self.assertEqual(parse_maintenance_capex_schedule("  ", 2, 0), [0.0, 0.0])
+
+    def test_parse_maintenance_capex_schedule_accepts_year_specific_values(self):
+        from core.financing_model import parse_maintenance_capex_schedule
+        self.assertEqual(parse_maintenance_capex_schedule("10, 25,0", 3, 99), [10.0, 25.0, 0.0])
+
+    def test_parse_maintenance_capex_schedule_rejects_invalid_values_and_lengths(self):
+        from core.financing_model import parse_maintenance_capex_schedule
+        for raw, years in (("10,20", 3), ("10,,30", 3), ("-1,2", 2),
+                           ("nan,2", 2), ("inf,2", 2), ("abc,2", 2)):
+            with self.subTest(raw=raw, years=years):
+                with self.assertRaises(ValueError):
+                    parse_maintenance_capex_schedule(raw, years, 0)
+        with self.assertRaises(ValueError):
+            parse_maintenance_capex_schedule("", 2, -1)
+
     def test_derive_operating_cfads_excludes_terminal_proceeds(self):
         rows = [
             {
@@ -187,6 +239,34 @@ class TestFinancingModel(unittest.TestCase):
         ]
         self.assertEqual(derive_operating_cfads(rows), [110, 145])
 
+    def test_derive_operating_cfads_deducts_maintenance_capex(self):
+        rows = [
+            {
+                "nopat": 100,
+                "depreciation": 20,
+                "change_in_working_capital": 10,
+                "maintenance_capex": 25,
+            },
+            {
+                "nopat": 120,
+                "depreciation": 20,
+                "change_in_working_capital": -5,
+                "maintenance_capex": 40,
+            },
+        ]
+        self.assertEqual(derive_operating_cfads(rows), [85, 105])
+
+    def test_derive_operating_cfads_rejects_invalid_maintenance_capex(self):
+        for value in (-1, True, float("nan"), float("inf"), "25"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    derive_operating_cfads([{
+                        "nopat": 100,
+                        "depreciation": 20,
+                        "change_in_working_capital": 10,
+                        "maintenance_capex": value,
+                    }])
+
     def test_derive_operating_cfads_rejects_missing_or_invalid_operating_data(self):
         invalid_rows = (
             [],
@@ -199,6 +279,71 @@ class TestFinancingModel(unittest.TestCase):
             with self.subTest(rows=rows):
                 with self.assertRaises(ValueError):
                     derive_operating_cfads(rows)
+
+    def test_annual_maintenance_schedule_flows_through_cfads_into_dscr(self):
+        from core.financing_model import parse_maintenance_capex_schedule
+
+        maintenance = parse_maintenance_capex_schedule("0,50,150", 3, 0)
+        operating_rows = [
+            {"nopat": 300, "depreciation": 50, "change_in_working_capital": 0},
+            {"nopat": 300, "depreciation": 50, "change_in_working_capital": 0},
+            {"nopat": 300, "depreciation": 50, "change_in_working_capital": 0},
+        ]
+        cfads = derive_operating_cfads([
+            {**row, "maintenance_capex": maintenance[index]}
+            for index, row in enumerate(operating_rows)
+        ])
+        self.assertEqual(cfads, [350, 300, 200])
+
+        result = calculate_financing_metrics(
+            project_cash_flows=[-1000, 350, 300, 200],
+            loan_principal=600,
+            annual_interest_rate=0.0,
+            loan_term_years=3,
+            cfads_cash_flows=cfads,
+        )
+        self.assertEqual([row["cfads"] for row in result["annual_rows"]], [350, 300, 200])
+        self.assertAlmostEqual(
+            [row["dscr"] for row in result["annual_rows"]][0], 350 / 200
+        )
+        self.assertAlmostEqual(
+            [row["dscr"] for row in result["annual_rows"]][1], 300 / 200
+        )
+        self.assertAlmostEqual(
+            [row["dscr"] for row in result["annual_rows"]][2], 200 / 200
+        )
+
+
+    def test_operating_cfads_deducts_same_maintenance_capex_without_double_counting(self):
+        from core.advanced_model import build_project_cash_flows
+        from core.financing_model import derive_operating_cfads
+
+        project = build_project_cash_flows(
+            initial_investment=1000,
+            annual_revenue=1000,
+            annual_operating_costs=500,
+            project_years=2,
+            tax_rate=0.0,
+            maintenance_capex_schedule=[100, 200],
+        )
+        self.assertEqual(project["cash_flows"], [-1000, 400.0, 300.0])
+        self.assertEqual(derive_operating_cfads(project["annual_rows"]), [400.0, 300.0])
+        # CFADS is derived from operating components, not project FCF again;
+        # maintenance CAPEX is subtracted exactly once in each metric.
+
+
+
+    def test_parse_maintenance_schedule_accepts_comma_semicolon_and_newline(self):
+        from core.financing_model import parse_maintenance_capex_schedule
+        self.assertEqual(
+            parse_maintenance_capex_schedule("10; 20\n30\n", 3, 99),
+            [10.0, 20.0, 30.0],
+        )
+        with self.assertRaises(ValueError):
+            parse_maintenance_capex_schedule("10,,30", 3, 0)
+        with self.assertRaises(ValueError):
+            parse_maintenance_capex_schedule("10;20;", 2, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
